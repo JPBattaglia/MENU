@@ -5,13 +5,19 @@
 // on a customer's domain. Only a failure emails the owner.
 import { ownerEmailAddress } from "../lib/config.js";
 import { brandedEmailHtml, sendTransactionalEmail } from "../lib/email.js";
-import { nowIso } from "../lib/http.js";
+import { nowIso, parseJsonOrNull } from "../lib/http.js";
 import { checkSaasSetup, saasConfig } from "../producers/website/domains.js";
 import { updateTest } from "./menu-qr-selftest.js";
 import { dailyClock } from "./daily-clock.js";
 
 const KIND = "CUSTOM_DOMAIN_SETUP";
 const DAILY_HOUR_UTC = 16; // 9am Pacific
+// Cloudflare's API sometimes answers 5xx for a few minutes (Nov 26, 2026: 503 "Unable to authenticate request", passed
+// again the next day with nothing changed). A check that only met 5xx answers is tried again on the next ticks (the
+// worker ticks every 5 minutes) before it fails and emails the owner. Wrong settings or a refused token (4xx) still
+// fail at once.
+const SERVER_ERROR_TRIES = 3;
+const onlyServerErrors = (problems) => problems.length > 0 && problems.every((p) => /\(HTTP 5\d\d\)/.test(p));
 
 async function maybeScheduleDaily(env, now = dailyClock(env)) {
   if (!now) return;
@@ -37,6 +43,12 @@ async function advanceDomainSetupSelfTests(env, deps = {}) {
       continue;
     }
     const message = check.problems.join(" | ");
+    const tries = ((parseJsonOrNull(test.state_json) || {}).tries || 0) + 1;
+    if (onlyServerErrors(check.problems) && tries < SERVER_ERROR_TRIES) {
+      const waiting = await updateTest(env, test, { stage: "RETRY", state: { tries }, log: `Cloudflare answered with a server error (try ${tries} of ${SERVER_ERROR_TRIES}); trying again on the next tick: ${message.slice(0, 300)}` });
+      results.push({ id: waiting.id, status: waiting.status });
+      continue;
+    }
     const failed = await updateTest(env, test, { status: "FAILED", stage: "CHECK", error: message.slice(0, 1000), log: `FAILED: ${message}` });
     await sendTransactionalEmail(env, {
       to: ownerEmailAddress(env),
