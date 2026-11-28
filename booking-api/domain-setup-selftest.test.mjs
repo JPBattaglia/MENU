@@ -16,12 +16,13 @@ function setup(config = { CF_ZONE_ID: '0123456789abcdef0123456789abcdef', CF_SAA
 }
 
 // A fake Cloudflare API: fallback origin and custom hostname list, with switches for each way it can be wrong.
-function cloudflare({ origin = 'sites.menu-made.com', status = 'active', denied = false } = {}) {
+function cloudflare({ origin = 'sites.menu-made.com', status = 'active', denied = false, down = 0 } = {}) {
   const calls = []; const emails = [];
   const fetch = async (url, init = {}) => {
     const u = String(url);
     if (u === 'https://api.resend.com/emails') { emails.push(JSON.parse(init.body)); return Response.json({ id: 'e' }); }
     calls.push({ url: u, method: init.method || 'GET', auth: init.headers?.Authorization });
+    if (down > 0) { down -= 1; return Response.json({ success: false, errors: [{ code: 10001, message: 'Unable to authenticate request' }] }, { status: 503 }); }
     if (denied) return Response.json({ success: false, errors: [{ code: 10000, message: 'Authentication error' }] }, { status: 403 });
     if (u.endsWith('/zones/0123456789abcdef0123456789abcdef/custom_hostnames/fallback_origin')) return Response.json({ success: true, result: { origin, status } });
     if (u.includes('/zones/0123456789abcdef0123456789abcdef/custom_hostnames?per_page=1')) return Response.json({ success: true, result: [], result_info: { total_count: 0 } });
@@ -70,4 +71,23 @@ test('the daily check is scheduled only once custom domains are configured', asy
   const original = globalThis.fetch; globalThis.fetch = cloudflare().fetch;
   try { await advanceDomainSetupSelfTests(on.env, { now: at9amPacific, fetch: cloudflare().fetch }); } finally { globalThis.fetch = original; }
   assert.equal(on.DB.raw.prepare(`SELECT status FROM self_tests WHERE requested_by = 'daily'`).get().status, 'PASSED');
+});
+
+test('a Cloudflare server error is tried again on the next ticks before anyone is emailed', async () => {
+  // Two ticks of 503 (both calls each tick), then Cloudflare is back: passes, no email.
+  const f = setup(); const cf = cloudflare({ down: 4 });
+  await run(f, cf);
+  assert.equal(f.row().status, 'REQUESTED');
+  assert.match(f.row().log_json, /server error \(try 1 of 3\)/);
+  await run(f, cf);
+  assert.equal(f.row().status, 'REQUESTED');
+  await run(f, cf);
+  assert.equal(f.row().status, 'PASSED');
+  assert.equal(cf.emails.length, 0);
+  // Still down on the third try: fails and emails the owner once.
+  const g = setup(); const dead = cloudflare({ down: 100 });
+  for (let i = 0; i < 3; i += 1) await run(g, dead);
+  assert.equal(g.row().status, 'FAILED');
+  assert.match(g.row().error, /HTTP 503\): Unable to authenticate request/);
+  assert.equal(dead.emails.length, 1);
 });
