@@ -1037,13 +1037,18 @@
         while (pick.firstChild) pick.removeChild(pick.firstChild);
         var option = d.options.filter(function (o) { return o.type === st.type; })[0] || d.options[0];
         st.type = option.type;
-        if (!option.colors.some(function (c) { return c.name === st.color; })) st.color = option.colors.length ? option.colors[0].name : "";
-        var inColor = option.variants.filter(function (v) { return !option.colors.length || v.color === st.color; });
+        // Owner, Nov 29, 2026: shirts opened in the first color on the list (usually Maroon) instead of the color the
+        // model wears. Like the website, a shirt now opens on its model photo with no color picked until one is tapped.
+        // Other products have no model photo, so they still start on their first color (e.g. black mugs first).
+        var modelFirst = option.type === "tshirt" && option.colors.length > 1 && !!p.image;
+        if (!option.colors.some(function (c) { return c.name === st.color; })) st.color = option.colors.length && !modelFirst ? option.colors[0].name : "";
+        var noColor = option.colors.length > 1 && !st.color;
+        var inColor = option.variants.filter(function (v) { return !option.colors.length || noColor || v.color === st.color; });
         var sizes = option.sizes.filter(function (z) { return inColor.some(function (v) { return v.size === z; }); });
         if (sizes.indexOf(st.size) < 0) st.size = sizes.length === 1 ? sizes[0] : null;
         var variant = inColor.filter(function (v) { return !sizes.length || v.size === st.size; })[0] || null;
-        if (sizes.length && !st.size) variant = null;
-        var shown = (variant && variant.image) || (option.colors.filter(function (c) { return c.name === st.color; })[0] || {}).image || option.image || p.image;
+        if ((sizes.length && !st.size) || noColor) variant = null;
+        var shown = noColor ? p.image : (variant && variant.image) || (option.colors.filter(function (c) { return c.name === st.color; })[0] || {}).image || option.image || p.image;
         if (shown && img.getAttribute("src") !== shown) img.src = shown;
         // Shirt photos fill the frame; every other product is shown whole. A sticker's picture is its artwork cut to the
         // edge and often not square (owner, Nov 10, 2026: "stickers are too big and can't be seen fully"), so it gets room.
@@ -1063,7 +1068,7 @@
         while (photoDots.firstChild) photoDots.removeChild(photoDots.firstChild);
         photoDots.hidden = option.colors.length < 2;
         if (!photoDots.hidden) {
-          var pl = el("p", "hy-photo-dots-label", "Color: "); pl.appendChild(el("span", "hy-label-value", st.color)); photoDots.appendChild(pl);
+          var pl = el("p", "hy-photo-dots-label", noColor ? "Tap a color to see it" : "Color: "); if (!noColor) pl.appendChild(el("span", "hy-label-value", st.color)); photoDots.appendChild(pl);
           var prow = el("div", "hy-photo-dots-row"); prow.setAttribute("role", "group"); prow.setAttribute("aria-label", "Choose a color");
           var pressed = null;
           option.colors.forEach(function (c) {
@@ -1093,7 +1098,7 @@
         pick.appendChild(stepper(st.qty, MAX_EACH, function (n) { st.qty = n; }));
         var msg = el("p", "hy-status", note); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
         var add = button(d.available === false ? "Shop is updating" : "Add to cart", "hy-btn hy-btn-big", function () {
-          if (!variant) { msg.textContent = "Choose a size first."; msg.className = "hy-status is-error"; return; }
+          if (!variant) { msg.textContent = noColor ? "Choose a color first." : "Choose a size first."; msg.className = "hy-status is-error"; return; }
           var items = cartItems();
           var line = items.filter(function (i) { return i.variant_id === variant.id; })[0];
           if (!line && items.length >= MAX_LINES) { msg.textContent = "Your cart is full. Check out, then add more."; msg.className = "hy-status is-error"; return; }
