@@ -1064,7 +1064,7 @@
         photoDots.hidden = option.colors.length < 2;
         if (!photoDots.hidden) {
           var pl = el("p", "hy-photo-dots-label", "Color: "); pl.appendChild(el("span", "hy-label-value", st.color)); photoDots.appendChild(pl);
-          var prow = el("div", "hy-photo-dots-row"); prow.setAttribute("role", "group"); prow.setAttribute("aria-label", "Color (also in the options below)");
+          var prow = el("div", "hy-photo-dots-row"); prow.setAttribute("role", "group"); prow.setAttribute("aria-label", "Choose a color");
           var pressed = null;
           option.colors.forEach(function (c) {
             var hex = /^#[0-9a-f]{6}$/i.test(c.hex || "");
@@ -1078,19 +1078,8 @@
           photoDots.appendChild(prow);
           if (pressed) prow.scrollLeft = Math.max(0, pressed.offsetLeft - prow.clientWidth / 2 + pressed.offsetWidth / 2);
         }
-        // One color (a sticker's white backing) is not a choice, so it isn't asked.
-        if (option.colors.length > 1) {
-          var cl = el("h3", "hy-label", "Color: "); cl.appendChild(el("span", "hy-label-value", st.color)); pick.appendChild(cl);
-          var sw = el("div", "hy-swatches"); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Choose a color");
-          option.colors.forEach(function (c) {
-            var b = el("button", /^#[0-9a-f]{6}$/i.test(c.hex || "") ? "hy-swatch" : "hy-chip"); b.type = "button";
-            if (b.className === "hy-swatch") b.style.background = c.hex; else b.textContent = c.name;
-            b.setAttribute("aria-label", c.name); b.setAttribute("aria-pressed", String(c.name === st.color)); b.title = c.name;
-            b.addEventListener("click", function () { st.color = c.name; note = ""; render(); });
-            sw.appendChild(b);
-          });
-          pick.appendChild(sw);
-        }
+        // Owner, Nov 29, 2026: the color dots under the photo replaced the ones that sat here (the website's phone view
+        // made the same switch), so color is chosen only above. One color (a sticker's white backing) shows no dots at all.
         if (option.sizes.length > 1) {
           pick.appendChild(el("h3", "hy-label", "Size"));
           var sz = el("div", "hy-chips hy-chips-wrap"); sz.setAttribute("role", "group"); sz.setAttribute("aria-label", "Choose a size");
