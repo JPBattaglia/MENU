@@ -928,6 +928,18 @@
   // A changed cart needs new delivery prices (the shop ties a quote to the exact cart).
   function saveCart(items) { t.store.set(CART_KEY, items); quote = null; rateId = null; attempt = null; if (step === "rates") step = "address"; cartBadge(); }
   function cartPayload(items) { return items.map(function (i) { return { product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity }; }); }
+  // Owner, Nov 29, 2026: same schedule as the website's featured design (NinoSite site.js seasonalFeatureTitle): Krampus
+  // Christmas through Dec 5, then a different seasonal design each day through New Year's Eve, Pacific time.
+  function seasonalFeatureTitle() {
+    var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).split("-").map(Number);
+    var y = parts[0], m = parts[1], d = parts[2];
+    if (y !== 2026 || m < 11 || (m === 11 && d < 29)) return "";
+    if (m === 11 || d <= 5) return "Krampus Christmas";
+    if (d === 25) return "December 25";
+    if (d === 31) return "Champagne + Candy Canes";
+    var rotation = ["Xmas Yeti", "Snowmies", "Merry Santa", "Skullflake", "Holiday Holly", "Santa Biker", "’Tis the Season", "Grinch: Make Christmas Great Again", "Champagne + Candy Canes"];
+    return rotation[(d - 6) % rotation.length];
+  }
   function loadDesign(id) {
     var hit = designs[id];
     if (hit && Date.now() - hit.at < 300000) return Promise.resolve(hit.value);
@@ -1128,7 +1140,8 @@
       var big = el("h2", "hy-display"); big.appendChild(document.createTextNode(h.line1 || "")); big.appendChild(el("br"));
       big.appendChild(el("span", "hy-hot", h.line2 || "")); hero.appendChild(big);
       if (h.text) hero.appendChild(el("p", "hy-lead", h.text));
-      var feat = data.products.filter(function (p) { return p.featured; })[0] || data.products[0];
+      var seasonalTitle = seasonalFeatureTitle().toLowerCase();
+      var feat = (seasonalTitle && data.products.filter(function (p) { return String(p.title).toLowerCase() === seasonalTitle; })[0]) || data.products.filter(function (p) { return p.featured; })[0] || data.products[0];
       if (feat && !query && filter === "all") {
         var card = el("button", "hy-feature"); card.type = "button";
         var fi = el("img"); fi.src = feat.image; fi.alt = ""; card.appendChild(fi);
