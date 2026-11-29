@@ -1134,7 +1134,7 @@
         var fi = el("img"); fi.src = feat.image; fi.alt = ""; card.appendChild(fi);
         var ft = el("span", "hy-feature-text"); ft.appendChild(el("span", "hy-eyebrow", "Featured design"));
         ft.appendChild(el("strong", "hy-display-sm", feat.title)); ft.appendChild(el("span", "hy-hot-text", "From " + money(feat.price_cents)));
-        ft.appendChild(el("span", "hy-btn hy-btn-small", "Shop now")); card.appendChild(ft);
+        ft.appendChild(el("span", "hy-btn hy-btn-small", "View Now")); card.appendChild(ft);
         card.addEventListener("click", function () { show("shop", { product: feat.slug }); });
         hero.appendChild(card);
       }
