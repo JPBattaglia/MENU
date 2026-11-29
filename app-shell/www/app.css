@@ -209,7 +209,9 @@ body.hy-theme-nino::after { content: ""; position: fixed; inset: 0; z-index: -1;
    ninobattaglia.com's .brand-wordmark: NINO tracked -.025em, BATTAGLIA in DM Sans at .272 of NINO's size with .1em tracking. */
 body.hy-theme-nino .hy-word { line-height: .8; }
 body.hy-theme-nino .hy-word strong { font-size: 30px; letter-spacing: -.025em; }
-body.hy-theme-nino .hy-word small { font: 700 8.16px/1 var(--hy-body); letter-spacing: .1em; margin-right: -.1em; margin-top: .18em; }
+/* Owner, Nov 29, 2026: DM Sans BATTAGLIA "fits better but it's too small and not as legible" — use a condensed bold so it
+   can be larger at the same width: Barlow Condensed 700 at 11.98px with .04em tracking ends flush with NINO (measured with the real fonts). */
+body.hy-theme-nino .hy-word small { font: 700 11.98px/1 var(--hy-display); letter-spacing: .04em; margin-right: -.04em; margin-top: .14em; }
 body.hy-theme-nino .hy-eyebrow::before { content: "— "; color: var(--hy-hot); }
 body.hy-theme-nino .hy-titlebox h1, body.hy-theme-nino .hy-member h2, body.hy-theme-nino .hy-label, body.hy-theme-nino .hy-bar strong { text-transform: uppercase; letter-spacing: .01em; }
 body.hy-theme-nino .hy-titlebox h1 { font-size: 34px; }
