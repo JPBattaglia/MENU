@@ -205,6 +205,11 @@ body.hy-theme-nino {
 }
 body.hy-theme-nino::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgba(24,5,4,.34), rgba(24,5,4,.22) 50%, rgba(24,5,4,.6)), var(--hy-backdrop, none) center / cover no-repeat, #180504; }
 body.hy-theme-nino::after { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--hy-grain, none); opacity: .35; pointer-events: none; }
+/* Owner, Nov 29, 2026: "BATTAGLIA fits perfectly under NINO in the site nav but not the app". Same proportions as
+   ninobattaglia.com's .brand-wordmark: NINO tracked -.025em, BATTAGLIA in DM Sans at .272 of NINO's size with .1em tracking. */
+body.hy-theme-nino .hy-word { line-height: .8; }
+body.hy-theme-nino .hy-word strong { font-size: 30px; letter-spacing: -.025em; }
+body.hy-theme-nino .hy-word small { font: 700 8.16px/1 var(--hy-body); letter-spacing: .1em; margin-right: -.1em; margin-top: .18em; }
 body.hy-theme-nino .hy-eyebrow::before { content: "— "; color: var(--hy-hot); }
 body.hy-theme-nino .hy-titlebox h1, body.hy-theme-nino .hy-member h2, body.hy-theme-nino .hy-label, body.hy-theme-nino .hy-bar strong { text-transform: uppercase; letter-spacing: .01em; }
 body.hy-theme-nino .hy-titlebox h1 { font-size: 34px; }
