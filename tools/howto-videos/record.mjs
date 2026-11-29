@@ -11,7 +11,6 @@
 //
 // Look (kept from the Nov 12 videos): 1920x1080, the page in a rounded teal frame on dark navy, a pointer that moves
 // and taps, and a two-line caption underneath (eyebrow + one instruction). No sound.
-import { holidayDollars, holidayPrices } from "../../booking-api/src/checkout/holiday.js";
 import { mkdirSync, rmSync, writeFileSync, symlinkSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -50,6 +49,33 @@ const CURSOR_SCRIPT = `(() => {
   document.addEventListener('toggle', () => setTimeout(() => window.__howto.top(), 0), true);
 })();`;
 
+// ---- no prices in the videos (owner, Nov 28, 2026: "change the videos to work on any date") --------------------
+// Prices change with the date (holiday early bird, setup waivers), so the recording strips them from the buttons and
+// labels that show one (Make it live, the holiday picker, banners) and the captions name none. Menu item prices on
+// the sample menus are part of the menu and stay.
+const NO_PRICES_SCRIPT = `(() => {
+  const PRICE = /\\s*[:·-]?\\s*\\$\\d[\\d,]*(?:\\.\\d\\d)?(?:\\s*\\/\\s*mo)?/g;
+  const SEL = '.mm-gen-pick, .mm-occasion label, .mm-holiday-strip, .mm-holiday-banner, .service-price, #mm-pop, [data-holiday-both], [data-price-for]';
+  const strip = () => {
+    for (const el of document.querySelectorAll('[data-holiday-both], .mm-occasion [data-price-for], .service-price, .mm-holiday-strip-wrap')) el.style.display = 'none';
+    for (const el of document.querySelectorAll('.mm-gen-pick')) if (/^Make it live/.test(el.textContent) && el.textContent !== 'Make it live') el.textContent = 'Make it live';
+    for (const el of document.querySelectorAll('.pill')) if (/\\$\\d/.test(el.textContent)) el.textContent = el.textContent.split('·')[0].trim();
+    for (const root of document.querySelectorAll(SEL)) {
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (PRICE.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(PRICE, '');
+        PRICE.lastIndex = 0;
+        if (/^\\s*:\\s*$/.test(n.nodeValue)) n.nodeValue = '';
+      }
+    }
+    for (const l of document.querySelectorAll('.mm-occasion label')) {
+      for (const n of l.childNodes) if (n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/:\\s*$/, '');
+    }
+  };
+  const run = () => { strip(); setInterval(strip, 150); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();`;
+
 // ---- a recording session: Chrome, screencast frames, captions with times ---------------------------------------
 async function session(local, { cookie = null } = {}) {
   const browser = await chromium.launch({ channel: process.env.HOWTO_CHROME_CHANNEL || 'chrome', args: local.launchArgs })
@@ -58,6 +84,7 @@ async function session(local, { cookie = null } = {}) {
   await local.blockOthers(context);
   if (cookie) await context.addCookies([cookie]);
   await context.addInitScript(CURSOR_SCRIPT);
+  await context.addInitScript(NO_PRICES_SCRIPT);
   // The full-screen holiday pop-up (holiday-popup.js) would cover each step; it already skips ad visitors, so the
   // recording counts as one.
   await context.addInitScript(() => { try { sessionStorage.setItem('mm-ad-visit', '1'); } catch {} });
@@ -316,7 +343,7 @@ async function menuVideo(local) {
   await s.page.waitForURL(/menu-preview\/view/, { timeout: 30000 }).catch(() => {});
   await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1800);
   await s.moveTo(s.page.getByText('Avocado Toast').first(), { dx: 300 }); await s.wait(1300);
-  s.cap(E, 'Make it live: a one-time $149 setup, then MΞNU Plus from $19.99 a month. Pro adds languages; Max has no setup fee.');
+  s.cap(E, 'Like a design? Tap Make it live and pick MΞNU Plus, Pro or Max at checkout.');
   await s.moveTo('.mm-gen-pick'); await s.wait(3600);
   s.cap('Your menu, live', 'Once your menu is live, open Your account and tap Edit your menu.');
   await s.goto('https://menu-made.com/account.html');
@@ -416,7 +443,7 @@ async function holidayVideo(local) {
   await s.start();
   s.cap(E, 'Open menu-made.com/holiday-menu, or tap See holiday menus on any page.');
   await s.wait(1600);
-  s.cap(E, `Pick a holiday. Both is ${holidayDollars(holidayPrices().both_cents)} for a Christmas and a New Year's Eve menu.`);
+  s.cap(E, "Pick a holiday, or Both for a Christmas and a New Year's Eve menu.");
   await s.scrollTo('#try-free', { offset: 40 });
   await s.tap('input[name=occasion][value=both]', { after: 900 });
   await s.tap('input[name=occasion][value=christmas]', { after: 500 });

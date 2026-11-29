@@ -232,7 +232,7 @@ test('menumade: the Holiday menu generator is sent in season, in a field older a
     assert.ok(existsSync(new URL('../' + file, import.meta.url)) && existsSync(new URL('../' + item.large.replace('https://menu-made.com/', ''), import.meta.url)), `${item.name} has its pictures on the site`);
     assert.ok(readFileSync(new URL('../holiday-menu.html', import.meta.url), 'utf8').includes(`data-large="${item.large.replace('https://menu-made.com/', '')}" alt="${item.alt}"`), `${item.name} is worded as on the site`);
   }
-  assert.deepEqual([g.popup.title, g.popup.price, g.popup.price_note, g.popup.action], ['Get your Christmas menu online', '$39', "per holiday, or $69 for Christmas and New Year's Eve. Early-bird price through Nov 30 (then $59), or free when you start any MΞNU plan.", 'See my holiday menu free']);
+  assert.deepEqual([g.popup.title, g.popup.price, g.popup.price_note, g.popup.action], ['Get your Christmas menu online', '$39', "per holiday, or $69 for Christmas and New Year's Eve. Early-bird price through Dec 15 (then $59), or free when you start any MΞNU plan.", 'See my holiday menu free']);
   const dec = hybrid.menumadeContent({ ok: true, offers }, { now: Date.parse('2026-12-27T18:00:00Z') }).seasonal[0];
   assert.deepEqual(dec.occasions, [{ key: 'newyear', label: "New Year's Eve" }], 'after Christmas only New Year\'s Eve');
   assert.match(dec.card_text, /^Your New Year's Eve menu/);
