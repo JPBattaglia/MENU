@@ -91,7 +91,7 @@ test('the holiday email: plain, priced from the catalog code, with their preview
   assert.match(sent.text, /I wrote to you a little while ago/);
   const { holidayPrices, holidayDollars } = await import('./src/checkout/holiday.js');
   const hp = holidayPrices();
-  assert.ok(sent.text.includes(`${holidayDollars(hp.first_cents)} per holiday, or ${holidayDollars(hp.both_cents)} for both`), 'today\'s prices (early bird through Nov 30)');
+  assert.ok(sent.text.includes(`${holidayDollars(hp.first_cents)} per holiday, or ${holidayDollars(hp.both_cents)} for both`), 'today\'s prices (early bird through Dec 15)');
   assert.match(sent.text, /See your menu in the holiday designs: https:\/\/menu-made\.com\/api\/menu-preview\/view\/abc/);
   assert.doesNotMatch(sent.text, /one-time note/, 'not "one-time": some already had an email');
   assert.doesNotMatch(sent.text, /restaurant|[Pp]ay /, 'business, not restaurant; checkout, not pay');
@@ -116,9 +116,9 @@ test('holiday push (Nov 17, 2026; Nov 25 no price in a first email): one link, a
   assert.match(fresh.text, /Just reply and I'll set it up\./);
   assert.match(fresh.text, /Reply "no thanks"/, 'opt-out and address footer');
   const second = buildHolidayLead({ name: 'Harbor Kitchen', contacted: true }, null, nov);
-  assert.match(second.text, /\$39 if you order by Nov 30 \(then \$59\), \$69 for Christmas and New Year's Eve, or free with any MΞNU plan/);
-  assert.match(second.text, /Order by December 10/);
-  const dec = buildHolidayLead({ name: 'Harbor Kitchen', contacted: true }, null, Date.parse('2026-12-03T12:00:00-08:00'));
+  assert.match(second.text, /\$39 if you order by Dec 15 \(then \$59\), \$69 for Christmas and New Year's Eve, or free with any MΞNU plan/);
+  assert.match(second.text, /Order by December 15/);
+  const dec = buildHolidayLead({ name: 'Harbor Kitchen', contacted: true }, null, Date.parse('2026-12-17T12:00:00-08:00'));
   assert.match(dec.text, /\$59 per holiday, \$89 for both, or free/);
   assert.match(buildHolidayLead({ name: 'Harbor Kitchen' }, null, nov).text, /holiday-menu\?utm_source=outreach.*#try-free/, 'without a preview: the holiday generator');
   assert.equal(second.subject, 'A holiday menu for Harbor Kitchen', 'second email after a regular first one');

@@ -191,7 +191,7 @@ export function buildHoliday(p, demoUrl = null) {
 // Same plain-text note from JP, one link, today's price (early bird through Nov 30), free with any plan, and a plain
 // deadline. demoUrl: their current menu shown in the holiday designs (holiday-outreach.js) when it could be read;
 // otherwise the link opens the holiday generator to try with their holiday menu.
-const HOLIDAY_DEADLINE = "Order by December 10 and it's online with plenty of time before Christmas.";
+const HOLIDAY_DEADLINE = "Order by December 15 and it's online with plenty of time before Christmas.";
 function holidayPriceLine(now = Date.now()) {
   const h = holidayPrices(now);
   return h.early_bird

@@ -14,10 +14,10 @@ const HOLIDAY_PRICING = Object.freeze({
   additionalPageCents: 2000
 });
 
-// Early bird (owner, Nov 17, 2026: "do all" on the holiday push): the first holiday menu is $39 through Nov 30 (Pacific),
-// so both holidays are $69; from Dec 1 back to $59 / $89. The second menu stays $30. Every price shown or charged
+// Early bird (owner, Nov 17, 2026: "do all" on the holiday push): the first holiday menu is $39, so both holidays are
+// $69. Owner, Nov 28, 2026: extended from Nov 30 to Dec 15 (Pacific); from Dec 16 back to $59 / $89. The second menu stays $30. Every price shown or charged
 // comes from holidayFirstCents / holidayPrices, never from HOLIDAY_PRICING.firstCents directly.
-const EARLY_BIRD = Object.freeze({ firstCents: 3900, lastDay: "11-30" });
+const EARLY_BIRD = Object.freeze({ firstCents: 3900, lastDay: "12-15" });
 function earlyBirdOn(now = Date.now()) {
   return now <= Date.parse(`${seasonYear(now)}-${EARLY_BIRD.lastDay}T23:59:59-08:00`);
 }
@@ -31,7 +31,7 @@ function holidayPrices(now = Date.now()) {
   return {
     first_cents: first, second_cents: HOLIDAY_PRICING.secondCents, both_cents: first + HOLIDAY_PRICING.secondCents,
     regular_first_cents: HOLIDAY_PRICING.firstCents, regular_both_cents: HOLIDAY_PRICING.firstCents + HOLIDAY_PRICING.secondCents,
-    early_bird: early, early_bird_ends: early ? "Nov 30" : null
+    early_bird: early, early_bird_ends: early ? "Dec 15" : null
   };
 }
 
