@@ -240,6 +240,22 @@ test('daily health summary (stage 13): real-order items that need the owner join
   assert.match(emails[0].html, /Something needs you today/);
 });
 
+test('daily report runs with the deployed schedule value ("daily", wrangler.jsonc) as well as "on"', async () => {
+  const at = Date.parse('2026-11-28T22:01:00.000Z');
+  const config = (await import('node:fs')).readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
+  const deployed = config.match(/"SELFTEST_SCHEDULE":\s*"([^"]+)"/)[1];
+  for (const mode of [deployed, 'daily', 'on']) {
+    const f = setup({ offers: [['MENU_CARE', 1]] });
+    allSystemsPass(f, 2);
+    f.DB.raw.prepare(`INSERT INTO self_tests (id, kind, status, created_at, updated_at, finished_at) VALUES ('m', 'MENU_CARE_EDIT', 'PASSED', ?, ?, ?)`).run(new Date(at - 3600000).toISOString(), 'x', new Date(at - 3600000).toISOString());
+    await cov.dailyCoverageReport({ ...f.env, SELFTEST_SCHEDULE: mode }, at);
+    assert.equal(f.DB.raw.prepare(`SELECT status FROM self_tests WHERE id = 'daily-check-2026-11-28'`).get() !== undefined, true, `the DAILY_CHECK row is saved with SELFTEST_SCHEDULE "${mode}"`);
+  }
+  const off = setup({ offers: [['MENU_CARE', 1]] });
+  await cov.dailyCoverageReport({ ...off.env, SELFTEST_SCHEDULE: 'weekly-typo' }, at);
+  assert.equal(off.DB.raw.prepare(`SELECT count(*) n FROM self_tests WHERE kind = 'DAILY_CHECK'`).get().n, 0, 'an unknown value stays off');
+});
+
 test('daily check makes one query for every self-test result, so the 22:00 tick stays under the free D1 limit', async () => {
   const f = setup({ offers: [['MENU_CARE', 1], ['GUEST_APP_SETUP', 1]] });
   let n = 0;

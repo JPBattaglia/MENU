@@ -28,6 +28,7 @@ const LINK_TTL_DAYS = 7;
 // Self-tests run daily again (owner, Nov 19, 2026), so a pass counts as fresh for 36 hours.
 const FRESH_HOURS = 36;
 const REPORT_HOUR_UTC = 22;
+const SCHEDULED_MODES = new Set(["on", "daily"]);
 
 // Offer code -> the self-test kinds that prove it (each: what it covers for that offer).
 const OFFER_TESTS = {
@@ -172,7 +173,10 @@ async function recordDailyCheck(env, day, map, at) {
 async function dailyCoverageReport(env, now = Date.now(), { force = false } = {}) {
   if (!env.DB) return { sent: false };
   const d = new Date(now);
-  if (!force && (String(env.SELFTEST_SCHEDULE || "") !== "on" || d.getUTCHours() !== REPORT_HOUR_UTC || d.getUTCMinutes() >= 5)) return { sent: false };
+  // Runs wherever the self-tests are scheduled at all ("daily" or "on", src/selftest/daily-clock.js). It only checked for
+  // "on", so when wrangler.jsonc switched to "daily" (Nov 19, 2026) no DAILY_CHECK row was saved and no daily email went
+  // out from Nov 19 to Nov 28.
+  if (!force && (!SCHEDULED_MODES.has(String(env.SELFTEST_SCHEDULE || "")) || d.getUTCHours() !== REPORT_HOUR_UTC || d.getUTCMinutes() >= 5)) return { sent: false };
   const map = await buildCoverage(env, now);
   const day = d.toISOString().slice(0, 10);
   await recordDailyCheck(env, day, map, d.toISOString());
