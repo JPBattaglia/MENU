@@ -157,8 +157,8 @@ if (season && left > 0) {
 const BAY_AREA_CITIES = new Set(["san francisco", "oakland", "berkeley", "albany", "emeryville", "alameda", "el cerrito",
   "richmond", "daly city", "brisbane", "south san francisco", "sausalito", "san jose", "santa clara", "sunnyvale", "cupertino",
   "campbell", "milpitas", "mountain view", "palo alto", "redwood city", "san mateo", "burlingame", "san bruno"]);
-const SEED_TO = "jpbattaglia11@gmail.com";
-const SEED_UNTIL = Date.parse("2026-12-03T00:00:00-08:00");
+const SEED_TO = "menu.automate@gmail.com";
+const SEED_UNTIL = Date.parse("2027-01-31T00:00:00-08:00");
 let seeded = false;
 const sent = [], skipped = [];
 let previews = 0;

@@ -17,7 +17,7 @@ const { hostedMenuSlug } = await import('./src/onboarding/menu-inputs.js');
 const MENU = { sections: [{ name: 'Christmas Eve', items: [{ name: 'Prime Rib', description: 'au jus', price: '$48' }] }], notes: '', unreadable: '' };
 const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
 const NOV_20 = Date.parse('2026-11-20T18:00:00Z');
-// Early bird (Nov 17, 2026): $39 through Nov 30, then $59. Tests at a fixed date name their price; tests that run at
+// Early bird (Nov 17, 2026; extended Nov 28 to Dec 15): $39 through Dec 15, then $59. Tests at a fixed date name their price; tests that run at
 // today's date read it from holiday.js.
 const D1 = holiday.holidayDollars(holiday.holidayFirstCents());
 const D2 = holiday.holidayDollars(holiday.holidayFirstCents() + 3000);
@@ -95,7 +95,7 @@ test('dates: on sale until the holiday, shown through the day after, a second me
   sql(`INSERT INTO order_items (id, order_id, offer_id, offer_version_id, unit_price_cents, line_total_cents) VALUES ('i', 'o', 'offer_holiday_menu', 'offerv1_holiday_menu', 5900, 5900)`);
   assert.equal(await holiday.holidayPriceCents(env, 'owner@harbor.example', NOV_20), 3000, 'second holiday menu this season');
   assert.equal(await holiday.holidayPriceCents(env, 'owner@harbor.example', Date.parse('2027-11-20T12:00:00Z')), 3900, 'next season starts over (early bird again)');
-  assert.equal(await holiday.holidayPriceCents(env, 'someone@new.example', Date.parse('2026-12-02T12:00:00-08:00')), 5900, 'from Dec 1 the regular price');
+  assert.equal(await holiday.holidayPriceCents(env, 'someone@new.example', Date.parse('2026-12-17T12:00:00-08:00')), 5900, 'from Dec 16 the regular price');
 });
 
 test('both holidays: $89 once, the other holiday then checks out at $0, and anything after that is $30', async () => {
@@ -276,10 +276,11 @@ test('a holiday menu has its own address, never takes over the regular one, and 
   assert.equal(hostedMenuSlug('12345678-aaaa-4bbb-8ccc-999999999999', 'Harbor Kitchen'), 'harbor-kitchen-12345678');
 });
 
-test('early bird (Nov 17, 2026): $39 a holiday ($69 both) through Nov 30 Pacific, then $59 / $89; the second menu stays $30', () => {
+test('early bird (Nov 17, 2026; extended Nov 28 to Dec 15): $39 a holiday ($69 both) through Dec 15 Pacific, then $59 / $89; the second menu stays $30', () => {
   const at = (iso) => holiday.holidayPrices(Date.parse(iso));
-  assert.deepEqual([at('2026-11-30T23:00:00-08:00').first_cents, at('2026-11-30T23:00:00-08:00').both_cents, at('2026-11-30T23:00:00-08:00').early_bird_ends], [3900, 6900, 'Nov 30']);
-  const dec = at('2026-12-01T00:30:00-08:00');
+  assert.deepEqual([at('2026-12-01T12:00:00-08:00').first_cents, at('2026-12-01T12:00:00-08:00').early_bird_ends], [3900, 'Dec 15'], 'still early bird on Dec 1');
+  assert.deepEqual([at('2026-12-15T23:00:00-08:00').first_cents, at('2026-12-15T23:00:00-08:00').both_cents, at('2026-12-15T23:00:00-08:00').early_bird_ends], [3900, 6900, 'Dec 15']);
+  const dec = at('2026-12-16T00:30:00-08:00');
   assert.deepEqual([dec.first_cents, dec.both_cents, dec.second_cents, dec.early_bird, dec.early_bird_ends], [5900, 8900, 3000, false, null]);
   assert.equal(dec.regular_first_cents, 5900);
 });

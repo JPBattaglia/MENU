@@ -515,7 +515,7 @@ async function holidayReminder(env, row, email, { url, ends, n, now }) {
       paragraphs: [
         `${escapeHtml(row.business)}'s ${name} menu preview ends <strong>${escapeHtml(ends)}</strong> (Pacific time). After that you'd have to upload it again.`,
         `${escapeHtml(priceLine)} It goes live with a QR code for your tables, a print-ready PDF and a table tent, and your menu file is already attached, so checkout takes a minute.`,
-        `Order by December 10 and it's online with plenty of time before Christmas.`
+        `Order by December 15 and it's online with plenty of time before Christmas.`
       ],
       buttons: [{ label: "Make my holiday menu live", url: order, primary: true }, { label: `See all ${n} designs`, url }],
       footnote: "This is the only reminder we'll send about this preview."

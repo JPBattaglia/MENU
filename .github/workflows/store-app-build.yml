@@ -51,7 +51,7 @@ permissions:
 env:
   SAMPLE_CONFIG: ${{ inputs.config || 'app-shell/sample/build.json' }}
   STORE_APP: ${{ inputs.store_app || '' }}
-  CAP_PACKAGES: "@capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest @capacitor/android@latest @capacitor/push-notifications@latest @capacitor/browser@latest"
+  CAP_PACKAGES: "@capacitor/core@8 @capacitor/cli@8 @capacitor/ios@8 @capacitor/android@8 @capacitor/push-notifications@8 @capacitor/browser@8"
 
 jobs:
   # A restaurant's build (store_app set): its build config and icons from the worker, over this job's OIDC token. The

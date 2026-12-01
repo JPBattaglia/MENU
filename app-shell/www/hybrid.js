@@ -928,6 +928,18 @@
   // A changed cart needs new delivery prices (the shop ties a quote to the exact cart).
   function saveCart(items) { t.store.set(CART_KEY, items); quote = null; rateId = null; attempt = null; if (step === "rates") step = "address"; cartBadge(); }
   function cartPayload(items) { return items.map(function (i) { return { product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity }; }); }
+  // Owner, Nov 29, 2026: same schedule as the website's featured design (NinoSite site.js seasonalFeatureTitle): Krampus
+  // Christmas through Dec 5, then a different seasonal design each day through New Year's Eve, Pacific time.
+  function seasonalFeatureTitle() {
+    var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).split("-").map(Number);
+    var y = parts[0], m = parts[1], d = parts[2];
+    if (y !== 2026 || m < 11 || (m === 11 && d < 29)) return "";
+    if (m === 11 || d <= 5) return "Krampus Christmas";
+    if (d === 25) return "December 25";
+    if (d === 31) return "Champagne + Candy Canes";
+    var rotation = ["Xmas Yeti", "Snowmies", "Merry Santa", "Skullflake", "Holiday Holly", "Santa Biker", "’Tis the Season", "Grinch: Make Christmas Great Again", "Champagne + Candy Canes"];
+    return rotation[(d - 6) % rotation.length];
+  }
   function loadDesign(id) {
     var hit = designs[id];
     if (hit && Date.now() - hit.at < 300000) return Promise.resolve(hit.value);
@@ -1037,13 +1049,18 @@
         while (pick.firstChild) pick.removeChild(pick.firstChild);
         var option = d.options.filter(function (o) { return o.type === st.type; })[0] || d.options[0];
         st.type = option.type;
-        if (!option.colors.some(function (c) { return c.name === st.color; })) st.color = option.colors.length ? option.colors[0].name : "";
-        var inColor = option.variants.filter(function (v) { return !option.colors.length || v.color === st.color; });
+        // Owner, Nov 29, 2026: shirts opened in the first color on the list (usually Maroon) instead of the color the
+        // model wears. Like the website, a shirt now opens on its model photo with no color picked until one is tapped.
+        // Other products have no model photo, so they still start on their first color (e.g. black mugs first).
+        var modelFirst = option.type === "tshirt" && option.colors.length > 1 && !!p.image;
+        if (!option.colors.some(function (c) { return c.name === st.color; })) st.color = option.colors.length && !modelFirst ? option.colors[0].name : "";
+        var noColor = option.colors.length > 1 && !st.color;
+        var inColor = option.variants.filter(function (v) { return !option.colors.length || noColor || v.color === st.color; });
         var sizes = option.sizes.filter(function (z) { return inColor.some(function (v) { return v.size === z; }); });
         if (sizes.indexOf(st.size) < 0) st.size = sizes.length === 1 ? sizes[0] : null;
         var variant = inColor.filter(function (v) { return !sizes.length || v.size === st.size; })[0] || null;
-        if (sizes.length && !st.size) variant = null;
-        var shown = (variant && variant.image) || (option.colors.filter(function (c) { return c.name === st.color; })[0] || {}).image || option.image || p.image;
+        if ((sizes.length && !st.size) || noColor) variant = null;
+        var shown = noColor ? p.image : (variant && variant.image) || (option.colors.filter(function (c) { return c.name === st.color; })[0] || {}).image || option.image || p.image;
         if (shown && img.getAttribute("src") !== shown) img.src = shown;
         // Shirt photos fill the frame; every other product is shown whole. A sticker's picture is its artwork cut to the
         // edge and often not square (owner, Nov 10, 2026: "stickers are too big and can't be seen fully"), so it gets room.
@@ -1063,8 +1080,8 @@
         while (photoDots.firstChild) photoDots.removeChild(photoDots.firstChild);
         photoDots.hidden = option.colors.length < 2;
         if (!photoDots.hidden) {
-          var pl = el("p", "hy-photo-dots-label", "Color: "); pl.appendChild(el("span", "hy-label-value", st.color)); photoDots.appendChild(pl);
-          var prow = el("div", "hy-photo-dots-row"); prow.setAttribute("role", "group"); prow.setAttribute("aria-label", "Color (also in the options below)");
+          var pl = el("p", "hy-photo-dots-label", noColor ? "Tap a color to see it" : "Color: "); if (!noColor) pl.appendChild(el("span", "hy-label-value", st.color)); photoDots.appendChild(pl);
+          var prow = el("div", "hy-photo-dots-row"); prow.setAttribute("role", "group"); prow.setAttribute("aria-label", "Choose a color");
           var pressed = null;
           option.colors.forEach(function (c) {
             var hex = /^#[0-9a-f]{6}$/i.test(c.hex || "");
@@ -1078,19 +1095,8 @@
           photoDots.appendChild(prow);
           if (pressed) prow.scrollLeft = Math.max(0, pressed.offsetLeft - prow.clientWidth / 2 + pressed.offsetWidth / 2);
         }
-        // One color (a sticker's white backing) is not a choice, so it isn't asked.
-        if (option.colors.length > 1) {
-          var cl = el("h3", "hy-label", "Color: "); cl.appendChild(el("span", "hy-label-value", st.color)); pick.appendChild(cl);
-          var sw = el("div", "hy-swatches"); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Choose a color");
-          option.colors.forEach(function (c) {
-            var b = el("button", /^#[0-9a-f]{6}$/i.test(c.hex || "") ? "hy-swatch" : "hy-chip"); b.type = "button";
-            if (b.className === "hy-swatch") b.style.background = c.hex; else b.textContent = c.name;
-            b.setAttribute("aria-label", c.name); b.setAttribute("aria-pressed", String(c.name === st.color)); b.title = c.name;
-            b.addEventListener("click", function () { st.color = c.name; note = ""; render(); });
-            sw.appendChild(b);
-          });
-          pick.appendChild(sw);
-        }
+        // Owner, Nov 29, 2026: the color dots under the photo replaced the ones that sat here (the website's phone view
+        // made the same switch), so color is chosen only above. One color (a sticker's white backing) shows no dots at all.
         if (option.sizes.length > 1) {
           pick.appendChild(el("h3", "hy-label", "Size"));
           var sz = el("div", "hy-chips hy-chips-wrap"); sz.setAttribute("role", "group"); sz.setAttribute("aria-label", "Choose a size");
@@ -1104,7 +1110,7 @@
         pick.appendChild(stepper(st.qty, MAX_EACH, function (n) { st.qty = n; }));
         var msg = el("p", "hy-status", note); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
         var add = button(d.available === false ? "Shop is updating" : "Add to cart", "hy-btn hy-btn-big", function () {
-          if (!variant) { msg.textContent = "Choose a size first."; msg.className = "hy-status is-error"; return; }
+          if (!variant) { msg.textContent = noColor ? "Choose a color first." : "Choose a size first."; msg.className = "hy-status is-error"; return; }
           var items = cartItems();
           var line = items.filter(function (i) { return i.variant_id === variant.id; })[0];
           if (!line && items.length >= MAX_LINES) { msg.textContent = "Your cart is full. Check out, then add more."; msg.className = "hy-status is-error"; return; }
@@ -1134,13 +1140,14 @@
       var big = el("h2", "hy-display"); big.appendChild(document.createTextNode(h.line1 || "")); big.appendChild(el("br"));
       big.appendChild(el("span", "hy-hot", h.line2 || "")); hero.appendChild(big);
       if (h.text) hero.appendChild(el("p", "hy-lead", h.text));
-      var feat = data.products.filter(function (p) { return p.featured; })[0] || data.products[0];
+      var seasonalTitle = seasonalFeatureTitle().toLowerCase();
+      var feat = (seasonalTitle && data.products.filter(function (p) { return String(p.title).toLowerCase() === seasonalTitle; })[0]) || data.products.filter(function (p) { return p.featured; })[0] || data.products[0];
       if (feat && !query && filter === "all") {
         var card = el("button", "hy-feature"); card.type = "button";
         var fi = el("img"); fi.src = feat.image; fi.alt = ""; card.appendChild(fi);
         var ft = el("span", "hy-feature-text"); ft.appendChild(el("span", "hy-eyebrow", "Featured design"));
         ft.appendChild(el("strong", "hy-display-sm", feat.title)); ft.appendChild(el("span", "hy-hot-text", "From " + money(feat.price_cents)));
-        ft.appendChild(el("span", "hy-btn hy-btn-small", "Shop now")); card.appendChild(ft);
+        ft.appendChild(el("span", "hy-btn hy-btn-small", "View Now")); card.appendChild(ft);
         card.addEventListener("click", function () { show("shop", { product: feat.slug }); });
         hero.appendChild(card);
       }
