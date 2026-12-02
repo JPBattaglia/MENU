@@ -5,13 +5,26 @@
 //   splitMarks(text) -> { text, marks }   text without the bracketed marks, marks as codes in MARKS order
 //   markItems(menu)  -> { menu, used }     every item's name and description split; used = codes found, in order
 
+// group "diet" marks describe the dish; group "allergen" marks say what it contains. The nine allergens are the US
+// major food allergens, the same nine California's SB 68 asks chains to show (owner, Dec 1, 2026: included in every
+// plan). short is the word used in the editor's tick boxes and the guest filter ("No milk").
 const MARKS = [
-  { code: "V", label: "Vegetarian", words: ["v", "veg", "vegetarian"] },
-  { code: "VG", label: "Vegan", words: ["vg", "ve", "vegan"] },
-  { code: "GF", label: "Gluten-free", words: ["gf", "gluten free", "gluten-free"] },
-  { code: "DF", label: "Dairy-free", words: ["df", "dairy free", "dairy-free"] },
-  { code: "N", label: "Contains nuts", words: ["n", "contains nuts", "nuts"] },
-  { code: "HOT", label: "Spicy", words: ["spicy", "hot", "\u{1f336}", "\u{1f336}️"] }
+  { code: "V", label: "Vegetarian", short: "Vegetarian", group: "diet", words: ["v", "veg", "vegetarian"] },
+  { code: "VG", label: "Vegan", short: "Vegan", group: "diet", words: ["vg", "ve", "vegan"] },
+  { code: "GF", label: "Gluten-free", short: "Gluten-free", group: "diet", words: ["gf", "gluten free", "gluten-free"] },
+  { code: "DF", label: "Dairy-free", short: "Dairy-free", group: "diet", words: ["df", "dairy free", "dairy-free"] },
+  // A menu that only says "nuts" doesn't say which kind, so N stays its own mark and the guest filter treats it as both.
+  { code: "N", label: "Contains nuts", short: "Nuts (kind not given)", group: "allergen", words: ["n", "contains nuts", "nuts"] },
+  { code: "HOT", label: "Spicy", short: "Spicy", group: "diet", words: ["spicy", "hot", "\u{1f336}", "\u{1f336}\ufe0f"] },
+  { code: "MI", label: "Contains milk", short: "Milk", group: "allergen", words: ["milk", "contains milk", "contains dairy"] },
+  { code: "EG", label: "Contains eggs", short: "Eggs", group: "allergen", words: ["egg", "eggs", "contains egg", "contains eggs"] },
+  { code: "FI", label: "Contains fish", short: "Fish", group: "allergen", words: ["fish", "contains fish"] },
+  { code: "SH", label: "Contains shellfish", short: "Shellfish", group: "allergen", words: ["shellfish", "contains shellfish", "crustacean shellfish"] },
+  { code: "TN", label: "Contains tree nuts", short: "Tree nuts", group: "allergen", words: ["tree nut", "tree nuts", "contains tree nuts"] },
+  { code: "PN", label: "Contains peanuts", short: "Peanuts", group: "allergen", words: ["peanut", "peanuts", "contains peanuts"] },
+  { code: "WH", label: "Contains wheat", short: "Wheat", group: "allergen", words: ["wheat", "contains wheat"] },
+  { code: "SO", label: "Contains soy", short: "Soy", group: "allergen", words: ["soy", "soya", "soybeans", "contains soy"] },
+  { code: "SE", label: "Contains sesame", short: "Sesame", group: "allergen", words: ["sesame", "contains sesame"] }
 ];
 const BY_WORD = new Map(MARKS.flatMap((mark) => mark.words.map((word) => [word, mark.code])));
 const ORDER = MARKS.map((mark) => mark.code);
@@ -68,4 +81,17 @@ function tagItem(item) {
 
 const tagMenu = (menu) => ({ ...menu, sections: (menu?.sections || []).map((section) => ({ ...section, items: (section.items || []).map(tagItem) })) });
 
-export { MARKS, splitMarks, markItems, markLabel, normalizeTags, tagItem, tagMenu };
+// Every code, in order, for the AI schemas (the menu reader and Menu Care).
+const MARK_CODES = [...ORDER];
+// The nine, then N; the order of the guest filter and the allergen chart. (MARKS keeps the older marks first so pages
+// made before Dec 1, 2026 read back in the same order.)
+const ALLERGENS = ["MI", "EG", "FI", "SH", "TN", "PN", "WH", "SO", "SE", "N"];
+
+// The owner's allergen check (Dec 1, 2026): the Pacific date they confirmed every item's allergen marks, or "".
+// Only a checked menu shows guests the allergy filter and the allergen chart.
+const checkedDate = (value) => (/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(value ?? "")) ? String(value) : "");
+const pacificToday = (now = new Date()) => now.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const showDate = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
+
+export { MARKS, MARK_CODES, ALLERGENS, splitMarks, markItems, markLabel, normalizeTags, tagItem, tagMenu, checkedDate, pacificToday, showDate };

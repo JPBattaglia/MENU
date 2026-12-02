@@ -1,7 +1,9 @@
 // The owner's own menu editor (stage 15, owner Nov 14, 2026: owners change a price, mark an item sold out or add a
 // daily special in seconds, the way every competitor allows, instead of sending a Menu Care request).
 //   GET  /api/account/menu?business=<id>  -> { ok, business, menu_url, menu: { sections, notes }, updated_at }
-//   POST /api/account/menu                 { business, sections, notes } -> { ok, menu_url, changes }
+//   POST /api/account/menu                 { business, sections, notes, allergens_checked? } -> { ok, menu_url, changes }
+//   allergens_checked (Dec 1, 2026): true when the owner ticks "allergen marks checked"; the page then shows guests the
+//   allergy filter and allergen chart with today's date. GET returns the date it was last confirmed, or "".
 // Signed-in account only (the account cookie, Path=/api/account), and only for a business the customer owns.
 // A save renders the same design the live page has (theme, logo and colours are read from the page itself) and
 // publishes it at once as the newest final menu of the business's Online Menu + QR project: the same address and QR
@@ -126,7 +128,7 @@ async function handleMenuEditor(request, env) {
 
   if (request.method === "GET") {
     return privateJson({ ok: true, business: { id: business.id, name: business.name }, menu_url: menuUrl,
-      menu: { sections: live.page.menu.sections, notes: live.page.menu.notes }, updated_at: live.row.delivered_at,
+      menu: { sections: live.page.menu.sections, notes: live.page.menu.notes, allergens_checked: live.page.menu.allergens_checked || "" }, updated_at: live.row.delivered_at,
       languages: await languageState(env, business.id), plan: await planState(env, business.id),
       // Owner stats (stage 15, Nov 17, 2026): the last 7 days, with Google profile clicks when Google is connected.
       stats: await menuStats(env, business.id).catch(() => null),

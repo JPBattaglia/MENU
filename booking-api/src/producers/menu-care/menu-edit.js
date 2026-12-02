@@ -7,7 +7,7 @@ import { generate } from "../../ai/generate.js";
 import { LOGO_MODES, parseLogoInfo } from "../menu-qr/design.js";
 import { findUnsupportedFacts } from "../../ai/quality.js";
 import { readStyleMeta } from "../menu-qr/style.js";
-import { normalizeTags } from "../menu-qr/dietary.js";
+import { MARK_CODES, checkedDate, normalizeTags, pacificToday } from "../menu-qr/dietary.js";
 
 const decode = (text) => String(text ?? "")
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, "&");
@@ -65,7 +65,8 @@ function parseMenuHtml(html) {
     primary: /--primary:\s*(#[0-9a-f]{6})/i.exec(source)?.[1] || null,
     accent: /--accent:\s*(#[0-9a-f]{6})/i.exec(source)?.[1] || null,
     logoDataUri: logo ? decode(logo) : null,
-    menu: { sections, notes, unreadable: "" },
+    // The owner's allergen check (Dec 1, 2026): kept through every later edit, design change and Menu Care change.
+    menu: { sections, notes, unreadable: "", ...(checkedDate(/<p class="allergen-check" data-checked="([^"]*)"/.exec(source)?.[1]) ? { allergens_checked: checkedDate(/<p class="allergen-check" data-checked="([^"]*)"/.exec(source)[1]) } : {}) },
     style: readStyleMeta(source),
     subtitle: strip(/<\/h1>\s*<p>([\s\S]*?)<\/p>/.exec(source)?.[1]) || "Menu",
     logo: readLogoAttr(source),
@@ -105,11 +106,16 @@ function diffMenus(before, after) {
   if (String(before.notes || "") !== String(after.notes || "")) {
     out.push({ kind: "changed", section: "(notes)", name: "Footnote", before: { description: before.notes || "" }, after: { description: after.notes || "" } });
   }
+  // Turning the allergen check on or off is a change; re-confirming an already checked menu is not.
+  if (Boolean(checkedDate(before.allergens_checked)) !== Boolean(checkedDate(after.allergens_checked))) {
+    out.push({ kind: "changed", section: "(allergens)", name: "Allergen check", before: {}, after: {}, checked: Boolean(checkedDate(after.allergens_checked)) });
+  }
   return out;
 }
 
 function describeDiff(diff) {
   return diff.map((d) => {
+    if (d.section === "(allergens)") return d.checked ? "Allergen marks confirmed: the allergy filter and chart are on" : "Allergen check turned off: the allergy filter and chart are hidden";
     if (d.kind === "added") return `Added ${d.name} (${d.section})${d.after.price ? ` ${d.after.price}` : ""}`;
     if (d.kind === "removed") return `Removed ${d.name} (${d.section})`;
     const bits = [];
@@ -136,7 +142,7 @@ const MENU_SCHEMA = {
               type: "object",
               properties: { name: { type: "string" }, description: { type: "string" }, price: { type: "string" },
                 sold_out: { type: "boolean", description: "Copy through as given; true only if the current menu has it or the request marks the item sold out." },
-                tags: { type: "array", items: { type: "string", enum: ["V", "VG", "GF", "DF", "N", "HOT"] },
+                tags: { type: "array", items: { type: "string", enum: MARK_CODES },
                   description: "Diet and allergen marks. Copy through as given; change them only when the request says so." } },
               required: ["name", "description", "price"]
             }
@@ -176,7 +182,8 @@ function checkChange({ before, after, requestText, diff }) {
   ].join("\n");
   for (const fact of findUnsupportedFacts(written, known)) problems.push(`${fact.kind} "${fact.value}" is not in the current menu or the request`);
   // A diet or allergen mark may change only when the request talks about marks (never added on the model's own say).
-  const asksMarks = /vegan|vegetarian|veggie|gluten|dairy|nut|spic|hot|allerg|celiac|\b(v|vg|gf|df|n)\b|mark|tag|label/i.test(String(requestText || ""));
+  // Food words alone ("raise the fish to $27") don't count; allergens need "contains", "allergen" or "mark".
+  const asksMarks = /vegan|vegetarian|veggie|gluten|dairy|nut|spic|hot|allerg|celiac|contain|\b(v|vg|gf|df|n)\b|mark|tag|label/i.test(String(requestText || ""));
   for (const d of diff) {
     if (d.kind === "changed" && tagText(d.before) !== tagText(d.after) && !asksMarks) problems.push(`The marks on ${d.name} changed, but the request didn't ask for that`);
     if (d.kind === "added" && normalizeTags(d.after?.tags).length && !asksMarks) problems.push(`${d.name} was added with diet marks the request didn't give`);
@@ -198,7 +205,10 @@ async function applyMenuChange(env, { menu, requestText, scope, deps }) {
   const after = { sections: result.output.sections, notes: String(result.output.notes ?? ""), unreadable: "" };
   const summary = String(result.output.summary || "").slice(0, 300);
   if (!result.output.understood) return { menu: menu, summary, diff: [], problems: [`Not applied: ${summary || "the request is not a clear menu change"}`], understood: false };
+  if (checkedDate(menu.allergens_checked)) after.allergens_checked = menu.allergens_checked;
   const diff = diffMenus(menu, after);
+  // A new item hasn't been through the owner's allergen check, so its filter and chart wait until they confirm again.
+  if (diff.some((d) => d.kind === "added")) delete after.allergens_checked;
   const problems = checkChange({ before: menu, after, requestText: request, diff });
   return { menu: after, summary, diff, problems, understood: true, usage: result.usage };
 }
@@ -223,7 +233,9 @@ function cleanMenu(body) {
   })).filter((section) => section.items.length);
   sections.forEach((section, i) => { if (!section.name) section.name = i === 0 ? "Menu" : `Section ${i + 1}`; });
   if (!sections.length) problems.push("Your menu needs at least one item.");
-  return { menu: { sections, notes: cleanText(body?.notes, LIMITS.notes), unreadable: "" }, problems };
+  // allergens_checked: true from the editor's "allergen marks checked" box, dated today (Pacific).
+  const checked = body?.allergens_checked === true ? pacificToday() : "";
+  return { menu: { sections, notes: cleanText(body?.notes, LIMITS.notes), unreadable: "", ...(checked ? { allergens_checked: checked } : {}) }, problems };
 }
 
 export { MenuCareError, applyMenuChange, checkChange, cleanMenu, describeDiff, diffMenus, parseMenuHtml };

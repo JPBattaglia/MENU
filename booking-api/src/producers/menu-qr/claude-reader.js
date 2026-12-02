@@ -1,5 +1,5 @@
 import { bytesToBase64, sha256Hex } from "../../lib/util.js";
-import { tagMenu } from "./dietary.js";
+import { MARK_CODES, tagMenu } from "./dietary.js";
 import { recordAiSpend } from "../../lib/ai-spend.js";
 import { DOCX_MIME, readDocx } from "../../lib/docx.js";
 
@@ -30,8 +30,8 @@ var MENU_EXTRACTION_TOOL = {
                   price: { type: "string", description: "Price exactly as printed, e.g. $12 or 12 / 18. Empty if none." },
                   tags: {
                     type: "array",
-                    items: { type: "string", enum: ["V", "VG", "GF", "DF", "N", "HOT"] },
-                    description: "Diet and allergen marks the menu itself gives this item: V vegetarian, VG vegan, GF gluten-free, DF dairy-free, N contains nuts, HOT spicy. Use the menu's own letters, symbols (a leaf, a chili) and key, or words in the item such as 'vegan' or 'gluten-free'. Never guess from ingredients. Empty if the menu marks nothing."
+                    items: { type: "string", enum: MARK_CODES },
+                    description: "Diet and allergen marks the menu itself gives this item: V vegetarian, VG vegan, GF gluten-free, DF dairy-free, HOT spicy; allergens MI contains milk, EG eggs, FI fish, SH shellfish, TN tree nuts, PN peanuts, WH wheat, SO soy, SE sesame, N nuts of no stated kind. Use the menu's own letters, symbols (a leaf, a chili) and allergen key, or words such as 'vegan', 'gluten-free' or 'contains: milk, eggs'. Never guess from ingredients: shrimp in a description is not an SH mark unless the menu marks it. Empty if the menu marks nothing."
                   }
                 },
                 required: ["name", "description", "price"]
