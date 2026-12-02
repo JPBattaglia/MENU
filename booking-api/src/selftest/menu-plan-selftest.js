@@ -1,5 +1,6 @@
-// Daily self-tests for the two menu plans (four choices, owner Nov 15, 2026): MΞNU Plus ($19.99/mo) and MΞNU Max ($79/mo, offer BUNDLE_PREMIUM); formerly called Pro
-// ($79/mo, offer code BUNDLE_PREMIUM). Run by the worker's own 5-minute schedule, the way a buyer goes, in Stripe test
+// Daily self-tests for the three menu plans (new pricing, owner Nov 19, 2026): MΞNU Plus ($19.99/mo), MΞNU Pro ($39/mo,
+// offer MENU_PRO, kind MENU_PRO_PLAN_RUN, added Dec 1, 2026) and MΞNU Max ($79/mo, offer BUNDLE_PREMIUM; its kind keeps
+// the old name MENU_PRO_RUN from when it was called Pro). Run by the worker's own 5-minute schedule, the way a buyer goes, in Stripe test
 // mode with a test clock, through the real routes (same shape as HOLIDAY_MENU_RUN):
 //   START            a 2-page menu uploaded as at checkout; its preview stored as the generator stores one (no AI read,
 //                    no public limits); the preview opens on Classic with all nine designs; "Make it live" on a design
@@ -19,7 +20,7 @@
 //   AWAIT_CANCELLED  CANCELLED, every entitlement EXPIRED; Plus still made no period work; the menu stays online and,
 //                    goes offline past the grace period (the plan hosts the menu; no free plan since Nov 19, 2026).
 //                    Test clock deleted, preview removed.
-// Start one by inserting a self_tests row with kind MENU_PLUS_RUN or MENU_PRO_RUN and status REQUESTED.
+// Start one by inserting a self_tests row with kind MENU_PLUS_RUN, MENU_PRO_PLAN_RUN or MENU_PRO_RUN and status REQUESTED.
 // Only a failure emails the owner.
 import { ownerSandboxToken } from "../lib/owner-sandbox.js";
 import { ownerEmailAddress, publicBaseUrl } from "../lib/config.js";
@@ -41,6 +42,9 @@ const PRO_SERVICES = ["ACCESSIBILITY_MONITORING", "GOOGLE_PROFILE_CARE", "MENU_C
 const RUNS = {
   // New pricing (Nov 19, 2026): Plus pays the $149 setup; Max (offer BUNDLE_PREMIUM, kind name kept) has none.
   MENU_PLUS_RUN: { plan: "MENU_PLUS", label: "MΞNU Plus", entitlements: ["MENU_PLUS"], jobs: [], setupFree: false, hour: 20, minute: 20, business: "Plus Self-Test Cafe", design: "chalkboard" },
+  // MΞNU Pro (offer MENU_PRO, Dec 1, 2026): Plus plus languages, tri-fold and table tent; the $149 setup, no period work.
+  // 21:00 UTC is the old free-plan slot (FREE_MENU_RUN stopped when the free plan was retired, Nov 19).
+  MENU_PRO_PLAN_RUN: { plan: "MENU_PRO", label: "MΞNU Pro", entitlements: ["MENU_PLUS", "MENU_PRO"], jobs: [], setupFree: false, hour: 21, minute: 0, business: "Pro Plan Self-Test Diner", design: "bistro" },
   MENU_PRO_RUN: { plan: "BUNDLE_PREMIUM", label: "MΞNU Max", entitlements: [...PRO_SERVICES, "MENU_PLUS", "MENU_PRO"].sort(), jobs: PRO_SERVICES, setupFree: true, hour: 20, minute: 40, business: "Pro Self-Test Bistro", design: "garden" }
 };
 const KINDS = Object.keys(RUNS);
