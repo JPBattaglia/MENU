@@ -157,9 +157,6 @@ if (season && left > 0) {
 const BAY_AREA_CITIES = new Set(["san francisco", "oakland", "berkeley", "albany", "emeryville", "alameda", "el cerrito",
   "richmond", "daly city", "brisbane", "south san francisco", "sausalito", "san jose", "santa clara", "sunnyvale", "cupertino",
   "campbell", "milpitas", "mountain view", "palo alto", "redwood city", "san mateo", "burlingame", "san bruno"]);
-const SEED_TO = "menu.automate@gmail.com";
-const SEED_UNTIL = Date.parse("2027-01-31T00:00:00-08:00");
-let seeded = false;
 const sent = [], skipped = [];
 let previews = 0;
 if (left > 0) {
@@ -191,12 +188,7 @@ if (left > 0) {
     }
     if (!email) continue;
     await smtp.sendMail(mail(p, email));
-    // Inbox placement check (Nov 25, 2026, owner "yes"): through Dec 2 the day's first new email is also sent, word for
-    // word, to the owner's Gmail, so Claude can see whether Gmail files it under Inbox, Promotions or Spam.
-    if (!seeded && Date.now() < SEED_UNTIL) {
-      seeded = true;
-      await smtp.sendMail({ ...mail({ ...p, email: SEED_TO }, email), headers: { "X-Menu-Made-Seed": "1" } }).catch(() => null);
-    }
+    // Dec 2, 2026: the owner turned off the test copy to menu.automate@gmail.com (inbox placement check).
     sent.push({ id: p.id, status: "SENT", via: "getmenumade", sent_at: new Date().toISOString(), gaps: checked.gaps, offer_code: p.offer_code, ...(holidayLead ? { holiday: true } : {}) });
   }
   await browser.close();
