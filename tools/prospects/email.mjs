@@ -11,10 +11,10 @@ import { HOLIDAY_PRICING, holidayPrices } from "../../booking-api/src/checkout/h
 
 const MENU_COUNT = MENU_DESIGNS.length;
 const SITE_COUNT = SITE_DESIGNS.length;
-// Marketing plan v4 (Nov 3, 2026): Online Menu + QR has its own page; links from these emails are tagged so a sale
-// that follows is counted against the outreach (funnel.js keeps the labels through checkout).
-const WEBSITE = "https://menu-made.com/website-design?utm_source=outreach&utm_medium=email&utm_campaign=demo-website";
-const ONLINE_MENU = "https://menu-made.com/online-menu?utm_source=outreach&utm_medium=email&utm_campaign=demo-menu";
+// Dec 2, 2026 (owner: keep these emails out of spam): plain links, no utm tracking tags. A long tagged link to another
+// domain is a bulk-mail signal; a prospect's own preview link still identifies them.
+const WEBSITE = "https://menu-made.com/website-design";
+const ONLINE_MENU = "https://menu-made.com/online-menu";
 // Menus: a $149 setup, then MΞNU Plus from $19.99/mo, Pro $39 or Max $79 with no setup (owner, Nov 19, 2026: "no FREE");
 // the website is $299 one time (Nov 6).
 const OFFERS = {
@@ -31,6 +31,21 @@ function opening(p, now = Date.now()) {
   return Number.isFinite(day) && day <= now && now - day <= 120 * 86400000 ? `Congratulations on opening ${p.name}! ` : "";
 }
 
+// "Scoma's" + "'s" read as "Scoma's's" (Dec 2, 2026): a name already ending in 's or s takes just the apostrophe or nothing.
+export function poss(name) {
+  const n = String(name || "").trim();
+  if (/['’]s$/i.test(n)) return n;
+  if (/s$/i.test(n)) return `${n}'`;
+  return `${n}'s`;
+}
+// Dec 2, 2026: one subject pattern repeated across every email reads as bulk mail, so each business gets one of a few
+// wordings, picked from its name (the same business always gets the same one).
+function pick(name, options) {
+  let h = 0;
+  for (const c of String(name || "")) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  return options[h % options.length];
+}
+
 function finding(p) {
   const [subject, observed] = findingOnly(p);
   return [subject, opening(p) + observed];
@@ -40,17 +55,17 @@ function findingOnly(p) {
   const gaps = JSON.parse(p.gaps_json || "[]");
   const name = p.name;
   const site = String(p.website || "").replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
-  if (gaps.includes("menu_pdf")) return [`${name}'s menu opens as a PDF`,
+  if (gaps.includes("menu_pdf")) return [`${poss(name)} menu opens as a PDF`,
     `I came across ${site} and noticed your menu opens as a PDF. That's hard to read on a phone, and Google can't see the dishes inside it, so people searching nearby may not find you.`];
-  if (gaps.includes("menu_image")) return [`${name}'s menu is posted as images`,
+  if (gaps.includes("menu_image")) return [`${poss(name)} menu is posted as images`,
     `I came across ${site} and noticed your menu is posted as images. They're hard to read on a phone, and Google can't see the dishes in them, so people searching nearby may not find you.`];
-  if (gaps.includes("menu_missing")) return [`Guests can't find ${name}'s menu online`,
+  if (gaps.includes("menu_missing")) return [`Guests can't find ${poss(name)} menu online`,
     `I came across ${site} and couldn't find your menu. It's the first thing most guests look for, and when it's missing many of them go somewhere else.`];
   if (gaps.includes("no_website")) return [`A website for ${name}`,
     `I couldn't find a website for ${name}. Most guests look a place up before visiting, and without a site all they see is what other people posted.`];
-  if (gaps.includes("site_down")) return [`${name}'s website isn't loading`,
+  if (gaps.includes("site_down")) return [`${poss(name)} website isn't loading`,
     `I tried to visit ${site} and it didn't load. Anyone tapping your website link on Google or Yelp right now lands on an error page.`];
-  if (gaps.includes("no_phone_layout")) return [`${name}'s website on phone screens`,
+  if (gaps.includes("no_phone_layout")) return [`${poss(name)} website on phone screens`,
     `I opened ${site} on my phone and it shows the full desktop page, shrunk down. Most visitors are on phones, and tiny text sends many of them back to their search results.`];
   return [`A fresh website for ${name}`,
     `I came across ${site} and wanted to show you what ${name} could look like as a modern, phone-friendly website.`];
@@ -65,7 +80,7 @@ function findingOnly(p) {
 const WEBSITE_PRICE = "$299";
 const builtFrom = (p) => (p.website ? "what's on your current site" : "your public listing");
 const SIGNATURE = "JP Battaglia\nMenu-made, San Francisco\n(415) 937-0669";
-const menuSubject = (p) => `${p.name}'s menu on a phone`;
+const menuSubject = (p) => `${poss(p.name)} menu on a phone`;
 const siteSubject = (p) => `A website for ${p.name}`;
 const FREE_LINE = "Seeing it is free. To keep it live with its own link and QR code, it's a one-time $149 setup, then $19.99 a month, and you change prices or mark items sold out yourself.";
 // Nov 25, 2026 (owner: "yes" to the outreach fixes after 266 emails, 0 replies): a first cold email asks only for a
@@ -106,12 +121,12 @@ export function build(p, demoUrl = null, demoKind = "menu") {
 // Follow-up (marketing plan v4): only for owners who opened their preview and haven't replied. One per business, ever.
 export function buildFollowup(p) {
   if (p.demo_kind === "website") {
-    return render(p, `Re: ${siteSubject(p)}`, ["Hi again,",
+    return render(p, `Following up: ${siteSubject(p)}`, ["Hi again,",
       `Following up on the website I built for ${p.name}. It's still here for a little while longer:`,
       p.url,
       `If one of the designs works for you, it's ${WEBSITE_PRICE} one time and yours to keep, and I can host it on your own web address too. Anything you'd want changed first?`]);
   }
-  return render(p, `Re: ${menuSubject(p)}`, ["Hi again,",
+  return render(p, `Following up: ${menuSubject(p)}`, ["Hi again,",
     `Following up on the phone menu I made for ${p.name}. It's still here for a little while longer:`,
     p.url,
     "To keep it live: a one-time $149 setup, then $19.99 a month with MΞNU Plus (your link, QR code, print menu and TV menu). For other languages, a tri-fold and table tents it's $39 a month, or $79 a month and I make every change for you with no setup fee.",
@@ -122,7 +137,7 @@ export function buildFollowup(p) {
 export function buildFirstFollowup(p, demoUrl = null, _price = null, demoKind = "menu") {
   if (demoUrl && demoKind === "website") {
     return render(p, siteSubject(p), ["Hi there,",
-      `I wrote a little while ago about ${p.name}'s website. Rather than describe it, I built you one from ${builtFrom(p)}:`,
+      `I wrote a little while ago about ${poss(p.name)} website. Rather than describe it, I built you one from ${builtFrom(p)}:`,
       demoUrl,
       `Seeing it is free. If you'd like one live, it's ${WEBSITE_PRICE} one time and yours to keep. Worth a look?`]);
   }
@@ -130,25 +145,25 @@ export function buildFirstFollowup(p, demoUrl = null, _price = null, demoKind = 
   if (!offer) return null;
   if (demoUrl && p.offer_code === "ONLINE_MENU_QR") {
     return render(p, menuSubject(p), ["Hi there,",
-      `I wrote a little while ago about ${p.name}'s menu. Rather than describe it, I turned it into a phone menu for you:`,
+      `I wrote a little while ago about ${poss(p.name)} menu. Rather than describe it, I turned it into a phone menu for you:`,
       demoUrl,
       FREE_LINE,
       "Want me to switch it on for you?"]);
   }
   const [subject] = finding(p);
-  return render(p, `Re: ${subject}`, ["Hi there,",
+  return render(p, `Following up: ${subject}`, ["Hi there,",
     p.offer_code === "ONLINE_MENU_QR"
-      ? `Following up on my note about ${p.name}'s menu. You can see yours as a phone menu, free, in a few seconds here:`
-      : `Following up on my note about ${p.name}'s website. You can see your business as a website, free, in a few seconds here:`,
+      ? `Following up on my note about ${poss(p.name)} menu. You can see yours as a phone menu, free, in a few seconds here:`
+      : `Following up on my note about ${poss(p.name)} website. You can see your business as a website, free, in a few seconds here:`,
     p.offer_code === "ONLINE_MENU_QR" ? `${ONLINE_MENU}#try-free` : `${WEBSITE}#try-free`,
-    "If it's not a fit, no problem at all."]);
+    "Worth a look? If it's not a fit, no problem at all."]);
 }
 
 
 // Holiday Menu (owner, Nov 10, 2026): one holiday email per business through the season, to new prospects and to
 // those already emailed (never to anyone who replied, opted out or bounced). demoUrl: their regular menu shown in the
 // holiday designs (holiday-outreach.js); without one, the buttons open the Holiday Menu page.
-const HOLIDAY = "https://menu-made.com/holiday-menu?utm_source=outreach&utm_medium=email&utm_campaign=holiday-menu";
+const HOLIDAY = "https://menu-made.com/holiday-menu";
 const usd = (cents) => `$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const HOLIDAY_FOOTER = "You're receiving this because your business is listed publicly online. Reply \"no thanks\" and we won't contact you again. Menu-made, 706 Kearny St, San Francisco, CA 94108.";
 
@@ -172,7 +187,7 @@ const holidayNote = () => `Doing a Christmas or New Year's Eve menu? I can put t
 export function buildHoliday(p, demoUrl = null) {
   const one = usd(holidayPrices().first_cents);
   const both = usd(holidayPrices().both_cents);
-  const subject = p.contacted ? `A holiday menu for ${p.name}` : `${p.name}'s holiday menu, online`;
+  const subject = p.contacted ? `A holiday menu for ${p.name}` : `${poss(p.name)} holiday menu, online`;
   const paras = ["Hi there,",
     p.contacted
       ? "I wrote to you a little while ago about your menu. With the holidays close, one more idea and then I'll leave you be."
@@ -198,7 +213,12 @@ function holidayPriceLine(now = Date.now()) {
     ? `It's ${usd(h.first_cents)} if you order by ${h.early_bird_ends} (then ${usd(h.regular_first_cents)}), ${usd(h.both_cents)} for Christmas and New Year's Eve, or free with any MΞNU plan (from $19.99 a month).`
     : `It's ${usd(h.first_cents)} per holiday, ${usd(h.both_cents)} for both, or free with any MΞNU plan (from $19.99 a month).`;
 }
-export const holidaySubject = (p) => `${p.name}'s holiday menu`;
+export const holidaySubject = (p) => pick(p.name, [
+  `Holiday menu for ${p.name}?`,
+  `${poss(p.name)} Christmas menu`,
+  `Quick question about ${poss(p.name)} holiday menu`,
+  `Christmas and New Year's at ${p.name}`
+]);
 export function buildHolidayLead(p, demoUrl = null, now = Date.now()) {
   // Nov 25, 2026: a first email to a new business is short and asks only for a reply (no price, no deadline). The
   // second and last email to a business already contacted keeps today's price and the deadline.
@@ -206,7 +226,7 @@ export function buildHolidayLead(p, demoUrl = null, now = Date.now()) {
   const paras = ["Hi there,",
     first
       ? `${opening(p, now)}I'm JP with Menu-made, here in the Bay Area. I put food and drink menus online.`
-      : `I wrote a little while ago about ${p.name}'s menu. With the holidays close, one more idea and then I'll leave you be.`,
+      : `I wrote a little while ago about ${poss(p.name)} menu. With the holidays close, one more idea and then I'll leave you be.`,
     first
       ? "Are you doing a Christmas or New Year's Eve menu this year? I can put it online as its own phone menu, with a QR code for the tables, a print PDF and a table tent."
       : "Are you doing a Christmas or New Year's Eve menu this year? I can put it online as its own phone menu with a QR code for the tables, plus a print-ready PDF and a table tent. It sits beside your regular menu, and after the holiday the QR code sends guests back to it.",
@@ -215,13 +235,12 @@ export function buildHolidayLead(p, demoUrl = null, now = Date.now()) {
     ...(demoUrl
       ? ["Here's your current menu in our holiday designs. Tap Generate menu to flip through them, and Customize to add your logo and colors or change any dish and price:",
         demoUrl,
-        "Have your holiday menu already? Try the same generator with it, or with any menu you like (a Word doc, a PDF or a photo), free:",
-        `${HOLIDAY}#try-free`]
+        "Have your holiday menu already? Reply with it (a Word doc, a PDF or a photo) and I'll put it in the same designs for you, free."]
       : ["Upload your holiday menu (a Word doc, a PDF or a photo) and you'll see it in six holiday designs in a few seconds, free. You can flip through the designs and customize the logo, colors, dishes and prices yourself:", `${HOLIDAY}#try-free`]),
     ...(first ? [] : [`${holidayPriceLine(now)} ${HOLIDAY_DEADLINE}`]),
     first ? "Want one? Just reply and I'll set it up." : "Want me to set it up for you? Just reply with the menu attached."];
   // A follow-up to a holiday first email threads under it; a holiday second email after a regular first one gets its own subject.
-  return render({}, p.holiday_followup ? `Re: ${holidaySubject(p)}` : p.contacted ? `A holiday menu for ${p.name}` : holidaySubject(p), paras);
+  return render({}, p.holiday_followup ? `Following up: ${holidaySubject(p)}` : p.contacted ? `A holiday menu for ${p.name}` : holidaySubject(p), paras);
 }
 
 // Plain text only (Nov 16, 2026). In the holiday season one P.S. offers the Holiday Menu, answered by reply, so the
