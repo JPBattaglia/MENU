@@ -97,7 +97,8 @@ test('the holiday email: plain, priced from the catalog code, with their preview
   assert.doesNotMatch(sent.text, /restaurant|[Pp]ay /, 'business, not restaurant; checkout, not pay');
   const fresh = buildHoliday({ name: 'Harbor Kitchen', contacted: false });
   assert.equal(fresh.subject, "Harbor Kitchen's holiday menu, online");
-  assert.match(fresh.text, /See holiday menus: https:\/\/menu-made\.com\/holiday-menu\?utm_source=outreach&utm_medium=email&utm_campaign=holiday-menu/);
+  assert.match(fresh.text, /See holiday menus: https:\/\/menu-made\.com\/holiday-menu\n/, 'plain link, no tracking tags (Dec 2, 2026)');
+  assert.doesNotMatch(fresh.text, /utm_/);
   assert.doesNotMatch(fresh.text, /I put the menu from your site/);
 });
 
@@ -105,13 +106,21 @@ test('holiday push (Nov 17, 2026; Nov 25 no price in a first email): one link, a
   const { buildHolidayLead } = await import('../tools/prospects/email.mjs');
   const nov = Date.parse('2026-11-20T18:00:00-08:00');
   const fresh = buildHolidayLead({ name: 'Harbor Kitchen' }, 'https://menu-made.com/api/menu-preview/view/abc', nov);
-  assert.equal(fresh.subject, "Harbor Kitchen's holiday menu");
+  const { holidaySubject, poss } = await import('../tools/prospects/email.mjs');
+  assert.equal(fresh.subject, holidaySubject({ name: 'Harbor Kitchen' }));
+  assert.doesNotMatch(fresh.subject, /^Re:/);
+  const subjects = new Set(['Harbor Kitchen', 'Cafe Uno', 'Lucuma', 'The Plant', 'Proper Food', 'Another Cafe', 'Zuni'].map((name) => holidaySubject({ name })));
+  assert.ok(subjects.size >= 3, 'subjects vary from business to business (Dec 2, 2026)');
+  assert.equal(poss("Scoma's"), "Scoma's", "no Scoma's's");
+  assert.equal(poss('Cake Expressions'), "Cake Expressions'");
+  assert.equal(poss('Zuni'), "Zuni's");
+  assert.doesNotMatch(holidaySubject({ name: "Scoma's" }), /'s's/);
   assert.equal(fresh.html, null, 'plain text');
   assert.match(fresh.text, /Christmas or New Year's Eve menu/);
   assert.match(fresh.text, /https:\/\/menu-made\.com\/api\/menu-preview\/view\/abc/);
-  assert.equal((fresh.text.match(/https:\/\//g) || []).length, 2, 'their preview, plus the generator for any menu of their own');
+  assert.equal((fresh.text.match(/https:\/\//g) || []).length, 1, 'one link only (Dec 2, 2026): their preview; their own holiday menu comes by reply');
   assert.match(fresh.text, /Generate menu.*Customize.*dish and price/s, 'says they can flip designs and customize it themselves');
-  assert.match(fresh.text, /any menu you like \(a Word doc, a PDF or a photo\), free:\n\nhttps:\/\/menu-made\.com\/holiday-menu\?utm_source=outreach.*#try-free/);
+  assert.match(fresh.text, /Reply with it \(a Word doc, a PDF or a photo\)/);
   assert.doesNotMatch(fresh.text, /\$\d/, 'a first email names no price');
   assert.match(fresh.text, /Just reply and I'll set it up\./);
   assert.match(fresh.text, /Reply "no thanks"/, 'opt-out and address footer');
@@ -120,9 +129,9 @@ test('holiday push (Nov 17, 2026; Nov 25 no price in a first email): one link, a
   assert.match(second.text, /Order by December 15/);
   const dec = buildHolidayLead({ name: 'Harbor Kitchen', contacted: true }, null, Date.parse('2026-12-17T12:00:00-08:00'));
   assert.match(dec.text, /\$59 per holiday, \$89 for both, or free/);
-  assert.match(buildHolidayLead({ name: 'Harbor Kitchen' }, null, nov).text, /holiday-menu\?utm_source=outreach.*#try-free/, 'without a preview: the holiday generator');
+  assert.match(buildHolidayLead({ name: 'Harbor Kitchen' }, null, nov).text, /https:\/\/menu-made\.com\/holiday-menu#try-free/, 'without a preview: the holiday generator');
   assert.equal(second.subject, 'A holiday menu for Harbor Kitchen', 'second email after a regular first one');
-  assert.equal(buildHolidayLead({ name: 'Harbor Kitchen', contacted: true, holiday_followup: true }, null, nov).subject, "Re: Harbor Kitchen's holiday menu", 'threads under a holiday first email');
+  assert.equal(buildHolidayLead({ name: 'Harbor Kitchen', contacted: true, holiday_followup: true }, null, nov).subject, `Following up: ${holidaySubject({ name: 'Harbor Kitchen' })}`, 'a follow-up, with no fake "Re:"');
 });
 
 test('website prospects keep the website email in the holiday season, with the Holiday Menu as a P.S. (owner, Nov 25, 2026)', async () => {
