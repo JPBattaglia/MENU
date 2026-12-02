@@ -264,8 +264,10 @@ async function handleProspectStatus(request, env) {
 // nationwide, so the ramp is shorter and ends at 50 (Zoho's own throttle is 50 to 500 an hour by reputation).
 // Brake: when more than 5% of the last 14 days' auto-sends bounced (20 or more sent), the day's cap drops to 10 until
 // the rate is back under, so a bad batch of addresses can't burn the sending domain.
-const WARMUP = [[5, 3], [7, 10], [9, 20], [11, 35]];
-const STEADY_CAP = 50;
+// Dec 2, 2026 (owner: "do all you can" to keep the Zoho emails out of spam): test copies of Nov 26 and 27 landed in
+// Gmail's Spam. A young domain with almost no replies is judged mostly on volume, so the ceiling is now 15 a day.
+const WARMUP = [[5, 3], [7, 10]];
+const STEADY_CAP = 15;
 const BRAKE_CAP = 10;
 const BRAKE_RATE = 0.05;
 const BRAKE_MIN_SENT = 20;
