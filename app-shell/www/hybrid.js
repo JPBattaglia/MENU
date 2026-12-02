@@ -588,7 +588,7 @@
         i.addEventListener("input", function () { onIn(i.value); }); l.appendChild(i); return l;
       }
       // Diet and allergen marks (owner, Nov 18, 2026), the same as the website's Customize window.
-      var MARKS = [["V", "Vegetarian"], ["VG", "Vegan"], ["GF", "Gluten-free"], ["DF", "Dairy-free"], ["N", "Contains nuts"], ["HOT", "Spicy"]];
+      var MARKS = [["V", "Vegetarian"], ["VG", "Vegan"], ["GF", "Gluten-free"], ["DF", "Dairy-free"], ["HOT", "Spicy"], ["MI", "Contains milk"], ["EG", "Contains eggs"], ["FI", "Contains fish"], ["SH", "Contains shellfish"], ["TN", "Contains tree nuts"], ["PN", "Contains peanuts"], ["WH", "Contains wheat"], ["SO", "Contains soy"], ["SE", "Contains sesame"], ["N", "Contains nuts"]];
       function marks(it) {
         var w = el("div", "hy-items-marks"); w.appendChild(el("span", "hy-hint", "Diet and allergen marks"));
         MARKS.forEach(function (m) {

@@ -10,7 +10,11 @@
   let menu = null;
   let dirty = false;
 
-  const MARKS = [['V', 'Vegetarian'], ['VG', 'Vegan'], ['GF', 'Gluten-free'], ['DF', 'Dairy-free'], ['N', 'Contains nuts'], ['HOT', 'Spicy']];
+  // Diet marks, then what the dish contains: the nine major allergens (Dec 1, 2026) and N for menus that only say
+  // "nuts". Same codes and order as booking-api/src/producers/menu-qr/dietary.js.
+  const DIETS = [['V', 'Vegetarian'], ['VG', 'Vegan'], ['GF', 'Gluten-free'], ['DF', 'Dairy-free'], ['HOT', 'Spicy']];
+  const ALLERGENS = [['MI', 'Milk'], ['EG', 'Eggs'], ['FI', 'Fish'], ['SH', 'Shellfish'], ['TN', 'Tree nuts'], ['PN', 'Peanuts'], ['WH', 'Wheat'], ['SO', 'Soy'], ['SE', 'Sesame'], ['N', 'Nuts (kind not given)']];
+  const MARKS = [...DIETS, ...ALLERGENS];
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -77,7 +81,9 @@
         row.append(field('Description', item.description, (v) => { item.description = v; }, { area: true, max: 600 }));
         // Diet and allergen marks (stage 15, Nov 17, 2026): shown beside the item with a key on the live menu.
         const marks = el('div', 'mm-edit-marks');
+        const allergenRow = el('div', 'mm-edit-marks');
         marks.append(el('span', 'mm-edit-marks-label', 'Marks'));
+        allergenRow.append(el('span', 'mm-edit-marks-label', 'Contains'));
         MARKS.forEach(([code, label]) => {
           const opt = el('label', 'mm-edit-mark');
           const box = el('input');
@@ -89,11 +95,11 @@
             item.tags = MARKS.map(([c]) => c).filter((c) => on.has(c));
             changed();
           });
-          opt.title = label;
+          opt.title = DIETS.some(([c]) => c === code) ? label : `Contains ${label.toLowerCase()}`;
           opt.append(box, document.createTextNode(` ${label}`));
-          marks.append(opt);
+          (DIETS.some(([c]) => c === code) ? marks : allergenRow).append(opt);
         });
-        row.append(marks);
+        row.append(marks, allergenRow);
         const actions = el('div', 'mm-edit-tools');
         const sold = el('label', 'mm-edit-sold');
         const tick = el('input');
@@ -123,6 +129,16 @@
       box.append(card);
     });
     $('editNotes').value = menu.notes || '';
+    drawAllergenCheck();
+  }
+  // The owner's allergen check (Dec 1, 2026): ticked, the live menu shows guests the allergy filter and the allergen
+  // chart, dated the day of the save. Unticked, the marks still show beside items but there's no filter or chart.
+  function drawAllergenCheck() {
+    const box = $('allergenCheck');
+    box.checked = Boolean(menu.allergens_checked);
+    $('allergenCheckDate').textContent = menu.allergens_checked
+      ? `Last confirmed ${new Date(`${menu.allergens_checked}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}. Saving with this ticked confirms it again today.`
+      : 'Not confirmed yet, so guests don\u2019t see the allergy filter or the allergen chart.';
   }
   function confirmRemove(what) {
     // window.confirm is avoided (blocked in some in-app browsers); a second press within 4 seconds confirms.
@@ -141,11 +157,12 @@
     try {
       const res = await fetch(`${API}/api/account/menu`, {
         method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ business, sections: menu.sections, notes: $('editNotes').value })
+        body: JSON.stringify({ business, sections: menu.sections, notes: $('editNotes').value, allergens_checked: $('allergenCheck').checked })
       });
       const out = await res.json().catch(() => ({}));
       if (!res.ok || !out.ok) { status.textContent = out.error || 'That didn’t save. Try again.'; return; }
       dirty = false;
+      if (!out.unchanged) { menu.allergens_checked = $('allergenCheck').checked ? new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) : ''; drawAllergenCheck(); }
       const also = out.also || {};
       const more = [also.website === 'updated' ? 'your website' : '', also.google === 'updated' ? 'your Google profile' : ''].filter(Boolean);
       const failed = [also.website === 'failed' ? 'your website' : '', also.google === 'failed' ? 'your Google profile' : ''].filter(Boolean);
@@ -384,6 +401,7 @@
 
   async function start() {
     $('editNotes').addEventListener('input', changed);
+    $('allergenCheck').addEventListener('change', changed);
     $('saveTop').addEventListener('click', save);
     $('saveBottom').addEventListener('click', save);
     $('langsSave').addEventListener('click', saveLanguages);

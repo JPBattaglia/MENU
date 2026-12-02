@@ -53,6 +53,10 @@ const SLOTS = [
   { kind: "notes", re: /(<p class="notes">)([^<]*)(<\/p>)/g },
   { kind: "key", re: /(<span class="key-label">)([^<]*)(<\/span>)/g },
   { kind: "keynote", re: /(<span class="key-note">)([^<]*)(<\/span>)/g },
+  // The allergy filter, check line and chart (Dec 1, 2026); the chart's names are the same texts as the items above.
+  { kind: "check", re: /(<p class="allergen-check" data-checked="[^"]*">)([^<]*)(<\/p>)/g },
+  { kind: "chartsec", re: /(<span class="chart-sec-name">)([^<]*)(<\/span>)/g },
+  { kind: "chartitem", re: /(<span class="chart-item">)([^<]*)(<\/span>)/g },
   { kind: "line", re: /(<\/h1>\s*<p>)([^<]*)(<\/p>)/g }
 ];
 
@@ -60,7 +64,7 @@ function pageStrings(html) {
   const seen = new Set();
   const out = [];
   for (const slot of SLOTS) {
-    if (slot.kind === "nav") continue; // same texts as the section headings
+    if (["nav", "chartsec", "chartitem"].includes(slot.kind)) continue; // same texts as the headings and items
     for (const m of String(html).matchAll(slot.re)) {
       const text = unescape(m[2]).trim();
       if (text && !seen.has(text) && /\p{L}/u.test(text)) { seen.add(text); out.push(text); }

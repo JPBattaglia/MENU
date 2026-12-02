@@ -193,7 +193,7 @@ function publicPreviewPage(menuHtml, token, { index = 0, custom = {}, business =
   function btn(txt, c, fn) { var b = el("button", c, txt); b.type = "button"; b.addEventListener("click", fn); return b; }
   // Diet and allergen marks (owner, Nov 18, 2026: none in Customize): the same marks as the account menu editor,
   // shown beside the item with a key on every design (producers/menu-qr/dietary.js).
-  var MARKS = [["V", "Vegetarian"], ["VG", "Vegan"], ["GF", "Gluten-free"], ["DF", "Dairy-free"], ["N", "Contains nuts"], ["HOT", "Spicy"]];
+  var MARKS = [["V", "Vegetarian"], ["VG", "Vegan"], ["GF", "Gluten-free"], ["DF", "Dairy-free"], ["HOT", "Spicy"], ["MI", "Contains milk"], ["EG", "Contains eggs"], ["FI", "Contains fish"], ["SH", "Contains shellfish"], ["TN", "Contains tree nuts"], ["PN", "Contains peanuts"], ["WH", "Contains wheat"], ["SO", "Contains soy"], ["SE", "Contains sesame"], ["N", "Contains nuts"]];
   function marks(it) {
     var wrap = el("fieldset", "mm-it-marks"); wrap.appendChild(el("legend", null, "Diet and allergen marks"));
     MARKS.forEach(function (m) {

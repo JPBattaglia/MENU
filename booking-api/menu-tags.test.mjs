@@ -37,7 +37,7 @@ test('tagMenu moves bracketed marks out of names into tags and joins the reader 
 
 test('the reader asks for tags from the menu only', () => {
   const item = MENU_EXTRACTION_TOOL.input_schema.properties.sections.items.properties.items.items;
-  assert.deepEqual(item.properties.tags.items.enum, ['V', 'VG', 'GF', 'DF', 'N', 'HOT']);
+  assert.deepEqual(item.properties.tags.items.enum, ['V', 'VG', 'GF', 'DF', 'N', 'HOT', 'MI', 'EG', 'FI', 'SH', 'TN', 'PN', 'WH', 'SO', 'SE']);
   assert.match(item.properties.tags.description, /Never guess/);
 });
 
