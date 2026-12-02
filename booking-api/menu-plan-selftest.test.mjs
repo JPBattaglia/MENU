@@ -22,11 +22,20 @@ test('MΞNU Plus and MΞNU Pro each run once a day in their own slot, after the 
   assert.deepEqual(kinds(), ['MENU_PLUS_RUN', 'MENU_PRO_RUN'], 'once each');
   await plan.maybeScheduleDaily(env, at(20, 55));
   assert.equal(kinds().length, 2);
+  await plan.maybeScheduleDaily(env, at(21, 5));
+  assert.deepEqual(kinds(), ['MENU_PLUS_RUN', 'MENU_PRO_PLAN_RUN', 'MENU_PRO_RUN'], 'MΞNU Pro at 21:00 UTC');
+  await plan.maybeScheduleDaily(env, at(21, 15));
+  assert.equal(kinds().length, 3);
 });
 
 test('the runs buy the right plans and expect the right services and period work', () => {
   const runs = plan.MENU_PLAN_RUNS;
-  assert.deepEqual(plan.MENU_PLAN_SELF_TEST_KINDS, ['MENU_PLUS_RUN', 'MENU_PRO_RUN']);
+  assert.deepEqual(plan.MENU_PLAN_SELF_TEST_KINDS, ['MENU_PLUS_RUN', 'MENU_PRO_PLAN_RUN', 'MENU_PRO_RUN']);
+  assert.equal(runs.MENU_PRO_PLAN_RUN.plan, 'MENU_PRO', 'the $39 MΞNU Pro plan');
+  assert.deepEqual(runs.MENU_PRO_PLAN_RUN.entitlements, ['MENU_PLUS', 'MENU_PRO']);
+  assert.deepEqual(runs.MENU_PRO_PLAN_RUN.jobs, [], 'Pro does no work each period');
+  assert.equal(runs.MENU_PRO_PLAN_RUN.setupFree, false, 'Pro pays the $149 setup');
+  assert.equal(new Set(Object.values(runs).map((r) => r.business)).size, 3, 'each run has its own test business');
   assert.equal(runs.MENU_PLUS_RUN.plan, 'MENU_PLUS');
   assert.deepEqual(runs.MENU_PLUS_RUN.entitlements, ['MENU_PLUS']);
   assert.deepEqual(runs.MENU_PLUS_RUN.jobs, [], 'Plus does no work each period');
@@ -39,7 +48,8 @@ test('the runs buy the right plans and expect the right services and period work
   assert.notEqual(runs.MENU_PLUS_RUN.design, 'classic', 'a lost design choice shows');
 });
 
-test('the coverage map lists both plans with their self-tests', () => {
+test('the coverage map lists all three plans with their self-tests', () => {
   assert.deepEqual(OFFER_TESTS.MENU_PLUS.map(([kind]) => kind), ['MENU_PLUS_RUN']);
+  assert.deepEqual(OFFER_TESTS.MENU_PRO.map(([kind]) => kind), ['MENU_PRO_PLAN_RUN']);
   assert.deepEqual(OFFER_TESTS.BUNDLE_PREMIUM.map(([kind]) => kind), ['MENU_PRO_RUN']);
 });

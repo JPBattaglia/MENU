@@ -33,9 +33,11 @@ const SCHEDULED_MODES = new Set(["on", "daily"]);
 // Offer code -> the self-test kinds that prove it (each: what it covers for that offer).
 const OFFER_TESTS = {
   ONLINE_MENU_QR: [["MENU_QR_EXTRA_PAGES", "checkout with PDF upload, extra pages, approval, hosted menu"], ["MENU_HOSTING_RENEWAL", "year-one reminder and the 30-day grace"]],
-  // Four choices (owner, Nov 15, 2026): the two menu plans, bought the buyer's way from a menu preview.
-  MENU_PLUS: [["MENU_PLUS_RUN", "preview, Make it live, $12/mo checkout with the menu free, ACTIVE with MENU_PLUS and no period work, approval, live menu with no badge, print set and TV, cancel falls back to the free plan"]],
-  BUNDLE_PREMIUM: [["MENU_PRO_RUN", "preview, Make it live, $79/mo checkout with the menu free, ACTIVE with Plus and its four services, first-month jobs, approval, live menu with no badge, print set and TV, cancel falls back to the free plan"]],
+  // The three menu plans (new pricing, owner Nov 19, 2026), bought the buyer's way from a menu preview. MΞNU Pro got its
+  // own self-test Dec 1, 2026; MΞNU Max keeps the kind name MENU_PRO_RUN from when it was called Pro.
+  MENU_PLUS: [["MENU_PLUS_RUN", "preview, Make it live, $19.99/mo checkout with the $149 menu setup, ACTIVE with MENU_PLUS and no period work, approval, live menu with no badge, print menu and TV (tri-fold held for Pro), cancel: menu offline after the grace period"]],
+  MENU_PRO: [["MENU_PRO_PLAN_RUN", "preview, Make it live, $39/mo checkout with the $149 menu setup, ACTIVE with MENU_PLUS and MENU_PRO and no period work, approval, live menu with no badge, print menu, tri-fold, table tent and TV, cancel: menu offline after the grace period"]],
+  BUNDLE_PREMIUM: [["MENU_PRO_RUN", "preview, Make it live, $79/mo checkout with the menu free, ACTIVE with Plus, Pro and its four services, first-month jobs, approval, live menu with no badge, print set and TV, cancel: menu offline after the grace period"]],
   HOLIDAY_MENU: [["HOLIDAY_MENU_RUN", "holiday preview and its six designs, checkout at the holiday price, approval, live at its own holiday address in the chosen design"]],
   MENU_CARE: [["MENU_CARE_EDIT", "change request, AI edit, approval, hosted menu updated"]],
   REVIEW_REPLIES: [["REVIEW_REPLIES_RUN", "Google reviews read, replies drafted, routed and sent to Google"]],
@@ -61,11 +63,11 @@ const OFFER_TESTS = {
   STORE_APP_CARE: [["STORE_APP_TRIAL_RUN", "app-tier subscription trialing from checkout"]]
 };
 
-// Systems every order relies on, which aren't one offer.
+// Systems every order relies on, which aren't one offer. The free plan and its FREE_MENU_RUN were taken off the map
+// Dec 1, 2026 (owner yes): the free plan was retired Nov 19, so the test no longer runs and the row only went stale.
 const SYSTEMS = [
   ["Approval routing", "ROUTING_APPROVAL", "automatic vs owner-approved delivery, owner queue"],
   ["Customer accounts", "ACCOUNT_SIGNIN", "emailed sign-in link, account page, sign-out"],
-  ["MΞNU free plan and menu editor", "FREE_MENU_RUN", "Start free, confirm link, live Classic menu with badge and QR, editor save (price, diet marks, sold out) on the live page, QR visit counted in the owner's numbers"],
   ["Unfinished-checkout email", "ABANDONED_CHECKOUT", "reminder email and resumed checkout"],
   ["Custom domains", "CUSTOM_DOMAIN_SETUP", "Cloudflare for SaaS settings, token, fallback origin"],
   ["Google connection", "GOOGLE_API_HEALTH", "OAuth token refresh and the three Google APIs"],
