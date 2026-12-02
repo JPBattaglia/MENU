@@ -22,6 +22,7 @@ import { nowIso, simplePage } from "../lib/http.js";
 import { signLinkToken, verifyLinkToken } from "../lib/links.js";
 import { constantTimeEqual } from "../admin/queue.js";
 import { githubTokenItem, lastDayLine, operationsNeedingOwner } from "../admin/health.js";
+import { freeOnSale } from "../marketing/free-menu.js";
 
 const LINK_KIND = "system-coverage";
 const LINK_TTL_DAYS = 7;
@@ -34,8 +35,11 @@ const SCHEDULED_MODES = new Set(["on", "daily"]);
 const OFFER_TESTS = {
   ONLINE_MENU_QR: [["MENU_QR_EXTRA_PAGES", "checkout with PDF upload, extra pages, approval, hosted menu"], ["MENU_HOSTING_RENEWAL", "year-one reminder and the 30-day grace"]],
   // Four choices (owner, Nov 15, 2026): the two menu plans, bought the buyer's way from a menu preview.
-  MENU_PLUS: [["MENU_PLUS_RUN", "preview, Make it live, $12/mo checkout with the menu free, ACTIVE with MENU_PLUS and no period work, approval, live menu with no badge, print set and TV, cancel falls back to the free plan"]],
-  BUNDLE_PREMIUM: [["MENU_PRO_RUN", "preview, Make it live, $79/mo checkout with the menu free, ACTIVE with Plus and its four services, first-month jobs, approval, live menu with no badge, print set and TV, cancel falls back to the free plan"]],
+  // Three menu plans since Nov 19, 2026 (0065_plus_pro_max.sql): Plus $19.99, Pro $39 (offer MENU_PRO), Max $79 (offer
+  // BUNDLE_PREMIUM, whose self-test kind kept the name MENU_PRO_RUN from when Max was called Pro).
+  MENU_PLUS: [["MENU_PLUS_RUN", "preview, Make it live, monthly checkout with the $149 setup (waived through Dec 31), ACTIVE with MENU_PLUS and no period work, approval, live menu with no badge, print PDF and TV, cancel and hosting grace"]],
+  MENU_PRO: [["MENU_PRO_PLAN_RUN", "preview, Make it live, monthly checkout with the $149 setup (waived through Dec 31), ACTIVE with MENU_PLUS and MENU_PRO and no period work, approval, live menu with no badge, print PDF, tri-fold, table tent and TV, cancel and hosting grace"]],
+  BUNDLE_PREMIUM: [["MENU_PRO_RUN", "preview, Make it live, monthly checkout with no setup fee, ACTIVE with Pro and its four services, first-month jobs, approval, live menu with no badge, print set and TV, cancel and hosting grace"]],
   HOLIDAY_MENU: [["HOLIDAY_MENU_RUN", "holiday preview and its six designs, checkout at the holiday price, approval, live at its own holiday address in the chosen design"]],
   MENU_CARE: [["MENU_CARE_EDIT", "change request, AI edit, approval, hosted menu updated"]],
   REVIEW_REPLIES: [["REVIEW_REPLIES_RUN", "Google reviews read, replies drafted, routed and sent to Google"]],
@@ -62,6 +66,11 @@ const OFFER_TESTS = {
 };
 
 // Systems every order relies on, which aren't one offer.
+// The free plan's own self-test runs only while the free plan is on sale (MENU_FREE_PLAN "on"; off since Nov 19, 2026), so
+// it is listed only then; otherwise the daily check would call it stale every day.
+const FREE_PLAN_KIND = "FREE_MENU_RUN";
+const systemsFor = (env) => SYSTEMS.filter(([, kind]) => kind !== FREE_PLAN_KIND || freeOnSale(env));
+
 const SYSTEMS = [
   ["Approval routing", "ROUTING_APPROVAL", "automatic vs owner-approved delivery, owner queue"],
   ["Customer accounts", "ACCOUNT_SIGNIN", "emailed sign-in link, account page, sign-out"],
@@ -113,7 +122,7 @@ function judge(tests, results, now) {
 
 async function buildCoverage(env, now = Date.now()) {
   const offers = (await env.DB.prepare(`SELECT code, name, is_public FROM offers WHERE status = 'ACTIVE' ORDER BY is_public DESC, sort_order, code`).all()).results || [];
-  const kinds = [...new Set([...Object.values(OFFER_TESTS).flat().map(([k]) => k), ...SYSTEMS.map(([, k]) => k)])];
+  const kinds = [...new Set([...Object.values(OFFER_TESTS).flat().map(([k]) => k), ...systemsFor(env).map(([, k]) => k)])];
   const results = await lastResults(env, kinds);
   const detail = (pairs) => pairs.map(([kind, covers]) => ({ kind, covers, ...results.get(kind) }));
   // Hidden offers are shown only when they're waiting to launch (they have self-tests listed); an offer taken off sale
@@ -122,7 +131,7 @@ async function buildCoverage(env, now = Date.now()) {
     const tests = detail(OFFER_TESTS[o.code] || []);
     return { type: "offer", code: o.code, name: o.name, public: Boolean(o.is_public), status: judge(tests, results, now), tests };
   });
-  const systems = SYSTEMS.map(([name, kind, covers]) => {
+  const systems = systemsFor(env).map(([name, kind, covers]) => {
     const tests = detail([[kind, covers]]);
     return { type: "system", code: kind, name, public: true, status: judge(tests, results, now), tests };
   });
@@ -135,12 +144,12 @@ async function buildCoverage(env, now = Date.now()) {
 // ---------- the full run ----------
 
 // SITE_CHECK (daily) and D1_USAGE (hourly) are reported by GitHub Actions, not run by the worker, so the full run doesn't queue them.
-const ALL_KINDS = () => [...new Set([...Object.values(OFFER_TESTS).flat().map(([k]) => k), ...SYSTEMS.map(([, k]) => k)])].filter((k) => k !== "SITE_CHECK" && k !== "D1_USAGE");
+const ALL_KINDS = (env) => [...new Set([...Object.values(OFFER_TESTS).flat().map(([k]) => k), ...systemsFor(env).map(([, k]) => k)])].filter((k) => k !== "SITE_CHECK" && k !== "D1_USAGE");
 
 // Start every self-test that isn't already waiting or running. Returns the kinds started.
 async function startFullRun(env, by = "owner-full-run") {
   const started = [];
-  for (const kind of ALL_KINDS()) {
+  for (const kind of ALL_KINDS(env)) {
     const busy = await env.DB.prepare(`SELECT 1 FROM self_tests WHERE kind = ? AND status IN ('REQUESTED', 'RUNNING') LIMIT 1`).bind(kind).first();
     if (busy) continue;
     const t = nowIso();

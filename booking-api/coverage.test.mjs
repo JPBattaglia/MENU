@@ -118,7 +118,7 @@ test('owner page: emailed 7-day link, no token to remember; admin token gives JS
   const json = await call('https://menu-made.com/api/system/coverage', { headers: { Authorization: 'Bearer admin-secret' } });
   const body = await json.json();
   assert.equal(body.ok, false);
-  assert.ok(Array.isArray(body.offers) && body.systems.length === cov.SYSTEMS.length);
+  assert.ok(Array.isArray(body.offers) && body.systems.length === cov.SYSTEMS.length - 1, 'every system but the free plan, which is off');
   assert.equal((await call('https://menu-made.com/api/system/coverage', { headers: { Authorization: 'Bearer wrong' } })).status, 401);
 });
 
@@ -162,6 +162,7 @@ test('full run: "Run every self-test now" starts each self-test once, skipping a
   const requested = f.DB.raw.prepare(`SELECT kind FROM self_tests WHERE status = 'REQUESTED'`).all().map((r) => r.kind);
   const expected = new Set([...Object.values(cov.OFFER_TESTS).flat().map(([k]) => k), ...cov.SYSTEMS.map(([, k]) => k)]);
   expected.delete('MENU_CARE_EDIT');
+  expected.delete('FREE_MENU_RUN'); // the free plan is off (no MENU_FREE_PLAN), so its test isn't queued
   expected.delete('SITE_CHECK'); expected.delete('D1_USAGE'); // reported by GitHub Actions
   assert.deepEqual(new Set(requested), expected);
   assert.equal(requested.length, expected.size, 'one each');
@@ -277,4 +278,15 @@ test('renewals (stage 13): the worker warns 30 days before its GitHub token expi
   assert.match(soon.detail, /2026-11-20 \(19 days\)/);
   assert.equal((await githubTokenItem(env(reply(401)), at)).name, 'GitHub token refused');
   assert.equal(await githubTokenItem(env(async () => { throw new Error('offline'); }), at), null);
+});
+
+test('the free plan\'s self-test counts only while the free plan is on sale (off since Nov 19, 2026)', async () => {
+  const f = setup({ offers: [['MENU_CARE', 1]] });
+  cov.SYSTEMS.forEach(([, kind]) => f.pass(kind, kind === 'FREE_MENU_RUN' ? 300 : 2)); // the free test last ran days ago
+  f.pass('MENU_CARE_EDIT', 2);
+  const off = await cov.buildCoverage(f.env, NOW);
+  assert.equal(off.systems.some((r) => r.code === 'FREE_MENU_RUN'), false, 'not listed while the free plan is off');
+  assert.equal(off.ok, true, `a stopped free-plan test is not a gap: ${JSON.stringify(off.gaps)}`);
+  const on = await cov.buildCoverage({ ...f.env, MENU_FREE_PLAN: 'on' }, NOW);
+  assert.deepEqual(on.gaps.map((g) => `${g.code} ${g.status}`), ['FREE_MENU_RUN STALE'], 'listed again, and stale, once the free plan is back on');
 });

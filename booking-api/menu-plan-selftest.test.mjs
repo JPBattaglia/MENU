@@ -22,11 +22,15 @@ test('MΞNU Plus and MΞNU Pro each run once a day in their own slot, after the 
   assert.deepEqual(kinds(), ['MENU_PLUS_RUN', 'MENU_PRO_RUN'], 'once each');
   await plan.maybeScheduleDaily(env, at(20, 55));
   assert.equal(kinds().length, 2);
+  await plan.maybeScheduleDaily(env, at(21, 5));
+  assert.deepEqual(kinds(), ['MENU_PLUS_RUN', 'MENU_PRO_PLAN_RUN', 'MENU_PRO_RUN'], 'the $39 Pro plan runs at 21:00 UTC');
+  await plan.maybeScheduleDaily(env, at(21, 15));
+  assert.equal(kinds().length, 3);
 });
 
 test('the runs buy the right plans and expect the right services and period work', () => {
   const runs = plan.MENU_PLAN_RUNS;
-  assert.deepEqual(plan.MENU_PLAN_SELF_TEST_KINDS, ['MENU_PLUS_RUN', 'MENU_PRO_RUN']);
+  assert.deepEqual(plan.MENU_PLAN_SELF_TEST_KINDS, ['MENU_PLUS_RUN', 'MENU_PRO_RUN', 'MENU_PRO_PLAN_RUN']);
   assert.equal(runs.MENU_PLUS_RUN.plan, 'MENU_PLUS');
   assert.deepEqual(runs.MENU_PLUS_RUN.entitlements, ['MENU_PLUS']);
   assert.deepEqual(runs.MENU_PLUS_RUN.jobs, [], 'Plus does no work each period');
@@ -37,9 +41,18 @@ test('the runs buy the right plans and expect the right services and period work
   assert.deepEqual(runs.MENU_PRO_RUN.jobs, ['ACCESSIBILITY_MONITORING', 'GOOGLE_PROFILE_CARE', 'MENU_CARE', 'REVIEW_REPLIES']);
   assert.notEqual(runs.MENU_PLUS_RUN.business, runs.MENU_PRO_RUN.business, 'each run has its own test business');
   assert.notEqual(runs.MENU_PLUS_RUN.design, 'classic', 'a lost design choice shows');
+  const pro = runs.MENU_PRO_PLAN_RUN;
+  assert.equal(pro.plan, 'MENU_PRO', 'the $39 MΞNU Pro plan (offer MENU_PRO, Nov 19, 2026)');
+  assert.deepEqual(pro.entitlements, ['MENU_PLUS', 'MENU_PRO']);
+  assert.deepEqual(pro.jobs, [], 'Pro does no work each period');
+  assert.equal(pro.setupFree, false, 'Pro pays the $149 setup');
+  const all = Object.values(runs);
+  assert.equal(new Set(all.map((r) => r.business)).size, all.length, 'each run has its own test business');
+  assert.equal(new Set(all.map((r) => `${r.hour}:${r.minute}`)).size, all.length, 'each run has its own slot');
 });
 
 test('the coverage map lists both plans with their self-tests', () => {
   assert.deepEqual(OFFER_TESTS.MENU_PLUS.map(([kind]) => kind), ['MENU_PLUS_RUN']);
   assert.deepEqual(OFFER_TESTS.BUNDLE_PREMIUM.map(([kind]) => kind), ['MENU_PRO_RUN']);
+  assert.deepEqual(OFFER_TESTS.MENU_PRO.map(([kind]) => kind), ['MENU_PRO_PLAN_RUN'], 'the $39 Pro plan has its own test');
 });
