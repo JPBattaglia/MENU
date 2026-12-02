@@ -434,7 +434,7 @@ test('the app reads a preview\'s designs, buttons and Customize fields, and its 
   assert.equal(state.next_label, 'Generate menu');
   assert.match(state.choose_label, /^Make it live: from \$19\.99\/mo/);
   assert.equal(state.free, null, 'no Start free in the app either (Nov 19, 2026)');
-  assert.deepEqual(state.customize.fields.map((x) => x.name), ['logo', 'logo_bg', 'business_name', 'hide_name', 'brand', 'use_brand', 'subtitle']);
+  assert.deepEqual(state.customize.fields.map((x) => x.name), ['logo', 'logo_bg', 'business_name', 'hide_name', 'brand', 'use_brand', 'subtitle', 'allergens_checked']);
   const form = new FormData();
   form.set('design', 'diner'); form.set('subtitle', 'Dinner Menu'); form.set('business_name', 'Sample Cafe');
   const res = await worker.fetch(new Request(`https://menu-made.com/api/menu-preview/customize/${token}`, { method: 'POST', body: form, headers: { Accept: 'application/json' } }), f.env, {});
@@ -482,4 +482,32 @@ test('Customize: items and prices edited in the preview reach every design and t
   const choice = await menuPreviewChoice(f.env, 'o9');
   assert.equal(choice.menu.sections[0].items[0].price, '$99');
   assert.equal(choice.menu.sections[0].items.at(-1).name, 'House Lemonade');
+});
+
+test('Customize: the allergen check turns on the filter and chart in every design and carries to the paid menu', async (t) => {
+  const { f, token, requestId, customize } = await madePreview(t);
+  const read = async () => JSON.parse(await (await f.env.ASSETS.get(`menu-previews/${token}/data.json`)).text());
+  const page = async (key) => (await f.env.ASSETS.get(`menu-previews/${token}/${key}.html`)).text();
+  assert.match(await page('classic'), /name="allergens_checked" value="1">/, 'the box, unticked');
+  assert.doesNotMatch(await page('classic'), /class="mmf"/);
+  // Ticked: dated today, every design shows the filter and the box stays ticked; the app sees it ticked too.
+  await customize({ design: 'classic', allergens_checked: '1' });
+  const checked = (await read()).menu.allergens_checked;
+  assert.match(checked, /^20\d\d-\d\d-\d\d$/);
+  for (const key of ['classic', 'modern', 'diner']) {
+    const html = await page(key);
+    assert.match(html, /class="mmf"/, key);
+    assert.match(html, new RegExp(`data-checked="${checked}"`), key);
+  }
+  assert.match(await page('classic'), /name="allergens_checked" value="1" checked>/);
+  const state = await (await f.get(`/api/menu-preview/state/${token}`)).json();
+  assert.equal(state.customize.fields.find((x) => x.name === 'allergens_checked').value, true);
+  // Carried to the paid menu.
+  f.env.DB.raw.exec(`PRAGMA foreign_keys = OFF`);
+  f.env.DB.raw.prepare(`INSERT INTO orders (id, created_at, updated_at, customer_id, status, subtotal_cents, total_cents, payment_status, notes) VALUES ('o8', '2026-12-01', '2026-12-01', 'c1', 'PAID', 0, 0, 'PAID', ?)`).run(`Document ref: ${requestId}`);
+  assert.equal((await menuPreviewChoice(f.env, 'o8')).menu.allergens_checked, checked);
+  // Unticked: gone from every design.
+  await customize({ design: 'classic' });
+  assert.equal((await read()).menu.allergens_checked, undefined);
+  assert.doesNotMatch(await page('modern'), /class="mmf"/);
 });

@@ -39,6 +39,7 @@ import { brandedEmailHtml, escapeHtml, sendTransactionalEmail } from "../lib/ema
 import { MENU_FILE_TYPES, menuColors, menuFileBlock, readMenuWithClaude } from "../producers/menu-qr/claude-reader.js";
 import { LOGO_MODES, buildDesignedMenuHtml, parseLogoInfo } from "../producers/menu-qr/design.js";
 import { cleanMenu, diffMenus } from "../producers/menu-care/menu-edit.js";
+import { checkedDate, pacificToday } from "../producers/menu-qr/dietary.js";
 import { MENU_DESIGNS, designStyle, designsFor, menuDesignFor } from "../producers/menu-qr/menu-designs.js";
 import { HOLIDAY_PRICING, OCCASION_NAMES, holidayDollars, holidayFirstCents, holidayPrices, holidayOnSale, holidayQuote, isOccasion, otherOccasion, prepaidCover } from "../checkout/holiday.js";
 import { completePrepaidHoliday } from "../checkout/session.js";
@@ -149,6 +150,7 @@ function publicPreviewPage(menuHtml, token, { index = 0, custom = {}, business =
   <label>Line under your name <small>(e.g. Dinner Menu, Est. 1998)</small><input name="subtitle" maxlength="60" value="${escapeHtml(custom.subtitle || (isOccasion(occasion) ? `${OCCASION_NAMES[occasion]} Menu` : "Menu"))}"></label>
   <details class="mm-own-items"><summary>Items, prices and diet marks <small>(fix anything we read wrong, change a price, mark vegan, gluten-free and more)</small></summary><div class="mm-items" id="mm-items"></div></details>
   <input type="hidden" name="menu_json" value="">
+  <label class="mm-own-check"><input type="checkbox" name="allergens_checked" value="1"${checkedDate(menu?.allergens_checked) ? " checked" : ""}> <span>I've checked the allergen marks on every item<br><small>Turns on the allergy filter and allergen chart for guests.</small></span></label>
   <button type="submit">Update all ${list.length} designs</button>
   </form>
   <script type="application/json" id="mm-items-data">${itemsJson}</script>
@@ -631,6 +633,8 @@ async function handlePreviewState(request, env, token, { now = Date.now() } = {}
         { name: "brand", type: "color", label: "Highlight colour", value: brand || "#00a7b5" },
         { name: "use_brand", type: "checkbox", label: "Use it for lines, borders and accents", value: Boolean(brand) },
         { name: "subtitle", type: "text", label: "Line under your name", hint: "For example Dinner Menu, Est. 1998", max: 60, value: custom.subtitle || (isOccasion(row.occasion) ? `${OCCASION_NAMES[row.occasion]} Menu` : "Menu") },
+        // The owner's allergen check (Dec 1, 2026): ticked, every design shows guests the allergy filter and chart.
+        { name: "allergens_checked", type: "checkbox", label: "I've checked the allergen marks on every item (turns on the allergy filter and allergen chart)", value: Boolean(checkedDate(data.menu?.allergens_checked)) },
         // Items and prices (Nov 14, 2026), only for app builds that draw this kind of field (they ask with ?edit=1);
         // an older app would show it as a text box.
         ...(/[?&]edit=1(&|$)/.test(String(request?.url || "")) ? [{ name: "menu_json", type: "menu", label: "Items, prices and diet marks",
@@ -698,6 +702,14 @@ async function handlePreviewCustomize(request, env, token, { now = Date.now() } 
       const same = (m) => JSON.stringify({ s: (m.sections || []).map((s) => [s.name, (s.items || []).map((i) => [i.name, i.description || "", i.price || ""])]), n: m.notes || "" });
       if (diffMenus(data.menu, next).length || same(data.menu) !== same(next)) { menu = { ...data.menu, sections: next.sections, notes: next.notes }; edited = true; }
     }
+  }
+  // The allergen check (Dec 1, 2026): the box in Customize, dated the day it was first ticked; carried to the live menu.
+  const wasChecked = checkedDate(data.menu?.allergens_checked);
+  const nowChecked = form.get("allergens_checked") === "1";
+  if (Boolean(wasChecked) !== nowChecked) {
+    menu = { ...menu };
+    if (nowChecked) menu.allergens_checked = pacificToday(new Date(now)); else delete menu.allergens_checked;
+    edited = true;
   }
   await storeMenuDesigns(env, token, { ...data, menu, ...(edited ? { menu_edited: true } : {}), custom, customized: Number(data.customized || 0) + 1 });
   if (app) return json({ ok: true, design: design.key });
@@ -773,7 +785,7 @@ async function menuPreviewChoice(env, orderId) {
   if (!custom.subtitle && isOccasion(row.occasion)) custom.subtitle = `${OCCASION_NAMES[row.occasion]} Menu`;
   return { token: row.token, design, occasion: isOccasion(row.occasion) ? row.occasion : null, custom, logoDataUri: await loadPreviewLogo(env, row.token, custom).catch(() => null),
     // The items and prices as the buyer edited them in Customize (Nov 14, 2026); null = build from the file's read.
-    menu: data.menu_edited === true && data.menu?.sections?.length ? { sections: data.menu.sections, notes: data.menu.notes || "" } : null };
+    menu: data.menu_edited === true && data.menu?.sections?.length ? { sections: data.menu.sections, notes: data.menu.notes || "", ...(checkedDate(data.menu.allergens_checked) ? { allergens_checked: data.menu.allergens_checked } : {}) } : null };
 }
 
 // Checkout prefill for "Make it live": the stored upload, so the buyer isn't asked for the file again.

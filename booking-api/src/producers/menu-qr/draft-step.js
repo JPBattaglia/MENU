@@ -61,7 +61,9 @@ async function runGenerateMenuDraftStep(targetStep, env) {
   // The design, Customize settings and, when the buyer edited them there, the items and prices from the free
   // preview (Nov 14, 2026: editing in the Customize window). Their own edit wins over the file's read.
   const choice = await menuPreviewChoice(env, project.order_id).catch(() => null);
-  if (choice?.menu) source.menu = { ...(source.menu || { unreadable: "" }), sections: choice.menu.sections, notes: choice.menu.notes };
+  if (choice?.menu) source.menu = { ...(source.menu || { unreadable: "" }), sections: choice.menu.sections, notes: choice.menu.notes,
+    // The allergen check ticked in Customize (Dec 1, 2026) carries to the live menu with its date.
+    ...(choice.menu.allergens_checked ? { allergens_checked: choice.menu.allergens_checked } : {}) };
   // The owner's "Request changes" note (owner, Nov 12, 2026: "What good is the request changes if no one ever sees
   // it or does anything about it?"). It is applied to the menu that was read, the way Menu Care applies a
   // customer's change: only what the note asks for, nothing invented. What happened goes on the next approval
