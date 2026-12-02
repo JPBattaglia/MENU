@@ -102,6 +102,13 @@ for (const folder of folders) {
 for (let k = 0; k < updates.length; k += 400) await api("status", { updates: updates.slice(k, k + 400) });
 console.log(`Reply sync: ${replies} replies (${forwarded} newly forwarded to the owner), ${bounces} bounces.`);
 
+// OUTREACH STOPPED (owner, Dec 2, 2026: "email marketing has failed and must not continue any further"). No first
+// emails, follow-ups or holiday emails go out to anyone. Only the reply sync above still runs, so a prospect who
+// answers an earlier email still reaches info@menu-made.com. Do not remove this stop without the owner's say-so.
+await imap.logout();
+console.log("Outreach is stopped (owner, Dec 2, 2026): no prospect emails sent.");
+process.exit(0);
+
 // 2. Today's allowance.
 const plan = await api("send-plan", {});
 console.log(`Warm-up business day ${plan.day}: ${plan.cap} a day, ${plan.sent_today} already sent today, ${plan.left} left.`);
