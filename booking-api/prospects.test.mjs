@@ -112,7 +112,7 @@ test('auto-send warm-up: 3 a day for the first week of business days, rising to 
   const { businessDays, sendCap, sendPlan } = await import('./src/marketing/prospects.js');
   assert.equal(businessDays('2026-11-06', '2026-11-06'), 1);
   assert.equal(businessDays('2026-11-06', '2026-11-09'), 2, 'Fri to Mon skips the weekend');
-  assert.deepEqual([1, 5, 6, 7, 8, 9, 10, 11, 12, 40].map(sendCap), [3, 3, 10, 10, 20, 20, 35, 35, 50, 50]);
+  assert.deepEqual([1, 5, 6, 7, 8, 9, 10, 11, 12, 40].map(sendCap), [3, 3, 10, 10, 15, 15, 15, 15, 15, 15]);
   const f = await setup();
   const now = Date.parse('2026-11-10T18:00:00Z'); // Tue 10 am PT
   let plan = await sendPlan(f.env, now);
@@ -123,7 +123,7 @@ test('auto-send warm-up: 3 a day for the first week of business days, rising to 
   plan = await sendPlan(f.env, now);
   assert.deepEqual(plan, { day: 3, cap: 3, sent_today: 1, left: 2, warmup_done: false });
   plan = await sendPlan(f.env, Date.parse('2026-12-01T18:00:00Z'));
-  assert.equal(plan.warmup_done, true); assert.equal(plan.cap, 50);
+  assert.equal(plan.warmup_done, true); assert.equal(plan.cap, 15);
 });
 
 test('auto-send brake: more than 5% of the last 14 days bouncing (20+ sent) holds the day at 10', async () => {
@@ -135,9 +135,9 @@ test('auto-send brake: more than 5% of the last 14 days bouncing (20+ sent) hold
   f.env.DB.raw.prepare(`UPDATE prospects SET status='SENT', sent_via='getmenumade', sent_at=?`).run('2026-11-25T17:00:00Z');
   f.env.DB.raw.prepare(`UPDATE prospects SET sent_at=? WHERE id='node/900'`).run('2026-11-06T17:00:00Z'); // first auto-send: warm-up long over
   let plan = await sendPlan(f.env, now);
-  assert.equal(plan.cap, 50); assert.equal(plan.brake, undefined, 'no bounces, no brake');
+  assert.equal(plan.cap, 15); assert.equal(plan.brake, undefined, 'no bounces, no brake');
   f.env.DB.raw.prepare(`UPDATE prospects SET status='BOUNCED' WHERE id='node/901'`).run();
-  assert.equal((await sendPlan(f.env, now)).cap, 50, '1 of 21 (under 5%) is not over the line');
+  assert.equal((await sendPlan(f.env, now)).cap, 15, '1 of 21 (under 5%) is not over the line');
   f.env.DB.raw.prepare(`UPDATE prospects SET status='BOUNCED' WHERE id='node/902'`).run();
   plan = await sendPlan(f.env, now);
   assert.equal(plan.cap, 10); assert.match(plan.brake, /^2 of the last 21 auto-sends bounced$/);
@@ -252,7 +252,7 @@ test('prospect emails are short plain-text notes: one link, free first, a questi
     assert.ok(e.text.split(/\s+/).length < 170, `short: ${e.subject}`);
   }
   assert.equal(all[0].subject, "Sample Cafe's menu on a phone");
-  assert.equal(all[3].subject, "Re: Sample Cafe's menu on a phone", 'the follow-up threads under the first email');
+  assert.equal(all[3].subject, "Following up: Sample Cafe's menu on a phone", 'the follow-up names the first email, with no fake "Re:" (Dec 2, 2026)');
   assert.match(all[0].text, /free/i);
   const holiday = build({ ...p, holiday_note: true }, 'https://menu-made.com/api/menu-preview/abc');
   assert.match(holiday.text, /P\.S\. .*Christmas.*Just reply\./); assert.equal((holiday.text.match(/https?:\/\//g) || []).length, 1);
