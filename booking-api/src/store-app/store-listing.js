@@ -292,7 +292,7 @@ function withOwnUrls(storeApp, listing) {
 const MENUMADE_ABOUT = [
   "MENU-MADE turns a food and beverage business's printed menu into a phone menu page or a whole website, right in the app.",
   "MENU GENERATOR\nTake or choose a photo of your printed menu, or pick a PDF. About a minute later it is a phone menu page, shown in nine designs.",
-  "WEBSITE GENERATOR\nThe same menu becomes a whole website with home, menu, about and contact pages, in nine designs.",
+  "WEBSITE GENERATOR\nThe same menu becomes a whole website with home, menu, about and contact pages, in twelve designs.",
   "THREE BUTTONS\nGenerate shows the next design. Customize adds your logo, colour and details to every design. The last button takes the design on screen to checkout.",
   "Previews are free and stay up for 3 days. No sign-in is needed to make one.",
   "ALSO IN THE APP\nPlans and prices, our other services, examples of our work and a way to reach us. Turn on notifications to hear what's new."

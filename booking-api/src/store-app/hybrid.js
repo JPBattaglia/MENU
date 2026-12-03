@@ -174,9 +174,9 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
       { key: "site", title: "Website generator", count: 9, text: "The same menu becomes a whole website: home, menu, about and contact pages.",
         create_url: `${MM}/api/website-preview/create`, state_url: `${MM}/api/website-preview/state/`, start: "Build my website preview", city: true,
         video: howTo("website-generator", "How to use the website generator, step by step"),
-        busy: ["Reading your menu…", "Writing your pages…", "Building your website in nine designs…"], wait: "This takes a minute or two. Keep the app open.",
+        busy: ["Reading your menu…", "Writing your pages…", "Building your website in twelve designs…"], wait: "This takes a minute or two. Keep the app open.",
         buttons: [
-          { label: "Generate site", text: "Shows your website in the next of nine designs. Tap it as often as you like." },
+          { label: "Generate site", text: "Shows your website in the next of twelve designs. Tap it as often as you like." },
           { label: "Customize", text: "Adds your logo, photos, colour, hours and links to every design." },
           { label: "Choose this site", text: "Orders the design on screen: $299 for the whole site as files you own. Hosting is optional." }
         ] }

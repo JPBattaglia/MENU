@@ -1,5 +1,5 @@
 // Free Website Package preview (owner, Nov 5, 2026): like the free menu preview, a business sees its own phone-friendly
-// website before paying ($299 since Nov 6, 2026: the generator shows 9 designs and "Choose this site" opens checkout). Built with the paid product's own builder (producers/website/build.js) and copy writer,
+// website before paying ($299 since Nov 6, 2026: the generator shows every design (12 since Dec 2, 2026) and "Choose this site" opens checkout). Built with the paid product's own builder (producers/website/build.js) and copy writer,
 // from what we can read, never invented: their menu (uploaded, or the menu file on their site), their current website's
 // text, or their public listing (prospects with no website). It can't stand in for the product: every page carries a
 // "Preview, not live" watermark and a bar, it can't be printed, it's noindex, and it ends (public: PREVIEW_HOURS,
@@ -51,7 +51,7 @@ const MENU_TYPES = MENU_FILE_TYPES; // a Word .docx, a PDF or a photo (Word adde
 const SCANNER = /bot|crawl|spider|slurp|preview|scanner|proofpoint|mimecast|barracuda|safelinks|urldefense|headless|python|curl|wget|java\/|go-http|facebookexternalhit|slackbot|whatsapp|discord|skypeuripreview|outlook-ios-linkpreview/i;
 const PAGE = /^(index|menu|services|about|gallery|contact)\.html$|^d\/[a-z]+(\/(index|menu|about|contact))?\.html$/;
 const SITE_FILES_PRICE = "$299";
-// "Customize" (owner, Nov 6, 2026; was "Make it yours"): a logo, up to MAX_PHOTOS photos and a brand colour, applied to all nine designs.
+// "Customize" (owner, Nov 6, 2026; was "Make it yours"): a logo, up to MAX_PHOTOS photos and a brand colour, applied to every design.
 const MAX_PHOTOS = 6;
 const MAX_OWN_IMAGE = 5 * 1024 * 1024;
 const MAX_CUSTOMIZE = 15;        // rebuilds per preview (no AI involved, just storage)
@@ -132,7 +132,7 @@ function wrapPage(html, token, { prospect = false } = {}) {
   const mark = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="260" height="160"><text x="130" y="90" text-anchor="middle" transform="rotate(-24 130 80)" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#071f2c" fill-opacity=".13">PREVIEW · NOT LIVE</text></svg>`);
   const bar = `<aside class="mm-preview" role="note" aria-label="About this preview">
   <p><strong>${prospect ? "A private preview made for you by Menu-made." : "Your free website preview."}</strong> It isn't live and ends ${prospect ? `in ${PROSPECT_DAYS} days` : `in ${PREVIEW_HOURS / 24} days`}. Pick the design you like: ${SITE_FILES_PRICE} for the whole site, or we host it.</p>
-  <a href="${escapeHtml(viewUrl(token))}">See it in 9 designs</a>
+  <a href="${escapeHtml(viewUrl(token))}">See it in ${DESIGNS.length} designs</a>
 </aside>`;
   const style = `<style>
   body { padding-bottom: 150px; }
@@ -145,7 +145,7 @@ function wrapPage(html, token, { prospect = false } = {}) {
   return html.replace("</head>", () => `<meta name="robots" content="noindex,nofollow">\n${style}\n</head>`).replace(/<body([^>]*)>/, (match, attrs) => `<body${attrs}>\n${bar}`);
 }
 
-// The site generator (owner, Nov 6, 2026): the same business in each of the nine designs. "Generate site" goes to the
+// The site generator (owner, Nov 6, 2026): the same business in each of the designs. "Generate site" goes to the
 // next design, "Choose this site" goes to checkout with that design. Same watermark, noindex and no-print rules.
 // Customize details (owner, Nov 6, 2026): motto, About text, contact details, social links and an order/booking
 // link, on top of the logo, photos and colour. Used in the generator's popup and on the after-purchase page.
@@ -230,7 +230,7 @@ function ownPanel(token, key, site = {}, copy = {}) {
   const have = [site.logo ? "your logo" : "", n ? `${n} photo${n === 1 ? "" : "s"}` : "", brand ? "your colour" : ""].filter(Boolean);
   const sample = hasSamplePhotos(site) ? " The photos are samples until you add yours." : "";
   // A popup in the middle of the screen, opened by the "Customize" button in the bar (owner, Nov 6, 2026). Rebuilding
-  // nine designs takes a while, so sending shows a "please wait" panel in place of the form until the page reloads.
+  // every design takes a while, so sending shows a "please wait" panel in place of the form until the page reloads.
   return `<dialog class="mm-own" id="mm-own" aria-labelledby="mm-own-title" onclick="if (event.target === this) this.close()"><div class="mm-own-box">
   <div class="mm-own-head"><h2 id="mm-own-title">Customize your site</h2><button type="button" class="mm-own-x" aria-label="Close" onclick="this.closest('dialog').close()">&times;</button></div>
   <form method="post" enctype="multipart/form-data" action="/api/website-preview/customize/${token}" onsubmit="var b = this.parentNode; b.classList.add('busy'); b.querySelector('.mm-own-busy').hidden = false; this.hidden = true; b.closest('dialog').addEventListener('cancel', function (e) { e.preventDefault(); });">
@@ -246,9 +246,9 @@ function ownPanel(token, key, site = {}, copy = {}) {
   <label class="mm-own-colour">Brand colour <input type="color" name="brand" value="${brand || "#00a7b5"}"></label>
   <label class="mm-own-check"><input type="checkbox" name="use_brand" value="1"${brand ? " checked" : ""}> Use this colour</label></details>
   ${detailFields(site, copy)}
-  <button type="submit">Update all 9 designs</button>
+  <button type="submit">Update all ${DESIGNS.length} designs</button>
   </form>
-  <div class="mm-own-busy" role="status" aria-live="polite" hidden><span class="mm-spin" aria-hidden="true"></span><p><strong>Updating all 9 designs…</strong></p><p>Adding your logo, photos and colour to every design. This can take up to a minute. Keep this page open: it reloads by itself when they're ready.</p></div>
+  <div class="mm-own-busy" role="status" aria-live="polite" hidden><span class="mm-spin" aria-hidden="true"></span><p><strong>Updating all ${DESIGNS.length} designs…</strong></p><p>Adding your logo, photos and colour to every design. This can take up to a minute. Keep this page open: it reloads by itself when they're ready.</p></div>
   </div></dialog>
   ${logoMeasureScript("#mm-own input[name=logo]")}
   <script>window.addEventListener("pageshow", function () { var b = document.querySelector(".mm-own-box"); if (!b) return; b.classList.remove("busy"); b.querySelector("form").hidden = false; b.querySelector(".mm-own-busy").hidden = true; });</script>`;
@@ -304,7 +304,7 @@ function fallbackCopy(site, place) {
 }
 
 // Their logo, photos, colour and links from their current website (site-look.js), stored beside the preview the way
-// Customize stores an upload, so the nine designs open looking like their place; Customize can still change any of it.
+// Customize stores an upload, so the designs open looking like their place; Customize can still change any of it.
 async function applyLook(env, token, site, look) {
   const ext = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
   const put = (name, img) => env.ASSETS.put(`website-previews/${token}/img/${name}.${ext[img.type]}`, img.bytes, { httpMetadata: { contentType: img.type } });
@@ -345,7 +345,7 @@ async function buildAndStore(env, token, business, facts, { scope, prospect = fa
   return { pages: Object.keys(pages).length, site };
 }
 
-// The generator's nine designs, and what they were built from (the paid site is rebuilt from this after checkout).
+// The generator's designs, and what they were built from (the paid site is rebuilt from this after checkout).
 async function storeDesigns(env, token, site, copy, { prospect = false, extra = {} } = {}) {
   for (const [i, design] of DESIGNS.entries()) {
     const files = buildDesignSite(site, copy, design.key);
@@ -450,10 +450,10 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
       heading: `Here's ${business} as a website`,
       paragraphs: [
         `Open it on your phone: <a href="${escapeHtml(url)}">see your website preview</a>. It's only a preview and ends in ${PREVIEW_HOURS / 24} days.`,
-        `Tap <strong>Generate site</strong> to see it in the next of 9 designs. When one feels right, tap <strong>Choose this site</strong>: ${SITE_FILES_PRICE} for the whole site as files you own, or add Website Care and we host it for you.`
+        `Tap <strong>Generate site</strong> to see it in the next of ${DESIGNS.length} designs. When one feels right, tap <strong>Choose this site</strong>: ${SITE_FILES_PRICE} for the whole site as files you own, or add Website Care and we host it for you.`
       ]
     }),
-    text: `Your website preview: ${url}\nIt ends in ${PREVIEW_HOURS / 24} days.\nTap Generate site to see the next of 9 designs, then Choose this site (${SITE_FILES_PRICE}) on the one you want.`,
+    text: `Your website preview: ${url}\nIt ends in ${PREVIEW_HOURS / 24} days.\nTap Generate site to see the next of ${DESIGNS.length} designs, then Choose this site (${SITE_FILES_PRICE}) on the one you want.`,
     idempotencyKey: `website-preview/${token}`, purpose: "WEBSITE_PREVIEW", templateKey: "website_preview_v1"
   }).catch((error) => console.error("Website preview email failed:", error instanceof Error ? error.message : String(error)));
   return json({ ok: true, url, token, seconds, pages: built.pages, ...(rep ? { start: url } : {}) });
@@ -580,7 +580,7 @@ async function applyOwnForm(env, token, site, form) {
 }
 
 // "Customize": POST multipart { design, logo?, logo_info?, logo_bg?, hide_name?, photos?[], brand?, use_brand? } -> stores the images beside the
-// preview, rebuilds all nine designs from the stored copy (no AI call) and returns to the design the buyer was on.
+// preview, rebuilds every design from the stored copy (no AI call) and returns to the design the buyer was on.
 // New photos replace the old set; no new files keeps what was there. The paid site is built from the same data.json.
 async function handleWebsitePreviewCustomize(request, env, token, { now = Date.now() } = {}) {
   if (request.method === "OPTIONS") return preflight();
