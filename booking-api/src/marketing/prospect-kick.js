@@ -1,6 +1,9 @@
-// Outreach stopped Dec 3, 2026 (owner: the prospect emails "weren't having any effect"). Only the iCloud reply sync
-// is left, so late replies, bounces and opt-outs still land in info@menu-made.com. The prospect searches and the
-// getmenumade.com sender were removed; do not add them back unless the owner asks.
+// Outreach stopped Dec 3, 2026 (owner: the prospect emails "weren't having any effect"): the getmenumade.com sender
+// and the nationwide search are gone; do not add them back unless the owner asks. Two slots are left:
+//   prospects  the Monday Bay Area search. It no longer feeds emails: since Dec 2, 2026 (owner) its results build the
+//              Walk-in Routes page, refreshed by the "Walk-in routes weekly refresh" scheduled task Mondays 11:41 am
+//              (tools/walkin/README.md). Keep it.
+//   drafts     the weekday iCloud reply sync, so late replies, bounces and opt-outs still reach the owner inbox.
 // Prospect outreach on time (Nov 9, 2026). GitHub's own timer started these jobs 5 to 10 hours late and skipped some
 // days entirely (no Monday drafts or weekday send by 3 pm Pacific on Nov 9), so the worker's 5-minute tick starts
 // them itself through the GitHub API, once per Pacific day per slot. The workflows keep only workflow_dispatch, so
@@ -17,6 +20,7 @@ import { dispatchRefused } from "../lib/dispatch-alert.js";
 
 const REPO = "https://api.github.com/repos/JPBattaglia/MENU/actions/workflows";
 const SLOTS = [
+  { key: "prospects", days: [1], at: [5, 23], workflow: "prospects.yml", inputs: null, label: "the weekly Bay Area prospect search (walk-in routes)" },
   { key: "drafts", days: [1, 2, 3, 4, 5], at: [7, 37], workflow: "prospect-drafts.yml", inputs: null, label: "the prospect reply sync" }
 ];
 const LATE_LIMIT_MINUTES = 6 * 60;
