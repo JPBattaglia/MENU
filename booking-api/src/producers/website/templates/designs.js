@@ -1,4 +1,4 @@
-// The nine site designs. Each one: its own layout and type, using the business's brand colour as the accent (text in
+// The twelve site designs (nine since Nov 7, 2026; Studio, Lounge and Neon added Dec 2, 2026). Each one: its own layout and type, using the business's brand colour as the accent (text in
 // the accent only where it reads at 4.5:1). Works with no photos (most generator sites have only a menu): each design
 // has its own photo-free hero.
 import { aboutHtml, brandOr, callBtn, contactLines, esc, hoursList, inkOn, item, logoImg, menuBtn, mix, nameEl, nameHidden, nav, orderBtn, photo, shownName, textOn } from "./common.js";
@@ -297,7 +297,128 @@ ${d.intro ? `<p class="tonight">${esc(d.intro)}</p>` : ""}
   }
 };
 
-const DESIGNS = [bistro, trattoria, nightMarket, farmhouse, fineDining, fresh, cafePop, coastal, taproom];
+// New designs (owner, Dec 2, 2026: "add 3 more templates that are more modern and maybe a couple specifically for
+// bars"). Studio for restaurants and cafes; Lounge and Neon for bars. The two bar designs carry a private-events panel
+// on Home and Contact (worded as an invitation to ask, never a promise) for bars that live on parties and buyouts.
+const eventsPanel = (d, cls, btnCls) => `<div class="${cls}"><h3>Private events</h3><p>Planning a birthday, a work party or a full buyout? Tell us the date and how many guests${d.phone ? ", or give us a call" : ""}.</p><a class="${btnCls}" href="#visit">Plan an event</a></div>`;
+// The navigation on a narrow screen: one swipeable row instead of hiding it.
+const NAV_SCROLL = "overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch";
+
+// 10. Studio: modern and editorial. Oversized grotesque name, pill navigation, menu as a two-column index, bento visit.
+const studio = {
+  key: "studio", label: "Studio", blurb: "Modern and editorial, oversized type, bento-style info", defaultBrand: "#e4572e",
+  fonts: "family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Inter+Tight:wght@400;500;600;700",
+  render(d, brandIn) {
+    const b = brandOr(brandIn, this.defaultBrand), bg = "#f4f2ee", ink = "#121212", card = "#ffffff", acc = textOn(b, bg, ink), on = inkOn(b), soft = mix(b, "#ffffff", .86);
+    const css = `body{background:${bg};color:${ink};font:17px/1.6 'Inter Tight',system-ui,sans-serif}
+header.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:16px;padding:12px clamp(16px,4vw,40px);background:${bg}e6;backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:800 22px/1 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-.02em;color:${ink};text-decoration:none;min-width:0}.brand .logo{height:52px;width:auto;max-width:170px;object-fit:contain}
+header.top nav{display:flex;gap:4px;padding:5px;border-radius:999px;background:${card};box-shadow:0 1px 0 #0000000d,0 0 0 1px #00000010;${NAV_SCROLL}}header.top nav a{padding:8px 14px;border-radius:999px;color:${ink};text-decoration:none;font-weight:600;font-size:15px}header.top nav a:hover,header.top nav a[aria-current]{background:${ink};color:${bg}}
+.hero{padding:clamp(28px,5vw,56px) clamp(16px,4vw,40px) clamp(40px,6vw,72px)}.hero .in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:end}
+.hero h1{font:800 clamp(56px,10.5vw,150px)/.9 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-.045em;margin:0 0 22px}.hero .logo{height:clamp(84px,11vw,120px);width:auto;max-width:280px;object-fit:contain;margin:0 0 18px}
+.hero p{font-size:clamp(19px,2.2vw,23px);max-width:34ch;margin:0 0 26px;color:#3d3d3d}.btns{display:flex;flex-wrap:wrap;gap:10px}
+.b1,.b2{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:999px;text-decoration:none;font-weight:700}.b1{background:${b};color:${on}}.b1:after{content:"→"}.b2{background:${card};color:${ink};box-shadow:inset 0 0 0 1.5px ${ink}}
+.art{position:relative;aspect-ratio:4/5;border-radius:28px;overflow:hidden;background:${d.photos[0] ? "#ddd" : `linear-gradient(155deg,${b},${mix(b, "#000000", .45)})`}}.art img{width:100%;height:100%;object-fit:cover}
+.art .mono{position:absolute;inset:auto 0 0 0;padding:22px;font:800 clamp(80px,13vw,180px)/.8 'Bricolage Grotesque',sans-serif;letter-spacing:-.06em;color:${on};opacity:.92}.art .tag{position:absolute;top:16px;left:16px;padding:7px 12px;border-radius:999px;background:${card};color:${ink};font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.band{background:${ink};color:${bg};padding:20px clamp(16px,4vw,40px);font:500 clamp(20px,2.6vw,28px)/1.35 'Bricolage Grotesque',sans-serif;letter-spacing:-.01em}.band .in{max-width:1240px;margin:0 auto}.band b{color:${textOn(b, ink, bg)}}
+main{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}h2{font:800 clamp(40px,6vw,80px)/.95 'Bricolage Grotesque',sans-serif;letter-spacing:-.04em;margin:88px 0 30px}
+.kick{display:inline-block;padding:6px 12px;border-radius:999px;background:${soft};color:${mix(b, "#000000", .55)};font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:88px 0 -70px}
+.msec{display:grid;grid-template-columns:minmax(180px,300px) minmax(0,1fr);gap:24px;padding:30px 0;border-top:1.5px solid ${ink}}.msec h3{font:800 28px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;margin:0;position:sticky;top:90px;align-self:start}
+.msec ul{margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.msec .item{background:${card};border-radius:18px;padding:16px 18px}.msec .item-price{background:${soft};color:${mix(b, "#000000", .55)};padding:2px 10px;border-radius:999px;font-size:15px}.msec .item-desc{color:#555;font-size:15px}
+.story{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}.story .about p:first-child{font:500 clamp(24px,3vw,34px)/1.3 'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;margin-top:0}.story img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:28px}
+.bento{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:88px}.bento>div{border-radius:24px;padding:28px;background:${card}}.bento>div:first-child{background:${ink};color:${bg}}.bento>div:first-child a{color:${bg}}.bento h3{font:800 24px 'Bricolage Grotesque',sans-serif;margin:0 0 14px;letter-spacing:-.02em}
+.hours{display:grid;grid-template-columns:auto 1fr;gap:8px 22px}.hours .wide{grid-column:1/3}.bento a{color:${ink};font-weight:600}
+footer{padding:30px clamp(16px,4vw,40px);border-top:1.5px solid ${ink};display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-weight:600}
+@media(max-width:820px){.hero .in{grid-template-columns:1fr}.art{aspect-ratio:16/11}.msec{grid-template-columns:1fr}.msec h3{position:static}.story{grid-template-columns:1fr}}
+@media(max-width:600px){header.top{flex-wrap:wrap}header.top nav{max-width:100%}}`;
+    const initial = esc(String(d.name).trim().charAt(0).toUpperCase());
+    const body = `<header class="top"><a class="brand" href="#main">${logoImg(d, "logo", 40)}${shownName(d)}</a><nav aria-label="Main">${nav(d)}</nav></header>
+<div id="main" data-hero><div class="hero"><div class="in"><div>${logoImg(d, "logo", 84)}${nameEl(d, "h1")}<p>${esc(d.tagline)}</p><div class="btns">${menuBtn(d, "b1")}${orderBtn(d, "b2")}${callBtn(d, "b2")}</div></div>
+<div class="art">${d.photos[0] ? photo(d, 0) : `<span class="mono" aria-hidden="true">${initial}</span>`}${d.address ? `<span class="tag">${esc(d.address.split(",").slice(-2, -1)[0]?.trim() || "Visit us")}</span>` : ""}</div></div></div>
+${d.intro ? `<div class="band"><div class="in">${esc(d.intro)}</div></div>` : ""}</div>
+<main>${d.sections.length ? `<section id="menu"><h2>${d.menuLabel}</h2>${sections(d, (s) => `<div class="msec"><h3>${esc(s.name || d.menuLabel)}</h3><ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</section>` : ""}
+<section id="about"><h2>About us</h2><div class="story"><div class="about">${aboutHtml(d)}</div>${photo(d, 1)}</div></section>
+<section id="visit"><h2>${d.address ? "Come by" : "Say hello"}</h2><div class="bento">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Find us" : "Contact"}</h3>${contactLines(d)}</div></div></section></main>
+<footer><span>© ${year()} ${esc(d.name)}</span><span>${esc(d.tagline)}</span></footer>`;
+    return { css, body, theme: bg, logoBg: bg };
+  }
+};
+
+// 11. Lounge: a cocktail bar. Dark plum and brass, a thin display face, an arched hero, the drinks list in two columns,
+// and a private-events panel for bars that do parties and buyouts.
+const lounge = {
+  key: "lounge", label: "Lounge", blurb: "A cocktail bar: dark and elegant, arched hero, private events up front", defaultBrand: "#c19a5b",
+  fonts: "family=Italiana&family=Manrope:wght@400;500;700",
+  render(d, brandIn) {
+    const b = brandOr(brandIn, this.defaultBrand), bg = "#151017", panel = "#1f1822", cream = "#efe5d6", brass = textOn(b, bg, "#d9b878"), on = inkOn(brass), dim = "#b9ad9c";
+    const css = `body{background:${bg};color:${cream};font:17px/1.7 Manrope,system-ui,sans-serif}
+header.top{text-align:center;padding:22px 16px 14px;border-bottom:1px solid ${brass}40}.brand{display:inline-flex;align-items:center;gap:12px;font:clamp(26px,4vw,34px)/1 Italiana,Didot,'Bodoni 72',serif;letter-spacing:.14em;text-transform:uppercase;color:${cream};text-decoration:none}.brand .logo{height:56px;width:auto;max-width:180px;object-fit:contain}
+header.top nav{display:flex;justify-content:center;gap:clamp(16px,4vw,40px);margin-top:14px;${NAV_SCROLL}}header.top nav a{color:${dim};text-decoration:none;font-size:13px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;padding:4px 0;border-bottom:1px solid transparent}header.top nav a:hover,header.top nav a[aria-current]{color:${brass};border-bottom-color:${brass}}
+.hero{padding:clamp(36px,6vw,72px) 20px clamp(50px,7vw,90px);text-align:center}.arch{position:relative;width:min(560px,86vw);aspect-ratio:3/4;margin:0 auto;border-radius:999px 999px 18px 18px;overflow:hidden;border:1px solid ${brass}99;outline:1px solid ${brass}55;outline-offset:10px;background:${d.photos[0] ? "#000" : `radial-gradient(ellipse at 50% 18%,${mix(b, bg, .35)},${panel} 62%)`}}
+.arch img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}.arch .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px}
+.arch .logo{height:clamp(90px,14vw,130px);width:auto;max-width:260px;object-fit:contain;margin:0 0 16px}.arch small{color:${brass};font-weight:700;letter-spacing:.34em;text-transform:uppercase;font-size:12px}
+.hero h1{font:clamp(48px,9vw,104px)/1 Italiana,Didot,serif;letter-spacing:.04em;margin:12px 0 10px;text-shadow:0 2px 24px #0009}.hero p{max-width:32ch;margin:0 auto;color:${cream};font-size:clamp(17px,2vw,20px)}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:34px}.go{display:inline-block;padding:14px 26px;text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.2em;text-transform:uppercase;background:${brass};color:${on}}.go.line{background:transparent;color:${cream};box-shadow:inset 0 0 0 1px ${cream}99}
+main{max-width:1060px;margin:0 auto;padding:0 20px}h2{font:clamp(40px,6vw,68px)/1.05 Italiana,Didot,serif;text-align:center;letter-spacing:.03em;margin:90px 0 6px}
+.rule{display:flex;align-items:center;justify-content:center;gap:14px;color:${brass};font-size:12px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;margin:0 0 40px}.rule:before,.rule:after{content:"";width:60px;height:1px;background:${brass}88}
+.menu-grid{columns:2 380px;column-gap:64px}.msec{break-inside:avoid;margin:0 0 38px}.msec h3{font:26px Italiana,serif;letter-spacing:.08em;color:${brass};text-align:center;margin:0 0 16px}.msec ul{margin:0;padding:0}
+.msec .item{padding:12px 0;border-bottom:1px solid ${cream}1f}.msec .item-name{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:14px}.msec .item-price{color:${brass};font-weight:500}.msec .item-desc{color:${dim};font-style:italic;font-size:15px}
+.about{max-width:640px;margin:0 auto;font-size:18px;text-align:center;color:#e2d8c8}.about p:first-child{font:clamp(24px,3vw,30px)/1.35 Italiana,Didot,serif;letter-spacing:.02em;color:${cream}}
+.events{max-width:760px;margin:0 auto 34px;text-align:center;padding:36px clamp(20px,5vw,56px);background:${panel};border:1px solid ${brass}66;outline:1px solid ${brass}33;outline-offset:-10px}.events h3{font:clamp(30px,4vw,40px) Italiana,serif;letter-spacing:.06em;margin:0 0 10px;color:${brass}}.events p{margin:0 auto 22px;max-width:46ch;color:#e2d8c8}
+.visit{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-bottom:90px}.visit>div{background:${panel};border:1px solid ${brass}33;padding:28px}.visit h3{font:24px Italiana,serif;letter-spacing:.1em;color:${brass};margin:0 0 12px}.hours{display:grid;grid-template-columns:auto 1fr;gap:6px 20px}.hours .wide{grid-column:1/3}.visit a{color:${cream}}
+footer{text-align:center;padding:26px;border-top:1px solid ${brass}40;color:${dim};font-size:13px;letter-spacing:.16em;text-transform:uppercase}`;
+    const body = `<header class="top"><a class="brand" href="#main">${logoImg(d, "logo", 40)}${shownName(d)}</a><nav aria-label="Main">${nav(d)}</nav></header>
+<div class="hero" id="main" data-hero><div class="arch">${photo(d, 0, "bg")}<div class="in">${logoImg(d, "logo", 84)}<small>${d.address ? esc(d.address.split(",").slice(-2, -1)[0]?.trim() || "Cocktails") : "Cocktails"}</small>${nameEl(d, "h1")}<p>${esc(d.tagline)}</p></div></div>
+<div class="btns">${menuBtn(d, "go")}<a class="go line" href="#visit">Private events</a>${orderBtn(d, "go line")}${callBtn(d, "go line")}</div></div>
+<main>${d.sections.length ? `<section id="menu"><h2>${d.services ? "Services" : "The list"}</h2><p class="rule">${d.services ? "What we do" : "The menu"}</p><div class="menu-grid">${sections(d, (s) => `<div class="msec">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
+<section id="about"><h2>The room</h2><p class="rule">Our story</p><div class="about">${aboutHtml(d)}</div></section>
+<section id="visit"><h2>${d.address ? "Join us" : "Get in touch"}</h2><p class="rule">${d.address ? "Hours, directions and events" : "Contact and events"}</p>${eventsPanel(d, "events", "go")}<div class="visit">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Find us" : "Reach us"}</h3>${contactLines(d)}</div></div></section></main>
+<footer>© ${year()} ${esc(d.name)} · Please drink responsibly</footer>`;
+    return { css, body, theme: bg, logoBg: bg };
+  }
+};
+
+// 12. Neon: a neighbourhood bar. Near-black brick, the name as a glowing sign in the brand colour, hours on a strip,
+// the menu on outlined boards, and a party panel.
+const neon = {
+  key: "neon", label: "Neon", blurb: "A neighbourhood bar: glowing sign, hours up front, parties welcome", defaultBrand: "#ff3fa4",
+  fonts: "family=Tilt+Neon&family=Rubik:wght@400;500;700",
+  render(d, brandIn) {
+    const b = brandOr(brandIn, this.defaultBrand), bg = "#0c0b10", ink = "#f4f1f7", panel = "#16141c", glow = textOn(b, bg, "#ff5cc6"), on = inkOn(glow), cool = "#62f1ff";
+    const halo = (c, k = 1) => `0 0 ${4 * k}px ${c},0 0 ${12 * k}px ${c},0 0 ${28 * k}px ${c}99`;
+    const today = d.hours.slice(0, 3);
+    const css = `body{background:${bg};color:${ink};font:17px/1.65 Rubik,system-ui,sans-serif;background-image:linear-gradient(#ffffff05 1px,transparent 1px),linear-gradient(90deg,#ffffff05 1px,transparent 1px);background-size:64px 32px}
+header.top{display:flex;align-items:center;gap:16px;padding:14px clamp(16px,4vw,40px);border-bottom:1px solid #ffffff14}.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:26px/1 'Tilt Neon',system-ui,sans-serif;color:${ink};text-decoration:none;text-shadow:${halo(glow, .5)}}.brand .logo{height:52px;width:auto;max-width:170px;object-fit:contain}
+header.top nav{display:flex;gap:6px;${NAV_SCROLL}}header.top nav a{color:${ink};text-decoration:none;font-weight:500;padding:8px 12px;border-radius:10px}header.top nav a:hover,header.top nav a[aria-current]{color:${cool};text-shadow:0 0 10px ${cool}aa}
+.hero{position:relative;overflow:hidden;text-align:center;padding:clamp(48px,8vw,100px) 20px clamp(44px,6vw,80px)}.hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.22;filter:saturate(1.3)}.hero .in{position:relative}
+.sign{display:inline-block;max-width:100%;padding:clamp(20px,4vw,40px) clamp(22px,5vw,60px);border:3px solid ${glow};border-radius:36px;box-shadow:${halo(glow)},inset ${halo(glow, .6)};background:${bg}cc;animation:flick 2.4s 1 both}
+.sign .logo{height:clamp(90px,13vw,130px);width:auto;max-width:260px;object-fit:contain;margin:0 auto 14px}.sign h1{font:clamp(46px,9vw,112px)/1 'Tilt Neon',system-ui,sans-serif;margin:0;color:#fff;text-shadow:${halo(glow, 1.2)}}
+.hero p.tag{margin:26px auto 0;max-width:36ch;font-size:clamp(18px,2.2vw,22px);color:#d9d4e2}.open{display:inline-block;margin:0 0 18px;padding:5px 14px;border:2px solid ${cool};border-radius:999px;color:${cool};font:16px 'Tilt Neon',sans-serif;letter-spacing:.16em;text-shadow:0 0 8px ${cool};box-shadow:0 0 12px ${cool}66}
+@keyframes flick{0%,8%,12%,20%{opacity:.35}10%,14%,100%{opacity:1}}
+.strip{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 26px;margin:28px auto 0;max-width:900px;font-weight:500}.strip b{color:${cool};margin-right:6px;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}.go{display:inline-block;padding:13px 22px;border-radius:14px;text-decoration:none;font-weight:700;background:${glow};color:${on};box-shadow:0 0 18px ${glow}88}.go.out{background:transparent;color:${ink};box-shadow:inset 0 0 0 2px ${ink}aa}
+main{max-width:1140px;margin:0 auto;padding:0 20px}h2{font:clamp(40px,6vw,72px)/1 'Tilt Neon',sans-serif;text-align:center;margin:88px 0 34px;color:#fff;text-shadow:${halo(cool, .7)}}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}.board{background:${panel};border:2px solid ${glow}88;border-radius:20px;padding:6px 20px 14px;box-shadow:0 0 22px ${glow}22}
+.board h3{display:inline-block;margin:-6px 0 6px;transform:translateY(-14px);padding:4px 14px;border-radius:999px;background:${bg};border:2px solid ${glow};font:20px 'Tilt Neon',sans-serif;color:#fff;text-shadow:0 0 8px ${glow}}.board ul{margin:0;padding:0}
+.board .item{padding:11px 0;border-bottom:1px dashed #ffffff22}.board .item:last-child{border:0}.board .item-price{color:${cool}}.board .item-desc{color:#bdb6c9;font-size:15px}
+.about{max-width:720px;margin:0 auto;font-size:19px;text-align:center;color:#e6e1ee}
+.party{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 28px;align-items:center;max-width:900px;margin:0 auto 26px;padding:28px clamp(20px,4vw,40px);border-radius:24px;background:linear-gradient(120deg,${mix(b, bg, .55)},${panel});border:2px solid ${cool}88;box-shadow:0 0 26px ${cool}22}.party h3{grid-column:1;margin:0;font:clamp(28px,3.6vw,38px) 'Tilt Neon',sans-serif;color:#fff;text-shadow:${halo(cool, .5)}}.party p{grid-column:1;margin:0;color:#e6e1ee}.party .go{grid-column:2;grid-row:1/3}
+.visit{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-bottom:88px}.visit>div{background:${panel};border:1px solid #ffffff1f;border-radius:20px;padding:26px}.visit h3{font:24px 'Tilt Neon',sans-serif;color:${cool};margin:0 0 12px}.hours{display:grid;grid-template-columns:auto 1fr;gap:6px 20px}.hours .wide{grid-column:1/3}.visit a{color:${ink}}
+footer{text-align:center;padding:26px;border-top:1px solid #ffffff14;color:#9a93a8;font-size:14px}
+@media(max-width:640px){header.top{flex-wrap:wrap;row-gap:4px}.brand{white-space:nowrap}header.top nav{flex-basis:100%;margin:0 -12px}.party{grid-template-columns:1fr}.party .go{grid-column:1;grid-row:auto;justify-self:start}}`;
+    const body = `<header class="top"><a class="brand" href="#main">${logoImg(d, "logo", 40)}${shownName(d)}</a><nav aria-label="Main">${nav(d)}</nav></header>
+<div class="hero" id="main" data-hero>${photo(d, 0, "bg")}<div class="in">${today.length ? `<span class="open">COME ON IN</span><br>` : ""}<div class="sign">${logoImg(d, "logo", 84)}${nameEl(d, "h1")}</div><p class="tag">${esc(d.tagline)}</p>
+${today.length ? `<p class="strip">${today.map((h) => `<span>${h.day ? `<b>${esc(h.day)}</b>` : ""}${esc(h.time)}</span>`).join("")}</p>` : ""}<div class="btns">${menuBtn(d, "go")}<a class="go out" href="#visit">Throw a party</a>${orderBtn(d, "go out")}${callBtn(d, "go out")}</div></div></div>
+<main>${d.sections.length ? `<section id="menu"><h2>${d.services ? "Services" : "On the menu"}</h2><div class="boards">${sections(d, (s) => `<div class="board">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
+${d.intro ? `<p class="about" style="margin-top:70px">${esc(d.intro)}</p>` : ""}
+<section id="about"><h2>Our bar</h2><div class="about">${aboutHtml(d)}</div></section>
+<section id="visit"><h2>${d.address ? "Find the glow" : "Get in touch"}</h2>${eventsPanel(d, "party", "go")}<div class="visit">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Where" : "Contact"}</h3>${contactLines(d)}</div></div></section></main>
+<footer>© ${year()} ${esc(d.name)} · Please drink responsibly</footer>`;
+    return { css, body, theme: bg, logoBg: bg };
+  }
+};
+
+const DESIGNS = [bistro, studio, trattoria, nightMarket, farmhouse, fineDining, fresh, cafePop, coastal, taproom, lounge, neon];
 const DESIGN_KEYS = DESIGNS.map((x) => x.key);
 const designFor = (key) => DESIGNS.find((x) => x.key === key) || null;
 // Website Package intakes made before the nine designs (owner, Nov 7, 2026) chose an older style; each maps to the
