@@ -304,59 +304,52 @@ const eventsPanel = (d, cls, btnCls) => `<div class="${cls}"><h3>Private events<
 // The navigation on a narrow screen: one swipeable row instead of hiding it.
 const NAV_SCROLL = "overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch";
 
-// 10. Studio (redone Dec 2, 2026, owner: "start over"): warm and modern. Cream and deep forest, a soft serif with
-// italics, a framed hero with a floating hours card, the menu as section cards with price chips, a dark visit band.
+// 10. Noren (owner, Dec 2, 2026: "I need one that has a more eastern or asian theme"; replaces Studio, whose key it
+// keeps so saved choices still resolve). Rice paper, sumi ink and vermilion; the navigation hangs as noren curtain
+// panels, a brush ring and a red seal frame the hero, a wave band divides, menu sections carry vertical titles.
 const studio = {
-  key: "studio", label: "Studio", blurb: "Warm and modern, soft serif type, floating hours card, menu in cards", defaultBrand: "#b4532a",
-  fonts: "family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Outfit:wght@400;500;600",
+  key: "studio", label: "Noren", blurb: "East Asian feel: rice paper, ink and vermilion, curtain tabs, seal stamp", defaultBrand: "#b8342a",
+  fonts: "family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700",
   render(d, brandIn) {
-    const b = brandOr(brandIn, this.defaultBrand), bg = "#f5efe4", ink = "#1d2b24", card = "#fffdf8", line = "#e4dccd", acc = textOn(b, bg, ink), on = inkOn(b);
-    const deep = mix(b, ink, .55), soft = mix(b, "#ffffff", .85);
-    const accDark = textOn(mix(b, "#ffffff", .25), ink, "#f1c9a8");
-    const css = `body{background:${bg};color:${ink};font:17px/1.65 Outfit,system-ui,sans-serif}
-.frame{position:relative;padding:14px clamp(12px,2.4vw,28px) 0}.frame:has(.hero) .bar{position:absolute;z-index:3;top:14px;left:clamp(12px,2.4vw,28px);right:clamp(12px,2.4vw,28px)}
-.hero{position:relative;overflow:hidden;border-radius:28px;min-height:min(88vh,760px);display:flex;flex-direction:column;color:#fff;background:${d.photos[0] ? ink : `radial-gradient(120% 90% at 85% 10%,${mix(b, "#ffffff", .18)} 0,transparent 55%),radial-gradient(90% 80% at 0% 100%,${deep} 0,transparent 60%),linear-gradient(160deg,${mix(b, ink, .2)},${ink})`}}
-.hero:after{content:"";position:absolute;inset:0;background:${d.photos[0] ? "linear-gradient(180deg,#0000 30%,#000a 100%)" : `radial-gradient(#ffffff14 1px,transparent 1.4px) 0 0/22px 22px`};pointer-events:none}
-.hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.bar{position:relative;z-index:2;display:flex;align-items:center;gap:14px;margin:16px;border:1px solid ${line};padding:8px 8px 8px 18px;border-radius:999px;background:#ffffffe6;color:${ink};backdrop-filter:blur(10px);box-shadow:0 8px 30px #0000002a}
-.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:600 20px/1.1 Fraunces,Georgia,serif;color:${ink};text-decoration:none;min-width:0}.brand .logo{height:44px;width:auto;max-width:150px;object-fit:contain}
-.bar nav{display:flex;gap:2px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.bar nav a{padding:9px 14px;border-radius:999px;color:${ink};text-decoration:none;font-weight:500;font-size:15px}.bar nav a:hover,.bar nav a[aria-current]{background:${soft}}
-.bar .cta{background:${b};color:${on};padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
-.hero .in{position:relative;z-index:1;margin-top:auto;padding:clamp(110px,14vw,150px) clamp(24px,5vw,64px) clamp(24px,5vw,64px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:end}
-.logo-big{display:block;margin:0 0 18px}.logo-big .logo{height:clamp(80px,10vw,120px);width:auto;max-width:260px;object-fit:contain}
-.hero h1{font:400 clamp(52px,9vw,124px)/.95 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance}.hero h1 em{font-style:italic;color:${d.photos[0] ? "#fff" : accDark}}.hero h1,.hero p.lead{text-shadow:${d.photos[0] ? "0 2px 18px #0008" : "none"}}
-.hero p.lead{font-size:clamp(18px,2vw,22px);max-width:38ch;margin:0 0 26px;color:#f1ece3}
-.btns{display:flex;flex-wrap:wrap;gap:10px}.b1,.b2{display:inline-block;padding:14px 22px;border-radius:999px;text-decoration:none;font-weight:600}.b1{background:#fff;color:${ink}}.b2{color:#fff;box-shadow:inset 0 0 0 1.5px #ffffffb3}
-.hours-card{background:${card};color:${ink};border-radius:22px;padding:22px 24px;min-width:260px;box-shadow:0 18px 50px #00000040}.hours-card h3{font:600 13px Outfit,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:${acc};margin:0 0 12px}.hours-card .hours{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:15px}.hours-card .hours .wide{grid-column:1/3}.hours-card .where{margin:14px 0 0;padding-top:12px;border-top:1px solid ${line};font-size:14px;color:#55615a}
-.intro{max-width:900px;margin:0 auto;padding:clamp(56px,8vw,96px) 20px;text-align:center;font:400 clamp(26px,3.4vw,40px)/1.3 Fraunces,Georgia,serif}.intro:before{content:"";display:block;width:56px;height:3px;border-radius:3px;background:${b};margin:0 auto 26px}
-main{max-width:1180px;margin:0 auto;padding:0 20px}h2{font:400 clamp(38px,5vw,60px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.01em;margin:80px 0 12px}h2 em{font-style:italic;color:${acc}}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}.chips a{padding:8px 14px;border-radius:999px;background:${card};border:1px solid ${line};color:${ink};text-decoration:none;font-weight:500;font-size:14px}.chips a:hover{border-color:${b}}
-.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}.msec{background:${card};border:1px solid ${line};border-radius:24px;padding:26px 28px;scroll-margin-top:24px}
-.msec h3{font:600 26px/1.2 Fraunces,Georgia,serif;margin:0 0 8px}.msec ul{margin:0;padding:0}.msec .item{padding:14px 0;border-top:1px dashed ${line}}.msec .item:first-child{border-top:0}.msec .item-price{background:${soft};color:${mix(b, "#000000", .5)};padding:3px 11px;border-radius:999px;font-size:15px;font-weight:600}.msec .item-desc{color:#5f6a63;font-size:15px}
-.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,5vw,64px);align-items:center;margin-top:10px}
-.story .pic{position:relative;aspect-ratio:4/5;border-radius:28px;overflow:hidden;background:${d.photos[1] ? "#ddd" : `linear-gradient(150deg,${soft},${mix(b, "#ffffff", .6)})`}}.story .pic img{width:100%;height:100%;object-fit:cover}.story .pic .q{position:absolute;left:24px;top:6px;font:400 220px/1 Fraunces,serif;color:${b};opacity:.55}
-.story.solo{grid-template-columns:auto minmax(0,1fr);align-items:start;max-width:900px}.story.solo .q{font:400 clamp(120px,14vw,190px)/.8 Fraunces,serif;color:${b};opacity:.6}
-.story .about p:first-child{font:400 clamp(22px,2.6vw,30px)/1.35 Fraunces,Georgia,serif;margin-top:0}.story .about p{color:#3c4842}
-.visit{margin:90px 0 0;background:${ink};color:#f3eee5;border-radius:28px;padding:clamp(28px,5vw,56px);display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:32px}
-.visit h2{grid-column:1/-1;margin:0;color:#fff}.visit h2 em{color:${accDark}}.visit h3{font:600 13px Outfit,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:${accDark};margin:0 0 12px}.visit .hours{display:grid;grid-template-columns:auto 1fr;gap:6px 20px}.visit .hours .wide{grid-column:1/3}.visit a{color:#fff}
-.visit .acts{display:flex;flex-direction:column;align-items:flex-start;gap:10px}.visit .b1{background:${b};color:${on}}.visit .b2{color:#fff}
-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;max-width:1180px;margin:0 auto;padding:30px 20px 36px;color:#5f6a63;font-size:15px}
-@media(max-width:820px){.hero .in{grid-template-columns:1fr}.hours-card{min-width:0}.story{grid-template-columns:1fr}.story .pic{aspect-ratio:16/10}}
-@media(max-width:640px){.bar{flex-wrap:wrap;border-radius:22px;padding:10px 12px}.bar nav{flex-basis:100%;order:3}.hero{min-height:0}.hero .in{padding-top:170px}}`;
-    const words = String(d.name).trim().split(/\s+/);
-    const title = words.length > 1 ? `${esc(words.slice(0, -1).join(" "))} <em>${esc(words.at(-1))}</em>` : esc(d.name);
-    const cta = d.order ? orderBtn(d, "cta") : callBtn(d, "cta").replace(/>Call [^<]*</, ">Call us<");
-    const today = d.hours.slice(0, 4);
-    const body = `<div class="frame"><header class="bar"><a class="brand" href="#main">${logoImg(d, "logo", 40)}${shownName(d)}</a><nav aria-label="Main">${nav(d)}</nav>${cta}</header>
-<div id="main" data-hero><div class="hero">${photo(d, 0, "bg")}
-<div class="in"><div>${d.logo ? `<span class="logo-big">${logoImg(d, "logo", 84)}</span>` : ""}${nameHidden(d) ? nameEl(d, "h1") : `<h1>${title}</h1>`}<p class="lead">${esc(d.tagline)}</p><div class="btns">${menuBtn(d, "b1")}${d.order ? orderBtn(d, "b2") : ""}${callBtn(d, "b2")}</div></div>
-${today.length || d.address ? `<aside class="hours-card">${today.length ? `<h3>Hours</h3><dl class="hours">${today.map((h) => (h.day ? `<dt>${esc(h.day)}</dt><dd>${esc(h.time)}</dd>` : `<dd class="wide">${esc(h.time)}</dd>`)).join("")}</dl>` : "<h3>Visit us</h3>"}${d.address ? `<p class="where">${esc(d.address)}</p>` : ""}</aside>` : ""}</div></div>
-${d.intro ? `<p class="intro">${esc(d.intro)}</p>` : ""}</div></div>
-<main>${d.sections.length ? `<section id="menu"><h2>Our <em>${esc(d.menuLabel.toLowerCase())}</em></h2>${d.sections.length > 1 ? `<nav class="chips" aria-label="${esc(d.menuLabel)} sections">${sections(d, (s, i) => `<a href="#m${i}">${esc(s.name || d.menuLabel)}</a>`)}</nav>` : ""}<div class="mgrid">${sections(d, (s, i) => `<div class="msec" id="m${i}">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
-<section id="about"><h2>About <em>us</em></h2>${d.photos[1] ? `<div class="story"><div class="pic">${photo(d, 1)}</div><div class="about">${aboutHtml(d)}</div></div>` : `<div class="story solo"><span class="q" aria-hidden="true">“</span><div class="about">${aboutHtml(d)}</div></div>`}</section>
-<section id="visit"><div class="visit"><h2>${d.address ? "Come <em>by</em>" : "Say <em>hello</em>"}</h2>${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Find us" : "Contact"}</h3>${contactLines(d)}</div>${d.phone || d.order ? `<div class="acts"><h3>Get in touch</h3>${orderBtn(d, "b1 btn")}${callBtn(d, d.order ? "b2" : "b1")}</div>` : ""}</div></section></main>
-<footer><span>© ${year()} ${esc(d.name)}</span><span>${esc(d.tagline)}</span></footer>`;
-    return { css, body, theme: ink, logoBg: d.photos[0] ? ink : mix(b, ink, .2) };
+    const b = brandOr(brandIn, this.defaultBrand), paper = "#f3ede2", ink = "#1c1b1f", sub = "#5b554c", acc = textOn(b, paper, ink), on = inkOn(b);
+    const cloth = textOn(b, "#ffffff", "#8f2a22") === b ? b : mix(b, "#000000", .35), clothInk = inkOn(cloth);
+    const mincho = "'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',Georgia,serif";
+    const css = `body{background:${paper};color:${ink};font:17px/1.75 'Zen Kaku Gothic New',system-ui,sans-serif;background-image:radial-gradient(#0000000a 1px,transparent 1.2px),radial-gradient(#ffffff80 1px,transparent 1.2px);background-size:7px 7px,11px 11px;background-position:0 0,3px 5px}
+header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:0 clamp(16px,4vw,48px);border-top:6px solid ${ink}}
+.brand{display:flex;align-items:center;gap:12px;padding:18px 0;font:800 24px/1.1 ${mincho};letter-spacing:.06em;color:${ink};text-decoration:none;min-width:0}.brand .logo{height:52px;width:auto;max-width:170px;object-fit:contain}
+.noren{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.noren a{position:relative;display:flex;align-items:flex-start;justify-content:center;min-width:86px;padding:16px 14px 30px;background:${cloth};color:${clothInk};text-decoration:none;font:700 15px/1.2 ${mincho};letter-spacing:.14em;border-radius:0 0 4px 4px;box-shadow:inset 0 10px 0 ${mix(cloth, "#000000", .25)};transition:padding .2s}
+.noren a:after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:14px;background:${paper};opacity:.7}.noren a:hover,.noren a[aria-current]{padding-bottom:40px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,72px);align-items:center;max-width:1180px;margin:0 auto;padding:clamp(40px,7vw,96px) clamp(16px,4vw,48px)}
+.hero .logo{height:clamp(84px,11vw,124px);width:auto;max-width:260px;object-fit:contain;margin:0 0 18px}
+.kicker{display:inline-flex;align-items:center;gap:10px;color:${acc};font-weight:700;letter-spacing:.3em;font-size:13px;text-transform:uppercase}.kicker:before{content:"";width:34px;height:2px;background:currentColor}
+.hero h1{font:800 clamp(48px,8vw,104px)/1.05 ${mincho};letter-spacing:.02em;margin:14px 0 18px}.hero p.lead{font-size:clamp(18px,2vw,21px);color:${sub};max-width:34ch;margin:0 0 28px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}.b1,.b2{display:inline-block;padding:14px 24px;text-decoration:none;font-weight:700;letter-spacing:.08em}.b1{background:${b};color:${on}}.b2{color:${ink};box-shadow:inset 0 0 0 1.5px ${ink}}
+.ring{position:relative;aspect-ratio:1;max-width:460px;width:100%;justify-self:center}.ring .disc{position:absolute;inset:9%;border-radius:50%;overflow:hidden;background:${d.photos[0] ? "#ccc" : `radial-gradient(circle at 35% 30%,${mix(b, paper, .35)},${mix(b, ink, .35)} 70%)`}}.ring .disc img{width:100%;height:100%;object-fit:cover}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ring svg path{fill:none;stroke:${ink};stroke-linecap:round}
+.seal{position:absolute;right:2%;bottom:6%;width:clamp(70px,9vw,96px);aspect-ratio:1;display:grid;place-items:center;background:${b};color:${on};border-radius:10px;font:800 clamp(34px,4.6vw,48px)/1 ${mincho};box-shadow:0 0 0 3px ${paper},0 0 0 5px ${b};transform:rotate(-6deg)}
+.wave{height:46px;background:radial-gradient(circle at 50% 100%,transparent 9px,${b} 10px,${b} 13px,transparent 14px,transparent 19px,${b} 20px,${b} 23px,${paper} 24px) 0 0/48px 24px;opacity:.85;border-block:1px solid ${ink}1a}
+.intro{max-width:40ch;margin:0 auto;padding:clamp(48px,6vw,70px) 20px 0;text-align:center;font:700 clamp(22px,2.6vw,28px)/1.6 ${mincho}}
+main{max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 1px}h2{font:800 clamp(36px,5vw,58px)/1.1 ${mincho};letter-spacing:.04em;margin:84px 0 34px;display:flex;align-items:center;gap:18px}h2:after{content:"";flex:1;height:1px;background:${ink}33}
+.msec{display:grid;grid-template-columns:64px minmax(0,1fr);gap:26px;padding:28px 0;border-top:1px solid ${ink}26}.msec h3{writing-mode:vertical-rl;margin:0;font:800 26px/1 ${mincho};letter-spacing:.18em;color:${acc};justify-self:center;padding:4px 0;border-left:3px solid ${b};padding-left:10px;max-height:340px;overflow:hidden}
+.msec ul{margin:0;padding:0;columns:2 300px;column-gap:44px}.msec .item{break-inside:avoid;padding:10px 0}.msec .item-name{font-family:${mincho};font-weight:700;font-size:19px}.msec .item-price{color:${acc};font-weight:700}.msec .item-desc{color:${sub};font-size:15px}
+.about{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,5vw,64px);align-items:start}.about .txt p:first-child{font:700 clamp(22px,2.6vw,28px)/1.6 ${mincho};margin-top:0}.about .txt p{color:#3e3a34}
+.about .pic{width:clamp(200px,28vw,320px);aspect-ratio:3/4;overflow:hidden;border-radius:2px;box-shadow:12px 12px 0 ${b}}.about .pic img{width:100%;height:100%;object-fit:cover}.about .stamp{display:grid;place-items:center;width:clamp(110px,14vw,150px);aspect-ratio:1;font:800 clamp(56px,7vw,80px)/1 ${mincho};color:${on};background:${b};border-radius:14px;box-shadow:0 0 0 4px ${paper},0 0 0 7px ${b};transform:rotate(4deg)}
+.visit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0;margin-bottom:84px;border:1.5px solid ${ink}}.visit>div{padding:30px;background:#fbf8f2}.visit>div+div{border-left:1.5px solid ${ink}}.visit h3{margin:0 0 14px;font:800 22px ${mincho};letter-spacing:.1em;display:flex;align-items:center;gap:10px}.visit h3:before{content:"";width:12px;height:12px;background:${b};border-radius:2px;transform:rotate(45deg)}
+.hours{display:grid;grid-template-columns:auto 1fr;gap:6px 22px}.hours .wide{grid-column:1/3}.visit a{color:${ink}}
+footer{background:${ink};color:#d8d2c6;text-align:center;padding:30px 20px;font-size:14px;letter-spacing:.1em}footer b{color:#fff;font:700 18px ${mincho};letter-spacing:.14em;display:block;margin-bottom:4px}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.ring{max-width:340px}.about{grid-template-columns:1fr}.about .stamp{justify-self:start}.visit>div+div{border-left:0;border-top:1.5px solid ${ink}}}
+@media(max-width:680px){header.top{flex-direction:column;gap:0}.brand{padding:14px 0 10px}.noren{width:100%}.noren a{flex:1;min-width:0;padding:12px 4px 24px;letter-spacing:.04em;font-size:14px}.msec{grid-template-columns:1fr}.msec h3{writing-mode:horizontal-tb;justify-self:start;border-left:0;border-bottom:3px solid ${b};padding:0 0 6px}}`;
+    const initial = esc(String(d.name).trim().charAt(0).toUpperCase());
+    // A brush ring (ensō): two overlapping strokes of uneven width that leave a gap, like a single brush pass.
+    const enso = `<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M166 62 A84 84 0 1 0 156 156" stroke-width="6" opacity=".85"/><path d="M150 46 A88 88 0 0 1 182 104" stroke-width="2.5" opacity=".5"/><path d="M60 178 A92 92 0 0 1 22 120" stroke-width="2" opacity=".35"/></svg>`;
+    const body = `<header class="top"><a class="brand" href="#main">${logoImg(d, "logo", 40)}${shownName(d)}</a><nav class="noren" aria-label="Main">${nav(d)}</nav></header>
+<div id="main" data-hero><div class="hero"><div>${logoImg(d, "logo", 84)}<span class="kicker">${d.address ? esc(d.address.split(",").slice(-2, -1)[0]?.trim() || "Welcome") : "Welcome"}</span>${nameEl(d, "h1")}<p class="lead">${esc(d.tagline)}</p><div class="btns">${menuBtn(d, "b1")}${orderBtn(d, "b2")}${callBtn(d, "b2")}</div></div>
+<div class="ring"><div class="disc">${photo(d, 0)}</div>${enso}<span class="seal" aria-hidden="true">${initial}</span></div></div><div class="wave" aria-hidden="true"></div>${d.intro ? `<p class="intro">${esc(d.intro)}</p>` : ""}</div>
+<main>${d.sections.length ? `<section id="menu"><h2>${d.menuLabel}</h2>${sections(d, (s) => `<div class="msec"><h3>${esc(s.name || d.menuLabel)}</h3><ul>${s.items.map((x) => item(x, { leader: true })).join("")}</ul></div>`)}</section>` : ""}
+<section id="about"><h2>Our story</h2><div class="about"><div class="txt">${aboutHtml(d)}</div>${d.photos[1] ? `<div class="pic">${photo(d, 1)}</div>` : `<span class="stamp" aria-hidden="true">${initial}</span>`}</div></section>
+<section id="visit"><h2>${d.address ? "Visit us" : "Contact us"}</h2><div class="visit">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Find us" : "Reach us"}</h3>${contactLines(d)}</div></div></section></main>
+<footer><b>${esc(d.name)}</b>© ${year()}</footer>`;
+    return { css, body, theme: paper, logoBg: paper };
   }
 };
 
