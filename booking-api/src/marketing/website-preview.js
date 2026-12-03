@@ -8,6 +8,7 @@
 //
 //   POST /api/website-preview/create   { request_id, email, business, website?, phone?, address?, hours?, rep?, tracking? }
 //                                      request_id = the menu upload made a moment earlier through /api/inquiry
+//                                      or { no_menu: true, website, ... } for a place with no menu (built from its website)
 //   GET  /api/website-preview/view/<token>/<page>.html     the preview pages (relative links between them)
 //   GET  /api/website-preview/handoff/<token>              -> { ok, business, email } for checkout
 //   POST /api/system/prospects/site-demo  { id }           (prospect-drafts.yml OIDC) -> { ok, url } | { ok:false, skip }
@@ -357,6 +358,14 @@ async function storeDesigns(env, token, site, copy, { prospect = false, extra = 
   await env.ASSETS.put(`website-previews/${token}/data.json`, JSON.stringify({ ...extra, site, copy }), { httpMetadata: { contentType: "application/json" } });
 }
 
+// The connection, hashed (no upload row to carry it when there's no menu file), for the per-network daily limit.
+async function networkHash(request, env) {
+  const salt = env.BOOKING_RATE_SALT || env.PRODUCTION_RUNNER_SECRET || env.RESEND_API_KEY || "";
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:site:${ip}`));
+  return [...new Uint8Array(digest)].map((n) => n.toString(16).padStart(2, "0")).join("");
+}
+
 const factsJson = (site) => JSON.stringify({ kind: site.kind, about: site.about, offerings: site.offerings, phone: site.phone, address: site.address, hours: site.hours });
 
 async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps = {} } = {}) {
@@ -364,18 +373,28 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
   if (!env.DB || !env.ASSETS) return json({ ok: false, error: "Previews aren't available right now. Please try again later." }, 503);
   if (await pausedForSale(env, ["SITE_FILES"]).catch(() => null)) return json({ ok: false, error: "The site generator is paused right now. Please try again later." }, 409);
   const body = await request.json().catch(() => null);
-  const requestId = String(body?.request_id || "").toLowerCase();
+  // No menu (owner, Dec 2, 2026): a bar or venue that serves no food (catering, buyouts) gets its site from its own
+  // website instead, with private events where the menu would be (templates/index.js noMenuEvents).
+  const noMenu = body?.no_menu === true;
+  const requestId = noMenu ? "" : String(body?.request_id || "").toLowerCase();
   const email = oneLine(body?.email, 150).toLowerCase();
   const business = oneLine(body?.business, 150);
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !business) {
+  if (noMenu && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !business || !oneLine(body?.website, 300))) {
+    return json({ ok: false, error: "Add your business name, email and website." }, 400);
+  }
+  if (!noMenu && (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !business)) {
     return json({ ok: false, error: "Add your business name, email and menu file." }, 400);
   }
-  const upload = await env.DB.prepare(`SELECT id, payload, ip_hash, created_at FROM mm_booking_requests WHERE id = ?`).bind(requestId).first();
-  const data = parseJsonOrNull(upload?.payload);
-  const doc = data?.document;
-  if (!upload || data?.purpose !== "checkout" || String(data.email || "").toLowerCase() !== email || !doc?.storageKey) return json({ ok: false, error: "We couldn't find your menu file. Please choose it again." }, 404);
-  if (Math.floor(now / 1000) - Number(upload.created_at || 0) > UPLOAD_MAX_AGE_SECONDS) return json({ ok: false, error: "That upload is too old. Please choose your menu file again." }, 410);
-  if (!MENU_TYPES.has(String(doc.contentType || "").toLowerCase())) return json({ ok: false, error: "Previews work from a Word document (.docx), a PDF or a photo (PNG, JPEG or WebP) of your menu." }, 415);
+  let upload = null, doc = null;
+  if (!noMenu) {
+    upload = await env.DB.prepare(`SELECT id, payload, ip_hash, created_at FROM mm_booking_requests WHERE id = ?`).bind(requestId).first();
+    const data = parseJsonOrNull(upload?.payload);
+    doc = data?.document;
+    if (!upload || data?.purpose !== "checkout" || String(data.email || "").toLowerCase() !== email || !doc?.storageKey) return json({ ok: false, error: "We couldn't find your menu file. Please choose it again." }, 404);
+    if (Math.floor(now / 1000) - Number(upload.created_at || 0) > UPLOAD_MAX_AGE_SECONDS) return json({ ok: false, error: "That upload is too old. Please choose your menu file again." }, 410);
+    if (!MENU_TYPES.has(String(doc.contentType || "").toLowerCase())) return json({ ok: false, error: "Previews work from a Word document (.docx), a PDF or a photo (PNG, JPEG or WebP) of your menu." }, 415);
+  }
+  const ipHash = noMenu ? await networkHash(request, env) : upload.ip_hash || "";
 
   const t = new Date(now).toISOString();
   const dayAgo = new Date(now - 86400000).toISOString();
@@ -392,7 +411,7 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
     if (existing?.status === "BUILDING") return json({ ok: false, error: "Your website preview is still being made. Give it a minute." }, 409);
     if (existing?.status === "READY" && existing.expires_at > t) return json({ ok: true, url: viewUrl(existing.token), token: existing.token, reused: true });
     if (existing?.status === "READY") return json({ ok: false, used: true, error: "You've already had a free website preview with this email. Open the link in our email to pick your design.", start: viewUrl(existing.token) }, 409);
-    if (await count(env, `SELECT COUNT(*) AS n FROM website_previews WHERE ip_hash = ? AND created_at > ?`, upload.ip_hash || "", dayAgo) >= PER_NETWORK_DAY) return json({ ok: false, error: "This connection has made its free previews for today. Please try again tomorrow." }, 429);
+    if (await count(env, `SELECT COUNT(*) AS n FROM website_previews WHERE ip_hash = ? AND created_at > ?`, ipHash, dayAgo) >= PER_NETWORK_DAY) return json({ ok: false, error: "This connection has made its free previews for today. Please try again tomorrow." }, 429);
     if (await count(env, `SELECT COUNT(*) AS n FROM website_previews WHERE source = 'public' AND COALESCE(campaign, '') <> 'sandbox' AND created_at > ?`, dayAgo) >= PER_DAY) return json({ ok: false, error: "We've made all of today's free website previews. Please try again tomorrow, or start your order now." }, 429);
   }
   if (!env.ANTHROPIC_API_KEY) return json({ ok: false, error: "Previews aren't available right now. Please try again later." }, 503);
@@ -400,16 +419,17 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
   const token = newToken();
   const tracking = body?.tracking && typeof body.tracking === "object" ? body.tracking : {};
   await env.DB.prepare(`INSERT INTO website_previews (token, source, request_id, email, business, ip_hash, campaign, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'BUILDING', ?, ?)`)
-    .bind(token, rep ? "rep" : "public", requestId, email, business, upload.ip_hash || "", rep ? "rep" : sandbox ? "sandbox" : oneLine(tracking.campaign, 100) || null, t, hoursFromNow(PREVIEW_HOURS, now)).run();
+    .bind(token, rep ? "rep" : "public", requestId || null, email, business, ipHash, rep ? "rep" : sandbox ? "sandbox" : oneLine(tracking.campaign, 100) || null, t, hoursFromNow(PREVIEW_HOURS, now)).run();
   const started = Date.now();
   const scope = { entityType: "WEBSITE_PREVIEW", entityId: token };
   let built;
   try {
-    const object = await env.ASSETS.get(doc.storageKey);
-    if (!object) throw new Error("menu file is not stored");
-    const bytes = new Uint8Array(await object.arrayBuffer());
-    const mime = String(doc.contentType).toLowerCase();
-    const block = await menuFileBlock(bytes, mime);
+    let block = null;
+    if (!noMenu) {
+      const object = await env.ASSETS.get(doc.storageKey);
+      if (!object) throw new Error("menu file is not stored");
+      block = await menuFileBlock(new Uint8Array(await object.arrayBuffer()), String(doc.contentType).toLowerCase());
+    }
     // Auto-fill: with a city, the public listing fills what was left blank, and its website is read when none was given.
     const city = oneLine(body?.city, 80);
     const needsListing = city && !(body?.phone && body?.address && body?.hours && body?.website);
@@ -419,24 +439,24 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
     const [site, look, read] = await Promise.all([
       website ? factsFromWebsite(env, website, scope, deps).catch(() => null) : null,
       website ? (deps.siteLook || findSiteLook)(website, env, { fetcher: deps.fetcher || fetch }).catch(() => null) : null,
-      readMenuWithClaude(block, env)
+      block ? readMenuWithClaude(block, env) : null
     ]);
     const facts = {
       kind: "restaurant", city, cuisine: listing?.cuisine || "",
-      offerings: offeringsFromMenu(read.menu) || site?.offerings || "",
+      offerings: (read ? offeringsFromMenu(read.menu) : "") || site?.offerings || "",
       about: site?.about || "",
       phone: oneLine(body?.phone, 30) || site?.phone || listing?.phone || "",
       address: oneLine(body?.address, 160) || site?.address || listing?.address || "",
       hours: cleanText(body?.hours, 400) || site?.hours || listing?.hours || "",
       look
     };
-    if (!facts.offerings) throw new Error("no menu items could be read");
+    if (noMenu ? !site && !facts.phone && !facts.address : !facts.offerings) throw new Error(noMenu ? "nothing could be read from the website" : "no menu items could be read");
     built = await buildAndStore(env, token, business, facts, { scope, deps });
     await env.DB.prepare(`UPDATE website_previews SET status = 'READY', page_count = ?, facts_json = ? WHERE token = ?`).bind(built.pages, factsJson(built.site), token).run();
   } catch (error) {
     const reason = (error instanceof Error ? error.message : String(error)).slice(0, 300);
     await env.DB.prepare(`UPDATE website_previews SET status = 'FAILED', error = ?, expires_at = ? WHERE token = ?`).bind(reason, t, token).run();
-    return json({ ok: false, error: "We couldn't read that menu file. Try a clearer PDF or photo, or start your order and we'll handle it." }, 422);
+    return json({ ok: false, error: noMenu ? "We couldn't read that website. Add your phone, address and hours below and try again, or start your order and we'll handle it." : "We couldn't read that menu file. Try a clearer PDF or photo, or start your order and we'll handle it." }, 422);
   }
   const url = viewUrl(token);
   const seconds = Math.round((Date.now() - started) / 1000);
