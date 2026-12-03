@@ -385,6 +385,17 @@ test('their current website: its logo, own photos, colour, social and order link
   assert.ok(all.includes('img/photo-1.jpg'), 'their photo is on the page');
   assert.ok(all.includes('order.toasttab.com/online/sample'), 'their order link');
   assert.ok((await f.get(`/api/website-preview/view/${out.token}/d/bistro/img/logo.png`)).ok, 'the logo is served');
+  // Customize with one photo of their own: it goes first, and the two from their website stay (owner, Dec 2, 2026).
+  const form = new FormData();
+  form.set('design', 'bistro');
+  form.append('photos', new File([PNG], 'mine.png', { type: 'image/png' }));
+  const res = await f.call(`/api/website-preview/customize/${out.token}`, { method: 'POST', body: form });
+  assert.equal(res.status, 303);
+  const after = JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text());
+  assert.deepEqual(after.site.photos.map((p) => p.path), ['img/photo-3.png', 'img/photo-1.jpg', 'img/photo-2.jpg'], 'new photo first, the website photos kept');
+  assert.ok((await f.get(`/api/website-preview/view/${out.token}/d/bistro/img/photo-1.jpg`)).ok, 'the website photo is still served');
+  const pages = (await Promise.all(['about', 'contact'].map(async (p) => (await f.get(`/api/website-preview/view/${out.token}/d/farmhouse/${p}.html`)).text()))).join('');
+  assert.ok(pages.includes('img/photo-1.jpg') || pages.includes('img/photo-2.jpg'), 'the inner pages still use the website photos');
 });
 
 test('no menu: a bar is built from its website with private events up front, no menu page, and the website is required', async (t) => {
