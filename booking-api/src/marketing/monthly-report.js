@@ -7,7 +7,7 @@ import { SELF_TEST_EMAIL, brandedEmailHtml, sendTransactionalEmail } from "../li
 import { ownerEmailAddress } from "../lib/config.js";
 import { nowIso } from "../lib/http.js";
 import { dollars, readAiSpend, topPurposes } from "../lib/ai-spend.js";
-import { CAMPAIGNS, campaignVisits, freePreviews, holidayNumbers, menuCheckouts, menuSales, money, ninoStepLine, ninoSteps, outreach, shopSales } from "./weekly-numbers.js";
+import { CAMPAIGNS, campaignVisits, freePreviews, holidayNumbers, menuCheckouts, menuSales, money, ninoStepLine, ninoSteps, shopSales } from "./weekly-numbers.js";
 
 const SEND_HOUR_UTC = 16;   // 8 am PST
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -72,8 +72,8 @@ async function appMonth(env, m) {
 
 async function monthlyReport(env, now = Date.now()) {
   const m = lastMonth(now);
-  const [mm, shop, sub, free, previews, out, guests, apps, holiday, steps, salesByCampaign, visits, checkouts] = await Promise.all([
-    menuMadeMoney(env, m), shopSales(env, m.startIso).catch(() => null), plans(env, m), freeMenus(env, m), freePreviews(env, m.startIso), outreach(env, m.startIso).catch(() => null),
+  const [mm, shop, sub, free, previews, guests, apps, holiday, steps, salesByCampaign, visits, checkouts] = await Promise.all([
+    menuMadeMoney(env, m), shopSales(env, m.startIso).catch(() => null), plans(env, m), freeMenus(env, m), freePreviews(env, m.startIso),
     guestsReading(env, m), appMonth(env, m), holidayNumbers(env, m.startIso), ninoSteps(env, m.startIso), menuSales(env, m.startIso).catch(() => new Map()),
     campaignVisits(env, m.startIso).catch(() => new Map()), menuCheckouts(env, m.startIso).catch(() => new Map())
   ]);
@@ -92,10 +92,7 @@ async function monthlyReport(env, now = Date.now()) {
     const sold = salesByCampaign.get(c.key) || { sales: 0, cents: 0 };
     rows.push(["Google Ads (Menu-made)", `${plural(visits.get(c.key) || 0, "visit")}, ${plural(checkouts.get(c.key) || 0, "checkout")} started, ${plural(sold.sales, "sale")} (${money(sold.cents)}). The month's spend is in Google Ads.`]);
   }
-  if (out) {
-    const demo = salesByCampaign.get("demo-menu") || { sales: 0, cents: 0 };
-    rows.push(["Prospect emails", `${out.sent} sent, ${out.opened} previews opened, ${out.replied} replies, ${out.optedOut} opt-outs, ${out.bounced} bounces; ${plural(demo.sales, "sale")} from them (${money(demo.cents)}).`]);
-  }
+  // Outreach stopped Dec 3, 2026 (owner): no prospect emails line.
   for (const [name, c] of (steps?.bySource || []).slice(0, 4)) rows.push([`Nino site: ${name}`, ninoStepLine(c)]);
   rows.push(["Apps", `MΞNU opened ${plural(apps.menumade || 0, "time")}, Nino opened ${plural(apps.nino || 0, "time")}.`]);
   // Running cost (owner, Nov 19, 2026): what the site spent on Claude, and on what. An estimate; the Console is the bill.

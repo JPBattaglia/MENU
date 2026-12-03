@@ -1,12 +1,12 @@
-// Prospect outreach on time (Nov 9, 2026): the worker starts the prospect search, drafts and send jobs itself,
-// once per Pacific day per slot, because GitHub's own timer ran them hours late or not at all.
+// Prospect outreach STOPPED Dec 3, 2026 (owner). The worker starts only the weekday iCloud reply sync now: no prospect
+// searches and no getmenumade.com sender.
 // Run: node --no-warnings --test booking-api/prospect-kick.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createD1 } from './test-support/d1.mjs';
 
-const { kickProspectJobs, dueSlots, pacific } = await import('./src/marketing/prospect-kick.js');
+const { kickProspectJobs, dueSlots, pacific, SLOTS } = await import('./src/marketing/prospect-kick.js');
 
 // Pacific Standard Time is UTC-8 in November.
 const at = (iso) => Date.parse(iso);
@@ -23,37 +23,36 @@ function setup(status = 204) {
   return { env, calls };
 }
 
-test('Pacific clock and due slots: Monday 10:30 am has the search, the drafts and the send due', () => {
+test('only the reply sync is left: no prospect search, nationwide search or sender', () => {
+  assert.deepEqual(SLOTS.map((s) => s.key), ['drafts']);
+  const yml = readFileSync(new URL('../.github/workflows/prospect-drafts.yml', import.meta.url), 'utf8');
+  assert.ok(!/send\.mjs|ZOHO_APP_PASSWORD/.test(yml), 'the workflow has no send step');
+});
+
+test('Pacific clock and due slots: the sync runs weekdays from 7:37 am', () => {
   assert.deepEqual(pacific(MON_1030_PST), { day: '2026-11-09', weekday: 1, minutes: 630 });
-  assert.deepEqual(dueSlots(MON_1030_PST).map((s) => s.key).sort(), ['drafts', 'prospects', 'send']);
-  assert.deepEqual(dueSlots(at('2026-11-09T18:10:00Z')).map((s) => s.key).sort(), ['drafts', 'prospects'], 'send waits for 10:19');
-  assert.deepEqual(dueSlots(at('2026-11-10T18:30:00Z')).map((s) => s.key).sort(), ['drafts', 'prospects-us', 'send'], 'Tuesday: the iCloud sync (weekdays since Nov 16), the nationwide search (since Nov 13) and the send');
-  assert.deepEqual(dueSlots(at('2026-11-11T18:30:00Z')).map((s) => s.key).sort(), ['drafts', 'send'], 'Wednesday: the iCloud sync and the send');
-  assert.deepEqual(dueSlots(at('2026-11-12T17:00:00Z')).map((s) => s.key).sort(), ['drafts', 'prospects-us'], 'Thursday 9 am: the iCloud sync and the nationwide search');
+  assert.deepEqual(dueSlots(MON_1030_PST).map((s) => s.key), ['drafts']);
+  assert.deepEqual(dueSlots(at('2026-11-09T15:30:00Z')), [], 'not before 7:37');
   assert.deepEqual(dueSlots(at('2026-11-14T18:30:00Z')), [], 'nothing on Saturdays');
   assert.deepEqual(dueSlots(at('2026-11-11T02:00:00Z')), [], 'more than 6 hours late is skipped');
 });
 
-test('each slot starts once a day, with send=true only for the sender', async () => {
+test('the sync starts once a day with no inputs', async () => {
   const { env, calls } = setup();
-  assert.deepEqual((await kickProspectJobs(env, MON_1030_PST)).sort(), ['drafts', 'prospects', 'send']);
-  assert.equal(calls.length, 3);
-  const send = calls.find((c) => c.body.inputs);
-  assert.match(send.url, /prospect-drafts\.yml\/dispatches$/);
-  assert.deepEqual(send.body, { ref: 'master', inputs: { send: 'true' } });
-  assert.ok(calls.some((c) => /prospects\.yml\/dispatches$/.test(c.url) && !c.body.inputs));
+  assert.deepEqual(await kickProspectJobs(env, MON_1030_PST), ['drafts']);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /prospect-drafts\.yml\/dispatches$/);
+  assert.deepEqual(calls[0].body, { ref: 'master' });
   assert.deepEqual(await kickProspectJobs(env, MON_1030_PST + 5 * 60000), [], 'the next tick starts nothing');
-  assert.equal(calls.length, 3);
-  assert.deepEqual((await kickProspectJobs(env, at('2026-11-10T18:30:00Z'))).sort(), ['drafts', 'prospects-us', 'send'], 'Tuesday gets its own sync, send and a nationwide search');
-  assert.ok(calls.some((c) => c.body.inputs?.region === 'next'), 'the nationwide search asks for the next metro');
+  assert.deepEqual(await kickProspectJobs(env, at('2026-11-10T18:30:00Z')), ['drafts'], 'Tuesday gets its own sync');
 });
 
 test('a refused start is retried after 15 minutes, and nothing runs without the token', async () => {
   const { env, calls } = setup(500);
-  assert.deepEqual(await kickProspectJobs(env, at('2026-11-11T18:30:00Z')), []); // Wednesday: the sync and the send
+  assert.deepEqual(await kickProspectJobs(env, at('2026-11-11T18:30:00Z')), []);
   assert.deepEqual(await kickProspectJobs(env, at('2026-11-11T18:35:00Z')), []);
-  assert.equal(calls.length, 2, 'no retry within 15 minutes');
+  assert.equal(calls.length, 1, 'no retry within 15 minutes');
   await kickProspectJobs(env, at('2026-11-11T18:46:00Z'));
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 2);
   assert.deepEqual(await kickProspectJobs({ DB: env.DB }, at('2026-11-12T18:30:00Z')), []);
 });

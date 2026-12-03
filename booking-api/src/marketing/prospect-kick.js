@@ -1,3 +1,6 @@
+// Outreach stopped Dec 3, 2026 (owner: the prospect emails "weren't having any effect"). Only the iCloud reply sync
+// is left, so late replies, bounces and opt-outs still land in info@menu-made.com. The prospect searches and the
+// getmenumade.com sender were removed; do not add them back unless the owner asks.
 // Prospect outreach on time (Nov 9, 2026). GitHub's own timer started these jobs 5 to 10 hours late and skipped some
 // days entirely (no Monday drafts or weekday send by 3 pm Pacific on Nov 9), so the worker's 5-minute tick starts
 // them itself through the GitHub API, once per Pacific day per slot. The workflows keep only workflow_dispatch, so
@@ -14,10 +17,7 @@ import { dispatchRefused } from "../lib/dispatch-alert.js";
 
 const REPO = "https://api.github.com/repos/JPBattaglia/MENU/actions/workflows";
 const SLOTS = [
-  { key: "prospects", days: [1], at: [5, 23], workflow: "prospects.yml", inputs: null, label: "the weekly prospect search" },
-  { key: "drafts", days: [1, 2, 3, 4, 5], at: [7, 37], workflow: "prospect-drafts.yml", inputs: null, label: "the prospect reply sync" },
-  { key: "prospects-us", days: [2, 4], at: [4, 53], workflow: "prospects.yml", inputs: { region: "next" }, label: "the nationwide prospect search (next US metro)" },
-  { key: "send", days: [1, 2, 3, 4, 5], at: [10, 19], workflow: "prospect-drafts.yml", inputs: { send: "true" }, label: "the prospect email sender" }
+  { key: "drafts", days: [1, 2, 3, 4, 5], at: [7, 37], workflow: "prospect-drafts.yml", inputs: null, label: "the prospect reply sync" }
 ];
 const LATE_LIMIT_MINUTES = 6 * 60;
 const RETRY_MINUTES = 15;
@@ -64,10 +64,7 @@ async function dispatch(env, slot) {
 async function kickProspectJobs(env, now = Date.now()) {
   if (!env.DB || !env.GITHUB_DISPATCH_TOKEN) return [];
   const started = [];
-  // Nov 25, 2026: outreach_region = "bay" turns off the nationwide search (see tools/prospects/send.mjs).
-  const bayOnly = (await readSetting(env, "outreach_region")) === "bay";
   for (const slot of dueSlots(now)) {
-    if (bayOnly && slot.key === "prospects-us") continue;
     const doneKey = `kick:${slot.key}:${slot.day}`;
     if (await readSetting(env, doneKey)) continue;
     const triedKey = `kick-try:${slot.key}:${slot.day}`;
