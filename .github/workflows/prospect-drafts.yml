@@ -1,9 +1,7 @@
-# Marketing: prospect outreach. Since Nov 16, 2026 (owner: "Do all") every prospect email is sent by the weekday "send"
-# run from jp@getmenumade.com (send.mjs, needs ZOHO_APP_PASSWORD). The other run (drafts.mjs) no longer writes drafts:
-# it syncs replies, opt-outs and bounces from info@menu-made.com (iCloud) and clears unsent old prospect drafts.
-# Started by the worker (booking-api/src/marketing/prospect-kick.js), not GitHub's timer, since Nov 9, 2026: drafts
-# Mondays 7:37 am and Thursdays 8:41 am Pacific, the send run weekdays at 10:19 am (GitHub's timer ran them hours late or
-# skipped days). The github.event.schedule checks below are left for a manual timer, if one is ever added back.
+# Prospect outreach STOPPED Dec 3, 2026 (owner). The getmenumade.com sender (Zoho) is gone. What is left
+# (drafts.mjs) writes no drafts and sends nothing: it syncs late replies, opt-outs and bounces from info@menu-made.com
+# (iCloud) and clears unsent old prospect drafts.
+# Started by the worker (booking-api/src/marketing/prospect-kick.js) weekdays at 7:37 am Pacific.
 # Needs the ICLOUD_USER and ICLOUD_APP_PASSWORD repository secrets. This public log shows counts only.
 name: Prospect drafts
 on:
@@ -23,9 +21,6 @@ on:
         required: false
       followups_only:
         description: Only add day-3 follow-up drafts (true/false)
-        required: false
-      send:
-        description: Run the getmenumade.com auto-sender instead of iCloud drafts (true/false)
         required: false
 permissions:
   contents: read
@@ -48,14 +43,7 @@ jobs:
           cd tools/prospects && npm init -y >/dev/null
           npm i --no-audit --no-fund imapflow@1 nodemailer@6 playwright@1 || npm i --no-audit --no-fund imapflow@1 nodemailer@6 playwright@~1.64.0 || npm i --no-audit --no-fund imapflow@1 nodemailer@6 playwright@~1.63.0
           npx playwright install --with-deps chromium
-      - name: Auto-send from jp@getmenumade.com
-        if: github.event.schedule == '19 18 * * 1-5' || inputs.send == 'true'
-        env:
-          ZOHO_APP_PASSWORD: ${{ secrets.ZOHO_APP_PASSWORD }}
-          PREVIEW: ${{ inputs.preview }}
-        run: node tools/prospects/send.mjs
       - name: Sync iCloud replies and clear unsent prospect drafts
-        if: github.event.schedule != '19 18 * * 1-5' && inputs.send != 'true'
         env:
           ICLOUD_USER: ${{ secrets.ICLOUD_USER }}
           ICLOUD_APP_PASSWORD: ${{ secrets.ICLOUD_APP_PASSWORD }}

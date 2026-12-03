@@ -62,8 +62,9 @@ test('Friday numbers count live paid sales once each, by campaign, and the shop 
   assert.match(row('Nino design search ads'), /^1 sale this week \(\$199\)/);
   assert.match(row('Nino shopping ads'), /^1 sale this week \(\$33\.19\)/);
   assert.match(row('Nino shop, other'), /^1 order this week/);
-  assert.match(row('Prospect emails'), /1 sent this week.*Sales from the emails since Nov 4: 1 \(\$144\)/);
-  assert.equal(r.subject, 'Friday numbers: 5 sales this week');
+  assert.equal(row('Prospect emails'), '', 'outreach stopped Dec 3, 2026: no prospect emails line');
+  assert.ok(!r.rows.some(([k]) => k === 'New openings found'), 'and no new openings line');
+  assert.equal(r.subject, 'Friday numbers: 5 sales this week', 'a sale from an old prospect email still counts in the total');
   assert.match(row('Free menu previews'), /^2 made this week, 1 opened, 1 went on to a paid order/);
 });
 

@@ -162,19 +162,6 @@ async function holidayNumbers(env, weekIso) {
   } catch { return null; }
 }
 
-async function outreach(env, sinceIso) {
-  const one = async (sql, ...args) => Number((await env.DB.prepare(sql).bind(...args).first())?.n || 0);
-  return {
-    sent: await one(`SELECT COUNT(*) AS n FROM prospects WHERE sent_at >= ?`, sinceIso),
-    previews: await one(`SELECT COUNT(*) AS n FROM prospect_demos WHERE status = 'READY' AND created_at >= ?`, sinceIso),
-    opened: await one(`SELECT COUNT(*) AS n FROM prospect_demos WHERE first_opened_at >= ?`, sinceIso),
-    followups: await one(`SELECT COUNT(*) AS n FROM prospects WHERE followup_drafted_at >= ?`, sinceIso),
-    replied: await one(`SELECT COUNT(*) AS n FROM prospects WHERE status = 'REPLIED' AND updated_at >= ?`, sinceIso),
-    optedOut: await one(`SELECT COUNT(*) AS n FROM prospects WHERE status = 'OPTED_OUT' AND updated_at >= ?`, sinceIso),
-    bounced: await one(`SELECT COUNT(*) AS n FROM prospects WHERE status = 'BOUNCED' AND updated_at >= ?`, sinceIso)
-  };
-}
-
 // Free Online Menu previews (src/marketing/public-preview.js): made, opened, and paid orders that reused the file.
 async function freePreviews(env, sinceIso) {
   try {
@@ -186,23 +173,6 @@ async function freePreviews(env, sinceIso) {
         WHERE m.status = 'READY' AND COALESCE(m.campaign, '') <> 'prospect' AND o.payment_status = 'PAID' AND o.created_at >= ?`, sinceIso)
     };
   } catch { return { made: 0, opened: 0, ordered: 0 }; }
-}
-
-// New openings (owner, Nov 8, 2026): SF food and drink businesses the Monday finder picked up from the city's registry
-// this week, newest opening first, with what happened: emailed, queued for the next email run, or no email found (the
-// phone and address are there for a visit or a call). Also useful for Shift4 visits.
-async function newOpenings(env, sinceIso, limit = 15) {
-  try {
-    const rows = (await env.DB.prepare(`SELECT name, address, phone, email, website, status, offer_code, opened_on FROM prospects
-        WHERE opened_on IS NOT NULL AND found_at >= ? ORDER BY opened_on DESC, name LIMIT ?`).bind(sinceIso, limit + 1).all()).results || [];
-    const total = Number((await env.DB.prepare(`SELECT COUNT(*) AS n FROM prospects WHERE opened_on IS NOT NULL AND found_at >= ?`).bind(sinceIso).first())?.n || 0);
-    return { total, rows: rows.slice(0, limit) };
-  } catch { return { total: 0, rows: [] }; }
-}
-function openingLine(r) {
-  const outreach = ["SENT", "REPLIED"].includes(r.status) ? "emailed" : r.status === "DRAFTED" ? "email drafted" : r.status === "OPTED_OUT" ? "said no thanks"
-    : r.status === "BOUNCED" ? "email bounced" : r.email && r.offer_code ? "in the next email run" : r.email ? "has an email, nothing to pitch from its website" : "no email found";
-  return `${r.address || "San Francisco"}. Opened ${shortDate(r.opened_on)}. ${r.phone ? `${r.phone}. ` : ""}${r.website ? `${r.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}. ` : ""}${outreach[0].toUpperCase()}${outreach.slice(1)}.`;
 }
 
 // App opens (owner, Nov 13, 2026), from store-app/hybrid.js countAppOpen. Devices are counted per day (the salt
@@ -233,8 +203,8 @@ function appOpenLine(a) {
 async function weeklyNumbers(env, now = Date.now()) {
   const weekIso = new Date(now - 7 * DAY).toISOString();
   const startIso = new Date(Date.parse(`${CAMPAIGNS[0].start}T00:00:00-08:00`)).toISOString();
-  const [mmWeek, mmAll, checkouts, shopWeek, shopAll, out, visits, shopOpened] = await Promise.all([
-    menuSales(env, weekIso), menuSales(env, startIso), menuCheckouts(env, startIso), shopSales(env, weekIso), shopSales(env, startIso), outreach(env, weekIso),
+  const [mmWeek, mmAll, checkouts, shopWeek, shopAll, visits, shopOpened] = await Promise.all([
+    menuSales(env, weekIso), menuSales(env, startIso), menuCheckouts(env, startIso), shopSales(env, weekIso), shopSales(env, startIso),
     campaignVisits(env, startIso), shopCheckouts(env, startIso)
   ]);
   const rows = [];
@@ -253,21 +223,17 @@ async function weeklyNumbers(env, now = Date.now()) {
     rows.push([c.name, `${week.sales} sale${week.sales === 1 ? "" : "s"} this week (${money(week.cents)}). Since ${shortDate(c.start)}: ${steps.visits} visit${steps.visits === 1 ? "" : "s"}, ${steps.checkouts} checkout${steps.checkouts === 1 ? "" : "s"} started, ${all.sales} paid; at most ${money(spent)} spent, ${perSale === null ? "no sale yet" : `at most ${money(perSale)} per sale`} (break-even ${money(c.keeps)}: ${verdict}).${weak ? ` Weak step: ${weak}.` : ""}`]);
   }
   const holiday = await holidayNumbers(env, weekIso);
-  if (holiday && (holiday.all || holiday.previews || holiday.drafted)) {
+  if (holiday && (holiday.all || holiday.previews)) {
     totalSales += holiday.unattributed;
-    rows.push(["Holiday Menu", `${holiday.week} sold this week (${money(holiday.cents)}), ${holiday.all} this season. ${holiday.previews} free holiday previews made this week; ${holiday.drafted} holiday prospect emails drafted.`]);
+    rows.push(["Holiday Menu", `${holiday.week} sold this week (${money(holiday.cents)}), ${holiday.all} this season. ${holiday.previews} free holiday previews made this week.`]);
   }
   const previews = await freePreviews(env, weekIso);
   if (previews.made || previews.ordered) rows.push(["Free menu previews", `${previews.made} made this week, ${previews.opened} opened, ${previews.ordered} went on to a paid order.`]);
   const demo = mmAll.get(OUTREACH) || { sales: 0, cents: 0 };
   const demoWeek = mmWeek.get(OUTREACH) || { sales: 0, cents: 0 };
   totalSales += demoWeek.sales;
-  rows.push(["Prospect emails", `${out.sent} sent this week, ${out.previews} menu previews built, ${out.opened} opened, ${out.followups} follow-ups drafted, ${out.replied} replies, ${out.optedOut} opt-outs, ${out.bounced} bounces. Sales from the emails since ${shortDate(CAMPAIGNS[0].start)}: ${demo.sales} (${money(demo.cents)}).`]);
-  const fresh = await newOpenings(env, weekIso);
-  if (fresh.total) {
-    rows.push(["New openings found", `${fresh.total} new San Francisco food & drink business${fresh.total === 1 ? "" : "es"} this week${fresh.total > fresh.rows.length ? ` (newest ${fresh.rows.length} below)` : ""}. Those with an email go into the prospect emails first.`]);
-    for (const r of fresh.rows) rows.push([r.name, openingLine(r)]);
-  }
+  // Outreach stopped Dec 3, 2026 (owner): no prospect emails or new-openings lines. A late sale from an old email still
+  // counts in the week's total above.
   const steps = await ninoSteps(env, weekIso);
   if (steps.bySource.length) {
     rows.push(["Nino site, where shoppers stop", "This week, by where the visit came from. Each step counts once per browser tab."]);
@@ -307,5 +273,5 @@ async function handleWeeklyNumbers(request, env, { now = Date.now() } = {}) {
   return json({ ok: Boolean(sent?.ok), at: nowIso(), lines: report.rows.length, ...(sent?.ok ? {} : { error: String(sent?.error || "send failed") }) });
 }
 
-export { menuSales, menuCheckouts, campaignVisits, shopSales, outreach, freePreviews, holidayNumbers, ninoSteps, ninoStepLine, money,
+export { menuSales, menuCheckouts, campaignVisits, shopSales, freePreviews, holidayNumbers, ninoSteps, ninoStepLine, money,
   appOpenLine, AUDIENCE as WEEKLY_NUMBERS_AUDIENCE, WORKFLOW as WEEKLY_NUMBERS_WORKFLOW, CAMPAIGNS, maxSpend, weakStep, weeklyNumbers, handleWeeklyNumbers };

@@ -1,7 +1,7 @@
 // Marketing: the iCloud side of prospect outreach (info@menu-made.com). Run by .github/workflows/prospect-drafts.yml.
 //
 // Nov 16, 2026 (owner: "Emails are getting no response", then "Do all"): this job no longer writes drafts. Every
-// prospect email, first and follow-up, now goes out by itself from jp@getmenumade.com (send.mjs), so nothing piles up
+// prospect email went out from jp@getmenumade.com (send.mjs, removed when outreach stopped Dec 3, 2026), so nothing piles up
 // in the owner's Drafts. What's left here:
 // 1. Status sync, so nobody is emailed twice: addresses in Sent from the last 45 days -> SENT; replies in the inbox
 //    from the last 45 days -> REPLIED, or OPTED_OUT when they say no thanks / unsubscribe / remove / stop; bounces.
