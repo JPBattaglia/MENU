@@ -5,7 +5,7 @@ Builds routes.json for the "Walk-in Routes" artifact from the Bay Area prospects
 
   python3 build_routes.py ROWS.txt PREVIOUS_routes.json OUT_routes.json
 
-ROWS.txt: one prospect per line, "id|name|kind|address|city|[gap,gap]|status2|score" (the D1 query in README.md).
+ROWS.txt: one prospect per line, "id|name|kind|address|city|[gap,gap]|status2|score|website" (the D1 query in README.md).
 PREVIOUS_routes.json: the routes.json currently published (or a missing path for a first build).
 
 Existing routes keep their numbers and order, so visit marks and half-walked routes stay put. Stops whose
@@ -62,7 +62,9 @@ def geocode(rows, known):
 
 
 def stop(p):
-    return dict(id=p['id'], n=p['name'], k=p['kind'], a=p['addr'], c=p['city'], g=p['gaps'], s=p['st'], ll=[round(p['ll'][0], 5), round(p['ll'][1], 5)])
+    s = dict(id=p['id'], n=p['name'], k=p['kind'], a=p['addr'], c=p['city'], g=p['gaps'], s=p['st'], ll=[round(p['ll'][0], 5), round(p['ll'][1], 5)])
+    if p.get('web', '').startswith(('http://', 'https://')): s['w'] = p['web']
+    return s
 
 
 def order_walk(members):
@@ -104,7 +106,7 @@ def main(rows_path, prev_path, out_path):
     rows = []
     for line in open(rows_path, encoding='utf-8'):
         p = line.rstrip('\n').split('|')
-        if len(p) == 8: rows.append(p)
+        if len(p) in (8, 9): rows.append(p)
     try:
         prev = json.load(open(prev_path, encoding='utf-8'))
     except (OSError, ValueError):
@@ -122,7 +124,7 @@ def main(rows_path, prev_path, out_path):
         if dup in seen: continue
         seen.add(dup)
         gaps = r[5].strip('[]').split(',')
-        current[r[0]] = dict(id=r[0], name=r[1], kind=r[2].replace('_', ' '), addr=r[3], city=r[4], gaps=gaps, st=r[6], ll=ll, w=sum(W.get(g, 0) for g in gaps))
+        current[r[0]] = dict(id=r[0], name=r[1], kind=r[2].replace('_', ' '), addr=r[3], city=r[4], gaps=gaps, st=r[6], ll=ll, w=sum(W.get(g, 0) for g in gaps), web=r[8].strip() if len(r) > 8 else '')
 
     # 1. Existing routes: same numbers and order; refresh each stop's details, drop the ones no longer current.
     routes, placed = [], set()
