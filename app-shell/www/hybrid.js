@@ -467,8 +467,16 @@
         if (!r.ok || type === "application/json") return r.json().catch(function () { return null; }).then(function (j) { throw new Error((j && j.error) || "We couldn't read that link. Upload a photo or PDF of the menu instead."); });
         var name = r.headers.get("X-Menu-Name") || (type === "application/pdf" ? "menu.pdf" : "menu.jpg");
         return r.blob().then(function (blob) { return { blob: blob, name: name }; });
+      }).catch(function (err) {
+        // No menu (mirrors MENU #390/#391, Dec 2, 2026): a bar or venue with no food menu still gets its website, built
+        // from its own site with private events where the menu would be. When the link turns up no menu, the website
+        // generator just carries on without one.
+        if (g.key === "site" && /couldn.t find a menu|no menu on it/i.test((err && err.message) || "") && siteOf(linkText)) return null;
+        throw err;
       });
+      var withoutMenu = false;
       menuFile.then(function (picked) {
+        if (!picked) { withoutMenu = true; return null; }
         var f = picked.blob;
         var name = picked.name && /\.(docx|pdf|png|jpe?g|webp)$/i.test(picked.name) ? picked.name : "menu." + ({ "application/pdf": "pdf", "image/png": "png", "image/webp": "webp", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx" }[f.type] || "jpg");
         var body = new FormData();
@@ -476,11 +484,12 @@
         body.append("document", f, name);
         return fetch(data.upload_url, { method: "POST", body: body });
       }).then(function (r) {
+        if (!r) return;
         return r.json().catch(function () { return null; }).then(function (j) {
           if (!r.ok || !j || j.ok !== true) throw new Error(r.status === 429 ? "Too many tries. Please wait an hour and try again." : "Your menu couldn't be sent. Please try again.");
         });
       }).then(function () {
-        return fetch(g.create_url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: requestId, email: e, business: b, city: c, website: g.key === "site" ? siteOf(linkText) : undefined, tracking: { campaign: "app" }, occasion: occasions.length ? gen.occasion : undefined }) })
+        return fetch(g.create_url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: withoutMenu ? undefined : requestId, no_menu: withoutMenu || undefined, email: e, business: b, city: c, website: g.key === "site" ? siteOf(linkText) : undefined, tracking: { campaign: "app" }, occasion: occasions.length ? gen.occasion : undefined }) })
           .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { r: r, j: j || {} }; }); });
       }).then(function (out) {
         var j = out.j, token = j.token || (/\/(?:view)\/([a-f0-9]{36})/.exec(j.url || j.start || "") || [])[1];
