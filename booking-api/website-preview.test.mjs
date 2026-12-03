@@ -408,3 +408,17 @@ test('no menu: a bar is built from its website with private events up front, no 
   assert.equal(row.request_id, null);
   assert.ok(row.ip_hash.length === 64, 'the connection is hashed for the daily limit');
 });
+
+test('social icons show once per page, in the footer on every page; no Follow line in Contact', async () => {
+  const { buildDesignSite } = await import('./src/producers/website/templates/index.js');
+  const site = { name: 'Sample Bar', kind: 'restaurant', offerings: '', phone: '(415) 555-0100', address: '1 Main St, San Francisco', hours: 'Thu-Sat: 6pm-2am', email: '', brand: '', logo: null, photos: [], instagram: 'https://www.instagram.com/samplebar/', facebook: 'https://www.facebook.com/samplebar' };
+  for (const key of ['neon', 'lounge', 'bistro', 'studio']) {
+    const files = buildDesignSite(site, COPY, key);
+    for (const file of ['index.html', 'about.html', 'contact.html']) {
+      const html = files[file];
+      assert.equal((html.match(/instagram\.com\/samplebar/g) || []).length, 1, `${key} ${file}: Instagram once`);
+      assert.match(html, /class="foot-social"/, `${key} ${file}: in the footer`);
+      assert.doesNotMatch(html, />Follow</, `${key} ${file}: no Follow line`);
+    }
+  }
+});

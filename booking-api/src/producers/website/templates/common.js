@@ -74,8 +74,9 @@ function contactLines(d) {
   return [
     d.address ? `<p class="c-line"><span class="c-label">Address</span><span>${esc(d.address)}</span>${d.map ? `<a href="${esc(d.map)}" rel="noopener">Get directions</a>` : ""}</p>` : "",
     d.phone ? `<p class="c-line"><span class="c-label">Phone</span><a href="tel:${esc(d.tel)}">${esc(d.phone)}</a></p>` : "",
-    d.email ? `<p class="c-line"><span class="c-label">Email</span><a href="mailto:${esc(d.email)}">${esc(d.email)}</a></p>` : "",
-    d.social.length ? `<p class="c-line"><span class="c-label">Follow</span>${socialIcons(d)}</p>` : ""
+    d.email ? `<p class="c-line"><span class="c-label">Email</span><a href="mailto:${esc(d.email)}">${esc(d.email)}</a></p>` : ""
+    // No "Follow" line (owner, Dec 2, 2026: the icons "don't need to be shown twice"; keep them "in the footer because
+    // they're there on every other page"): templates/index.js puts them in every page's footer.
   ].join("");
 }
 
