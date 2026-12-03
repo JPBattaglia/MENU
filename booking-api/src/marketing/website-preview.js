@@ -236,7 +236,7 @@ function ownPanel(token, key, site = {}, copy = {}) {
   <div class="mm-own-head"><h2 id="mm-own-title">Customize your site</h2><button type="button" class="mm-own-x" aria-label="Close" onclick="this.closest('dialog').close()">&times;</button></div>
   <form method="post" enctype="multipart/form-data" action="/api/website-preview/customize/${token}" onsubmit="var b = this.parentNode; b.classList.add('busy'); b.querySelector('.mm-own-busy').hidden = false; this.hidden = true; b.closest('dialog').addEventListener('cancel', function (e) { e.preventDefault(); });">
   <input type="hidden" name="design" value="${escapeHtml(key)}">
-  <p class="mm-own-now">${have.length ? `Using ${escapeHtml(have.join(", "))}. New files replace them.` : "Add your logo, photos, colour and details. Every design updates."}${sample}</p>
+  <p class="mm-own-now">${have.length ? `Using ${escapeHtml(have.join(", "))}. A new logo replaces the old one; new photos go first and the others stay.` : "Add your logo, photos, colour and details. Every design updates."}${sample}</p>
   <details class="mm-own-group" name="mm-own-g" open><summary>Logo and name</summary>
   <label>Logo <small>(PNG, JPG or WebP)</small><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
   <input type="hidden" name="logo_info" value="">
@@ -541,7 +541,7 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
         { name: "logo_bg", type: "select", label: "Logo background", hint: "Automatic picks one per design so the logo stands out", value: site.logo_bg || "auto", options: LOGO_MODES.map((m) => [m, { auto: "Automatic", none: "None", light: "Light badge", dark: "Dark badge", accent: "Brand colour badge" }[m] || m]) },
         { name: "hide_name", type: "checkbox", label: "Hide the business name (my logo shows it)", value: site.hide_name === true, off: "0" },
         { group: "Photos and colour" },
-        { name: "photos", type: "file", label: "Photos", hint: `${photos ? `${photos} in use; new ones replace them. ` : ""}Up to ${MAX_PHOTOS}, 5 MB each`, accept: "image/png,image/jpeg,image/webp", multiple: true, max_files: MAX_PHOTOS },
+        { name: "photos", type: "file", label: "Photos", hint: `${photos ? `${photos} in use; new ones go first and the others stay. ` : ""}Up to ${MAX_PHOTOS}, 5 MB each`, accept: "image/png,image/jpeg,image/webp", multiple: true, max_files: MAX_PHOTOS },
         { name: "brand", type: "color", label: "Brand colour", value: brand || "#00a7b5" },
         { name: "use_brand", type: "checkbox", label: "Use this colour", value: Boolean(brand) },
         { group: "Motto and About" },
@@ -589,9 +589,20 @@ async function applyOwnForm(env, token, site, form) {
   }
   if (LOGO_MODES.includes(String(form.get("logo_bg") || ""))) site.logo_bg = String(form.get("logo_bg"));
   if (form.has("hide_name")) site.hide_name = form.getAll("hide_name").includes("1");
+  // New photos go first and the photos already in use stay after them (owner, Dec 2, 2026: "if a prospective client
+  // adds a photo then the other images that were taken from their current website should still be included"), up to
+  // MAX_PHOTOS. Sample mood photos give way to real ones. New files take the free photo-N names, so none overwrites a
+  // photo that stays.
   if (photos.length) {
-    for (const [i, p] of photos.entries()) await put(`photo-${i + 1}`, p);
-    site.photos = photos.map((p, i) => ({ path: `img/photo-${i + 1}.${p.type.ext}`, alt: `Photo ${i + 1} of ${site.name}` }));
+    const kept = (site.photos || []).filter((p) => !p.sample).slice(0, Math.max(0, MAX_PHOTOS - photos.length));
+    const taken = new Set(kept.map((p) => Number((/photo-(\d+)\./.exec(p.path || "") || [])[1])).filter(Boolean));
+    const free = [1, 2, 3, 4, 5, 6].filter((n) => !taken.has(n));
+    const added = [];
+    for (const [i, p] of photos.entries()) {
+      await put(`photo-${free[i]}`, p);
+      added.push({ path: `img/photo-${free[i]}.${p.type.ext}` });
+    }
+    site.photos = [...added, ...kept].map((p, i) => ({ ...p, alt: `Photo ${i + 1} of ${site.name}` }));
   }
   const brand = String(form.get("brand") || "").trim().toLowerCase();
   if (form.get("use_brand") === "1" && hexOk(brand)) site.brand = brand;
@@ -601,7 +612,7 @@ async function applyOwnForm(env, token, site, form) {
 
 // "Customize": POST multipart { design, logo?, logo_info?, logo_bg?, hide_name?, photos?[], brand?, use_brand? } -> stores the images beside the
 // preview, rebuilds every design from the stored copy (no AI call) and returns to the design the buyer was on.
-// New photos replace the old set; no new files keeps what was there. The paid site is built from the same data.json.
+// New photos go in front of the ones in use (up to MAX_PHOTOS); no new files keeps what was there. The paid site is built from the same data.json.
 async function handleWebsitePreviewCustomize(request, env, token, { now = Date.now() } = {}) {
   if (request.method === "OPTIONS") return preflight();
   const app = wantsJson(request);   // the Menu-made app's own Customize form reads the answer; the web form follows the redirect
