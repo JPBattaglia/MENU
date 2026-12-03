@@ -20,7 +20,7 @@ import { queuePush } from "../producers/guest-app/engage.js";
 const TTL = 300;
 const MM = "https://menu-made.com";
 // Bumped whenever tools/howto-videos re-records the how-to videos, so phones fetch the new files.
-const HOWTO_VIDEO_VERSION = "202612012";
+const HOWTO_VIDEO_VERSION = "20261203";
 const NINO = "https://ninobattaglia.com";
 // Nino's shop API (NinoSite commerce-api): rewards card, ideas board and the last week's new designs (fans.mjs).
 const NINO_API = "https://nino-printful-commerce-api.ijpbattaglia.workers.dev";
@@ -153,7 +153,7 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
     },
     steps: [
       { title: "Upload your menu", text: "A PDF, a photo or a link to your menu" },
-      { title: "Pick a design", text: "Nine for your menu, nine for your website" },
+      { title: "Pick a design", text: "Nine for your menu, twelve for your website" },
       { title: "Make it live", text: "Checkout only when it looks right" }
     ],
     // The two generators (the Preview tab). Each runs inside the app: the form, the wait, the designs in a frame on the
