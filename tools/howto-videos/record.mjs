@@ -411,7 +411,7 @@ async function websiteVideo(local) {
   await s.goto(href);
   await s.wait(1300);
   await s.scrollBy(700, { ms: 1800 }); await s.wait(500); await s.scrollBy(-700, { ms: 1000 });
-  s.cap(E, 'Tap Generate site to see the next design. There are 9 to choose from.');
+  s.cap(E, 'Tap Generate site to see the next design. There are 12 to choose from.');
   for (let i = 0; i < 3; i++) { await s.tap('.mm-gen-next', { after: 0 }); await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1800); }
   s.cap(E, 'Customize: your logo, photos and colour, on every design.');
   await s.tap('.mm-gen-own', { after: 700 });
