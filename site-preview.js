@@ -71,16 +71,10 @@
 
   // A pasted menu link also says where their website is (its logo, photos and details are read from there).
   const siteOf = link => { try { const u = new URL(/^https?:/i.test(link.trim()) ? link.trim() : 'https://' + link.trim()); return /\.(pdf|jpe?g|png|webp)$/i.test(u.pathname) && /cdn|images|static|cloudfront|amazonaws/i.test(u.hostname) ? '' : u.origin; } catch { return ''; } };
-  // No menu (owner, Dec 2, 2026): a bar or venue with no food menu (catering, buyouts) can still see its site, built
-  // from its website with private events where the menu would be. Offered when a link turns up no menu.
-  let noMenu = false;
+  // No menu (owner, Dec 2, 2026): a bar or venue with no food menu (catering, buyouts) still gets its site, built from
+  // its website with private events where the menu would be. When a link turns up no menu, the build just carries on
+  // without one ("it should just bypass the menu if it can't find one").
   const NO_MENU = /couldn.t find a menu|no menu on it/i;
-  status.addEventListener('click', event => {
-    if (!event.target.closest('[data-no-menu]')) return;
-    noMenu = true;
-    form.requestSubmit();
-  });
-  form.addEventListener('input', event => { if (event.target.id === 'site_link' || event.target.id === 'site_file' || event.target.id === 'site_current') noMenu = false; });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
@@ -96,19 +90,16 @@
     if (typo && form.dataset.typoWarned !== email) { form.dataset.typoWarned = email; say(`Did you mean <strong>${esc(typo)}</strong>? Fix the email, or tap again to use it as typed.`, true); $('site_email').focus(); return; }
     if (!file && !link) { say('Choose your menu file (a Word document, a PDF or a photo), or paste a link to your menu.', true); $('site_file').focus(); return; }
     if (file && !/\.(docx|pdf|png|jpe?g|webp)$/i.test(file.name)) { say(/\.doc$/i.test(file.name) ? 'That is an older Word file (.doc). In Word, choose Save As and pick Word Document (.docx) or PDF, then try again.' : 'Previews work from a Word document (.docx), a PDF or a photo (PNG, JPEG or WebP).', true); return; }
-    const withoutMenu = noMenu && !file && Boolean(siteOf(link));
-    busy = true; button.disabled = true; button.textContent = withoutMenu ? 'Reading your website…' : file ? 'Sending your menu…' : 'Finding your menu…';
-    showWait(withoutMenu ? ['Reading your website…'] : file ? ['Sending your menu…'] : ['Opening your link…', 'Finding your menu on the page…'], file ? 'a few seconds' : 'up to half a minute');
+    let withoutMenu = false;
+    busy = true; button.disabled = true; button.textContent = file ? 'Sending your menu…' : 'Finding your menu…';
+    showWait(file ? ['Sending your menu…'] : ['Opening your link…', 'Finding your menu on the page…'], file ? 'a few seconds' : 'up to half a minute');
     try {
-      if (!file && !withoutMenu) {
+      if (!file) {
         try { file = await window.MenuMadeDocuments.fromLink(link); } catch (error) {
-          if (NO_MENU.test(error?.message || '') && siteOf(link)) {
-            say(`${esc(error.message)} <strong>No food menu?</strong> Bars and event spaces can still see their site, built from the website with private events up front. <button type="button" class="btn ghost" data-no-menu>Build it without a menu</button>`, true);
-            return;
-          }
-          throw error;
+          if (!(NO_MENU.test(error?.message || '') && siteOf(link))) throw error;
+          withoutMenu = true;
         }
-        showWait(['Sending your menu…'], 'a few seconds');
+        if (!withoutMenu) showWait(['Sending your menu…'], 'a few seconds');
       }
       if (withoutMenu) upload = null;
       else window.MenuMadeDocuments.validate(file);
