@@ -190,7 +190,13 @@ function socialCss(key, brand) {
     // relaxed coastal: outlined rounded squares
     coastal: `.soc-coastal .soc{border:1.5px solid currentColor;border-radius:12px}.soc-coastal .soc:hover{background:${brand};border-color:${brand};color:${ink}}`,
     // bar sign: gold badges with a double ring
-    taproom: `.soc-taproom .soc{background:${brand};color:${ink};border-radius:50%;box-shadow:0 0 0 2px ${ink},0 0 0 4px ${brand}}.soc-taproom .soc-row{gap:16px;padding:4px}`
+    taproom: `.soc-taproom .soc{background:${brand};color:${ink};border-radius:50%;box-shadow:0 0 0 2px ${ink},0 0 0 4px ${brand}}.soc-taproom .soc-row{gap:16px;padding:4px}`,
+    // modern editorial: black pills that take the accent on hover
+    studio: `.soc-studio .soc{background:#121212;color:#f4f2ee;border-radius:999px;width:46px}.soc-studio .soc:hover{background:${brand};color:${ink}}`,
+    // cocktail lounge: thin brass diamonds
+    lounge: `.soc-lounge .soc{border:1px solid ${brand};color:${brand};transform:rotate(45deg);width:34px;height:34px;margin:4px}.soc-lounge .soc svg{transform:rotate(-45deg)}.soc-lounge .soc:hover{background:${brand};color:${ink};transform:rotate(45deg)}.soc-lounge .soc-row{gap:16px}`,
+    // neon sign: glowing rounded tubes in the accent
+    neon: `.soc-neon .soc{border:2px solid ${brand};border-radius:14px;color:#fff;box-shadow:0 0 8px ${brand},inset 0 0 6px ${brand}88}.soc-neon .soc:hover{background:${brand};color:${ink}}`
   }[key] || "";
   return base + own;
 }
