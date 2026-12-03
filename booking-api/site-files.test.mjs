@@ -17,8 +17,8 @@ const SITE = { name: 'Oliva Kitchen', kind: 'restaurant', about: 'Pasta made by 
 const COPY = { tagline: 'Neighborhood Italian in North Beach', intro: 'Handmade pasta on Columbus Avenue.', about: ['A small neighborhood restaurant.'], meta_description: 'Oliva Kitchen: handmade pasta in North Beach, San Francisco.', meta_about: 'About Oliva Kitchen.' };
 
 test('every design builds a complete, escaped one-page site from the same business', () => {
-  assert.equal(DESIGNS.length, 9);
-  assert.deepEqual(DESIGNS.map((d) => d.key), ['bistro', 'trattoria', 'night', 'farmhouse', 'fine', 'fresh', 'pop', 'coastal', 'taproom']);
+  assert.equal(DESIGNS.length, 12);
+  assert.deepEqual(DESIGNS.map((d) => d.key), ['bistro', 'studio', 'trattoria', 'night', 'farmhouse', 'fine', 'fresh', 'pop', 'coastal', 'taproom', 'lounge', 'neon']);
   for (const d of DESIGNS) {
     const files = buildDesignSite({ ...SITE, name: 'Oliva <b>Kitchen</b>' }, COPY, d.key);
     assert.deepEqual(Object.keys(files), ['index.html', 'menu.html', 'about.html', 'contact.html', 'styles.css'], d.key);
