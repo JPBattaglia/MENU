@@ -25,7 +25,7 @@ const FIELDS = [
   { key: "address", label: "Street address", type: "text", required: true, max: 160 },
   { key: "hours", label: "Opening hours", type: "textarea", required: true, max: 400, help: "One line per day or range. Example: Mon-Fri: 11am-9pm" },
   { key: "contact_email", label: "Public email address (optional)", type: "text", required: false, max: 120 },
-  { key: "style", label: "Design", type: "select", required: true, options: DESIGNS.map((d) => [d.key, `${d.label} - ${d.blurb}`]), help: "The same nine designs as the free website preview at menu-made.com/website-design.html. Your photos, logo and colour go into it." },
+  { key: "style", label: "Design", type: "select", required: true, options: DESIGNS.map((d) => [d.key, `${d.label} - ${d.blurb}`]), help: "The same designs as the free website preview at menu-made.com/website-design.html. Your photos, logo and colour go into it." },
   { key: "brand_color", label: "Brand colour (optional, like #b3261e)", type: "text", required: false, max: 7 },
   { key: "subdomain", label: "Your web address", type: "text", required: false, max: 30, help: "Letters, numbers and dashes. Your site will be at yourname.menu-made.com. Leave blank and we'll choose one." },
   { key: "domain", label: "Your own domain, if you have one (optional)", type: "text", required: false, max: 80, help: "Like www.yourrestaurant.com. We'll email the exact steps to point it at your site." },
