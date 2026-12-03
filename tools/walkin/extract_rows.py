@@ -3,7 +3,7 @@
 
 The Cloudflare D1 connector returns query results into the session, not to a file. Claude Code keeps the
 session transcript as JSON lines under ~/.claude/projects/; this reads the newest transcript, finds every
-D1 result whose single column `t` holds "id|name|kind|address|city|[gaps]|st|score" lines, and writes them out
+D1 result whose single column `t` holds "id|name|kind|address|city|[gaps]|st|score|website" lines, and writes them out
 (one per prospect, later results win).
 
   python3 extract_rows.py ROWS.txt
@@ -25,7 +25,7 @@ def walk(x):
         try:
             for line in json.loads(x)[0]['results'][0]['t'].split('\n'):
                 p = line.split('|')
-                if len(p) == 8: rows[p[0]] = line
+                if len(p) in (8, 9): rows[p[0]] = line
         except (ValueError, KeyError, IndexError, TypeError):
             pass
 
