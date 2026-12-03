@@ -191,8 +191,8 @@ function socialCss(key, brand) {
     coastal: `.soc-coastal .soc{border:1.5px solid currentColor;border-radius:12px}.soc-coastal .soc:hover{background:${brand};border-color:${brand};color:${ink}}`,
     // bar sign: gold badges with a double ring
     taproom: `.soc-taproom .soc{background:${brand};color:${ink};border-radius:50%;box-shadow:0 0 0 2px ${ink},0 0 0 4px ${brand}}.soc-taproom .soc-row{gap:16px;padding:4px}`,
-    // warm modern: soft outlined circles that fill with the accent
-    studio: `.soc-studio .soc{border:1.5px solid currentColor;border-radius:50%}.soc-studio .soc:hover{background:${brand};border-color:${brand};color:${ink}}`,
+    // Noren: small vermilion seal squares, slightly askew
+    studio: `.soc-studio .soc{background:${brand};color:${ink};border-radius:6px;transform:rotate(-4deg)}.soc-studio .soc:hover{transform:rotate(0) scale(1.06)}`,
     // cocktail lounge: thin brass diamonds
     lounge: `.soc-lounge .soc{border:1px solid ${brand};color:${brand};transform:rotate(45deg);width:34px;height:34px;margin:4px}.soc-lounge .soc svg{transform:rotate(-45deg)}.soc-lounge .soc:hover{background:${brand};color:${ink};transform:rotate(45deg)}.soc-lounge .soc-row{gap:16px}`,
     // neon sign: glowing rounded tubes in the accent
