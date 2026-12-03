@@ -45,6 +45,14 @@ function closeAt(html, start) {
   }
   return -1;
 }
+// After the element's own heading (or at its end when it has none).
+function afterHeading(html, attr, snippet) {
+  const i = startOf(html, attr);
+  const end = i < 0 ? -1 : closeAt(html, i);
+  if (end < 0) return html;
+  const h = html.slice(i, end).search(/<\/h2>/i);
+  return h < 0 ? html.slice(0, end) + snippet + html.slice(end) : html.slice(0, i + h + 5) + snippet + html.slice(i + h + 5);
+}
 function appendInside(html, attr, snippet) {
   const i = startOf(html, attr);
   const end = i < 0 ? -1 : closeAt(html, i);
@@ -72,6 +80,13 @@ function gallery(d) {
 }
 // Contact form (owner, Nov 6, 2026). On a bought site it posts to Menu-made, which emails the business; in the
 // generator it's shown but doesn't send.
+// No menu (owner, Dec 2, 2026: a bar like Lion's Den "may not offer any food or menu and rely on catering with buy outs";
+// "They could use a new website"): the site leads with private events instead, on Home and Contact, in every design
+// that doesn't already carry its own events panel (Lounge and Neon do). "Plan an event" goes to the contact form.
+function noMenuEvents(d) {
+  return `<div class="mm-events"><h3>Private events</h3><p>Birthdays, work parties, catered events and full buyouts. Tell us the date and how many guests${d.phone ? ", or give us a call" : ""}.</p><div class="mm-events-acts"><a class="mm-events-go" href="#visit">Plan an event</a>${d.phone ? `<a class="mm-events-call" href="tel:${esc(d.tel)}">Call ${esc(d.phone)}</a>` : ""}</div></div>`;
+}
+
 function contactForm(d, action) {
   const off = !action;
   return `<form class="cform" method="post" action="${off ? "#" : esc(action)}"${off ? ' data-preview="1"' : ""}><h3>Send us a message</h3>
@@ -123,6 +138,7 @@ function buildDesignSite(site, copy, key, { formAction = "" } = {}) {
   const brand = brandOr(site.brand, design.defaultBrand);
   const hasMenu = d.sections.length > 0;
   const files = {};
+  if (!hasMenu && !/<h3>Private events<\/h3>/.test(out.body)) out.body = afterHeading(out.body, 'id="visit"', noMenuEvents(d));
   for (const [file, label] of Object.entries(PAGES)) {
     if (file === "menu.html" && !hasMenu) continue;
     const title = file === "index.html" ? null : (file === "menu.html" ? d.menuLabel : label);
@@ -161,6 +177,8 @@ const PARTS_CSS = (brand) => `.page-band{position:relative;display:flex;align-it
 .cform textarea{resize:vertical}.cform .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .cform button{justify-self:start;padding:14px 26px;border:0;border-radius:8px;background:${brand};color:${inkOn(brand)};font:inherit;font-weight:700;cursor:pointer}.cform fieldset[disabled]{opacity:.7}
 .cform-note{margin:10px 0 0;font-size:.9em;opacity:.8}
+.mm-events{grid-column:1/-1;max-width:760px;margin:0 auto 34px;padding:32px clamp(20px,5vw,48px);text-align:center;border:1.5px solid color-mix(in srgb,currentColor 30%,transparent);border-top:6px solid ${brand};border-radius:12px}.mm-events h3{margin:0 0 10px;font-size:clamp(26px,3.4vw,36px);line-height:1.15}.mm-events p{margin:0 auto 20px;max-width:46ch}
+.mm-events-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.mm-events-go,.mm-events-call{display:inline-block;padding:13px 24px;border-radius:8px;font-weight:700;text-decoration:none}.mm-events-go{background:${brand};color:${inkOn(brand)}}.mm-events-call{color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
 .foot-social{display:flex;justify-content:center;margin:0 0 14px}
 .foot-logo{display:block;height:72px;width:auto;max-width:240px;object-fit:contain;margin:0 auto 12px;background:var(--plate,#fff);border-radius:12px;padding:8px}
 .logo-halo{filter:drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 7px color-mix(in srgb,var(--glow) 70%,transparent))}

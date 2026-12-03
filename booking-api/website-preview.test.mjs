@@ -29,7 +29,7 @@ function setup() {
 }
 
 // Claude: the menu read (record_menu), the copy and the page facts (generate's tool), by what each request asks for.
-function stubApis(t, { site = '<html><body><h1>Sample Pizza</h1><p>Family pizzeria serving Margherita and Marinara. Call (415) 555-0100. 1 Main St, San Francisco. Open Mon-Sun 11am-9pm.</p></body></html>' } = {}) {
+function stubApis(t, { site = '<html><body><h1>Sample Pizza</h1><p>Family pizzeria serving Margherita and Marinara. Call (415) 555-0100. 1 Main St, San Francisco. Open Mon-Sun 11am-9pm.</p></body></html>', pageFacts = PAGE_FACTS } = {}) {
   const calls = { menu: 0, copy: 0, facts: 0, email: 0, site: 0 };
   const original = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
@@ -40,7 +40,7 @@ function stubApis(t, { site = '<html><body><h1>Sample Pizza</h1><p>Family pizzer
       if (tool === 'record_menu') { calls.menu++; return Response.json({ model: 'claude-test', content: [{ type: 'tool_use', name: 'record_menu', input: MENU }], usage: { input_tokens: 1, output_tokens: 1 } }); }
       const facts = JSON.stringify(body.tools[0].input_schema).includes('phone number exactly');
       if (facts) calls.facts++; else calls.copy++;
-      return Response.json({ model: 'claude-test', content: [{ type: 'tool_use', name: tool, input: facts ? PAGE_FACTS : COPY }], usage: { input_tokens: 1, output_tokens: 1 } });
+      return Response.json({ model: 'claude-test', content: [{ type: 'tool_use', name: tool, input: facts ? pageFacts : COPY }], usage: { input_tokens: 1, output_tokens: 1 } });
     }
     if (url === 'https://api.resend.com/emails') { calls.email++; return Response.json({ id: 'em_1' }); }
     if (url.startsWith('https://pizza.example')) { calls.site++; return new Response(site, { headers: { 'Content-Type': 'text/html' } }); }
@@ -385,4 +385,26 @@ test('their current website: its logo, own photos, colour, social and order link
   assert.ok(all.includes('img/photo-1.jpg'), 'their photo is on the page');
   assert.ok(all.includes('order.toasttab.com/online/sample'), 'their order link');
   assert.ok((await f.get(`/api/website-preview/view/${out.token}/d/bistro/img/logo.png`)).ok, 'the logo is served');
+});
+
+test('no menu: a bar is built from its website with private events up front, no menu page, and the website is required', async (t) => {
+  const f = setup();
+  const calls = stubApis(t, { pageFacts: { about: 'Neighborhood bar for private parties, catered events and buyouts.', phone: '(415) 555-0100', address: '1 Main St, San Francisco', hours: 'Thu-Sat: 6pm-2am', offerings: '' } });
+  const missing = await f.create({ no_menu: true, email: 'bar@pizza.example', business: 'Sample Bar' });
+  assert.equal(missing.status, 400);
+  const out = await (await f.create({ no_menu: true, email: 'bar@pizza.example', business: 'Sample Bar', website: 'https://pizza.example/' })).json();
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(calls.menu, 0, 'no menu read');
+  for (const key of ['bistro', 'studio', 'farmhouse', 'lounge', 'neon']) {
+    const home = await (await f.get(`/api/website-preview/view/${out.token}/d/${key}/index.html`)).text();
+    assert.equal((home.match(/<h3>Private events<\/h3>/g) || []).length, 1, `${key}: one private events block on Home`);
+    assert.doesNotMatch(home, /href="menu\.html"/, `${key}: no menu link`);
+    const contact = await (await f.get(`/api/website-preview/view/${out.token}/d/${key}/contact.html`)).text();
+    assert.match(contact, /Private events/, `${key}: private events on Contact`);
+  }
+  const bistro = await (await f.get(`/api/website-preview/view/${out.token}/d/bistro/index.html`)).text();
+  assert.match(bistro, /class="mm-events-go" href="contact\.html">Plan an event/);
+  const row = f.env.DB.raw.prepare(`SELECT request_id, ip_hash FROM website_previews WHERE token = ?`).get(out.token);
+  assert.equal(row.request_id, null);
+  assert.ok(row.ip_hash.length === 64, 'the connection is hashed for the daily limit');
 });
