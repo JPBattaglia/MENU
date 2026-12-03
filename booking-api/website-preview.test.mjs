@@ -63,19 +63,19 @@ test('an upload becomes a watermarked, unindexed website preview with its own pa
   // The site generator: the link opens design 1; Generate site walks the nine designs; Choose this site goes to checkout.
   assert.match(out.url, /^https:\/\/menu-made\.com\/api\/website-preview\/view\/[a-f0-9]{36}\/d\/bistro\/index\.html$/);
   const first = await (await f.get(new URL(out.url).pathname)).text();
-  for (const words of ['Design 1 of 9: Bistro', 'Sample Pizza', 'href="menu.html"', 'PREVIEW%20%C2%B7%20NOT%20LIVE', '@media print', 'noindex', `d/trattoria/index.html">Generate site`, `service=sitefiles&amp;wpreview=${out.token}&amp;design=bistro`, 'Choose this site: $299']) assert.ok(first.includes(words), words);
+  for (const words of ['Design 1 of 12: Bistro', 'Sample Pizza', 'href="menu.html"', 'PREVIEW%20%C2%B7%20NOT%20LIVE', '@media print', 'noindex', `d/studio/index.html">Generate site`, `service=sitefiles&amp;wpreview=${out.token}&amp;design=bistro`, 'Choose this site: $299']) assert.ok(first.includes(words), words);
   assert.doesNotMatch(first, /href="styles\.css"/, 'styles are inside the page');
   assert.doesNotMatch(first, /id="menu"/, 'the menu is not on the home page (owner, Nov 6)');
   const designMenu = await (await f.get(`/api/website-preview/view/${out.token}/d/trattoria/menu.html`)).text();
   assert.match(designMenu, /Margherita/); assert.match(designMenu, /Choose this site/);
-  const last = await (await f.get(`/api/website-preview/view/${out.token}/d/taproom/index.html`)).text();
-  assert.ok(last.includes('Design 9 of 9: Taproom') && last.includes('d/bistro/index.html">Generate site'), 'the last design wraps to the first');
+  const last = await (await f.get(`/api/website-preview/view/${out.token}/d/neon/index.html`)).text();
+  assert.ok(last.includes('Design 12 of 12: Neon') && last.includes('d/bistro/index.html">Generate site'), 'the last design wraps to the first');
   assert.equal((await f.get(`/api/website-preview/view/${out.token}/d/nope/index.html`)).status, 410);
   const home = await f.get(new URL(out.url).pathname.replace('d/bistro/index.html', 'index.html'));
   assert.equal(home.status, 200);
   assert.equal(home.headers.get('X-Robots-Tag'), 'noindex, nofollow');
   const html = await home.text();
-  for (const words of ['Sample Pizza', 'PREVIEW%20%C2%B7%20NOT%20LIVE', '@media print', 'See it in 9 designs', '$299', 'href="menu.html"', 'tel:']) assert.ok(html.includes(words), words);
+  for (const words of ['Sample Pizza', 'PREVIEW%20%C2%B7%20NOT%20LIVE', '@media print', 'See it in 12 designs', '$299', 'href="menu.html"', 'tel:']) assert.ok(html.includes(words), words);
   const menu = await (await f.get(new URL(out.url).pathname.replace('d/bistro/index.html', 'menu.html'))).text();
   assert.match(menu, /Margherita/); assert.match(menu, /\$15/);
   assert.equal((await f.get(new URL(out.url).pathname.replace('d/bistro/index.html', 'secret.txt'))).status, 404, 'only page files are served');
@@ -95,7 +95,7 @@ test('Make it yours: a logo, photos and a brand colour rebuild all nine designs,
   stubApis(t);
   const out = await (await f.create({ request_id: await f.upload(), email: 'owner@pizza.example', business: 'Sample Pizza', phone: '(415) 555-0100' })).json();
   const first = await (await f.get(`/api/website-preview/view/${out.token}/d/bistro/index.html`)).text();
-  for (const words of ['>Customize</button>', 'Customize your site', 'Updating all 9 designs', 'class="mm-spin"', `action="/api/website-preview/customize/${out.token}"`, 'name="photos"', 'name="logo"', 'type="color"', 'Update all 9 designs']) assert.ok(first.includes(words), words);
+  for (const words of ['>Customize</button>', 'Customize your site', 'Updating all 12 designs', 'class="mm-spin"', `action="/api/website-preview/customize/${out.token}"`, 'name="photos"', 'name="logo"', 'type="color"', 'Update all 12 designs']) assert.ok(first.includes(words), words);
   const post = (form) => f.call(`/api/website-preview/customize/${out.token}`, { method: 'POST', body: form });
   const form = new FormData();
   form.set('design', 'bistro');
@@ -107,7 +107,7 @@ test('Make it yours: a logo, photos and a brand colour rebuild all nine designs,
   const res = await post(form);
   assert.equal(res.status, 303);
   assert.equal(res.headers.get('Location'), `https://menu-made.com/api/website-preview/view/${out.token}/d/bistro/index.html`);
-  for (const key of ['trattoria', 'bistro', 'night', 'farmhouse', 'fine', 'fresh', 'pop', 'coastal', 'taproom']) {
+  for (const key of ['trattoria', 'bistro', 'night', 'farmhouse', 'fine', 'fresh', 'pop', 'coastal', 'taproom', 'studio', 'lounge', 'neon']) {
     const html = await (await f.get(`/api/website-preview/view/${out.token}/d/${key}/index.html`)).text();
     assert.ok(html.includes('img/logo.png'), `${key}: logo`);
     assert.ok(html.includes('Using your logo, 2 photos, your colour'), `${key}: panel shows what is in use`);
@@ -172,7 +172,7 @@ test('Customize details: motto, About, contact details, social and order links g
   assert.equal(data.site.instagram, 'https://www.instagram.com/samplepizza');
   assert.equal(data.site.facebook, 'https://facebook.com/samplepizza');
   assert.equal(data.site.email, 'hello@samplepizza.example');
-  for (const key of ['trattoria', 'bistro', 'night', 'farmhouse', 'fine', 'fresh', 'pop', 'coastal', 'taproom']) {
+  for (const key of ['trattoria', 'bistro', 'night', 'farmhouse', 'fine', 'fresh', 'pop', 'coastal', 'taproom', 'studio', 'lounge', 'neon']) {
     const pages = (await Promise.all(['index', 'about', 'contact'].map(async (p) => (await f.get(`/api/website-preview/view/${out.token}/d/${key}/${p}.html`)).text()))).join('');
     for (const words of ['Wood-fired since 1998', 'Dough rests 48 hours.', 'tel:4155550199', '1 Grant Ave', 'mailto:hello@samplepizza.example', 'https://www.instagram.com/samplepizza', 'https://www.yelp.com/biz/sample-pizza', 'href="https://order.toasttab.com/online/sample-pizza"', 'class="foot-social"']) assert.ok(pages.includes(words), `${key}: ${words}`);
     assert.ok(!pages.includes('tiktok.com'), `${key}: an empty link is left out`);
@@ -335,7 +335,7 @@ test('the app reads a site preview\'s designs, buttons and Customize fields, and
   const out = await (await f.create({ request_id: await f.upload(), email: 'owner@pizza.example', business: 'Sample Pizza', phone: '(415) 555-0100' })).json();
   const state = await (await f.get(`/api/website-preview/state/${out.token}`)).json();
   assert.equal(state.ok, true);
-  assert.equal(state.designs.length, 9);
+  assert.equal(state.designs.length, 12);
   assert.equal(state.designs[0].key, 'bistro');
   assert.match(state.designs[0].choose_url, /service=sitefiles&wpreview=[a-f0-9]{36}&design=bistro$/);
   assert.equal(state.next_label, 'Generate site');
