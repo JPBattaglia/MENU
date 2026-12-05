@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findSiteLook, logoCandidates, brandColor, findLinks } from './src/marketing/site-look.js';
+import { findSiteLook, logoCandidates, brandColor, findLinks, findEvents } from './src/marketing/site-look.js';
 
 function jpeg(w, h, pad = 40000, seed = 0) {
   const head = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
@@ -75,9 +75,17 @@ test('their own photos: big pictures from the home and gallery pages, kept and o
 });
 
 test('nothing usable, or no key: an empty look, never an error', async () => {
-  assert.deepEqual(await findSiteLook('http://localhost/', {}, { fetcher: site({}) }), { logo: null, photos: [], brand: '', links: {} });
+  assert.deepEqual(await findSiteLook('http://localhost/', {}, { fetcher: site({}) }), { logo: null, photos: [], brand: '', links: {}, events: { found: false, url: '' } });
   const look = await findSiteLook('https://joes.example/', {}, { fetcher: site({ 'https://joes.example/': HOME }) });
   assert.equal(look.logo, null, 'the logo file did not answer');
   assert.deepEqual(look.photos, [], 'without a key no photo is guessed at');
   assert.equal(look.links.yelp, 'https://www.yelp.com/biz/joes-cafe-sf');
+});
+
+test('private events: a booking page on an events service (link or embedded form) or the words on the page', () => {
+  const base = new URL('https://pub.example/');
+  assert.deepEqual(findEvents('<p>Parties!</p><iframe src="https://app.perfectvenue.com/venues/pub/hello"></iframe>', base), { found: true, url: 'https://app.perfectvenue.com/venues/pub/hello' });
+  assert.deepEqual(findEvents('<a href="https://pub.tripleseat.com/party_request/123">Book</a>', base), { found: true, url: 'https://pub.tripleseat.com/party_request/123' });
+  assert.deepEqual(findEvents('<h2>Private events</h2><p>Full buyouts for up to 80 guests.</p>', base), { found: true, url: '' });
+  assert.deepEqual(findEvents('<h2>Menu</h2><p>Burgers and fries. Open daily.</p>', base), { found: false, url: '' });
 });

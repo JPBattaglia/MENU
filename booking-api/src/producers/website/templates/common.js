@@ -37,6 +37,12 @@ function siteData(site, copy) {
     social: [["Instagram", site.instagram], ["Facebook", site.facebook], ["TikTok", site.tiktok], ["Yelp", site.yelp]].filter(([, u]) => /^https:\/\//.test(String(u || ""))),
     order: /^https:\/\//.test(String(site.order_url || "")) ? site.order_url : "",
     orderLabel: ["Order online", "Book a table", "Book now"].includes(site.order_label) ? site.order_label : "",
+    // Private events (owner, Dec 4, 2026: "whenever a site has a booking option then all sites include it and whenever
+    // they don't then the templates don't show any booking button"). Every design shows the private-events panel, or
+    // none does. Set from their current website (site-look.js) or the Customize box; with neither, a place with no
+    // menu still leads with events (owner, Dec 2, 2026). "Plan an event" opens their own booking page when they have one.
+    events: typeof site.events === "boolean" ? site.events : !sections.length,
+    eventsUrl: /^https:\/\//.test(String(site.events_url || "")) ? site.events_url : "",
     logo: site.logo || null, logoMode: site.logo_bg || "auto", hideName: site.hide_name === true, photos: site.photos || [], menuLabel: services ? "Services" : "Menu", services
   };
 }

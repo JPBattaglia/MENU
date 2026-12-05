@@ -420,6 +420,21 @@ test('no menu: a bar is built from its website with private events up front, no 
   assert.ok(row.ip_hash.length === 64, 'the connection is hashed for the daily limit');
 });
 
+test('private events: in every design when the business takes them, in none when it does not (owner, Dec 4, 2026)', async () => {
+  const { buildDesignSite, DESIGN_KEYS } = await import('./src/producers/website/templates/index.js');
+  const copy = { tagline: 'Pints', intro: 'A pub.', about: ['Since 1990.'], meta_description: 'x' };
+  const base = { name: 'Sample Pub', kind: 'restaurant', offerings: '# Drinks\nGuinness | | $8', phone: '(415) 555-0100', address: '1 Main St, San Francisco', hours: 'Mon: 4pm-2am', email: '', brand: '', logo: null, photos: [] };
+  const book = 'https://app.perfectvenue.com/venues/sample-pub/hello';
+  for (const key of DESIGN_KEYS) {
+    const off = Object.values(buildDesignSite(base, copy, key)).join('');
+    assert.doesNotMatch(off, /Private events|Plan an event|Throw a party/, `${key}: a menu and no events means no events button`);
+    const on = buildDesignSite({ ...base, events: true, events_url: book }, copy, key);
+    assert.equal((on['index.html'].match(/<h3>Private events<\/h3>/g) || []).length, 1, `${key}: events on Home`);
+    assert.match(on['contact.html'], /Private events/, `${key}: events on Contact`);
+    assert.ok(on['index.html'].includes(`href="${book}" rel="noopener">Plan an event`), `${key}: Plan an event opens their booking page`);
+  }
+});
+
 test('social icons show once per page, in the footer on every page; no Follow line in Contact', async () => {
   const { buildDesignSite } = await import('./src/producers/website/templates/index.js');
   const site = { name: 'Sample Bar', kind: 'restaurant', offerings: '', phone: '(415) 555-0100', address: '1 Main St, San Francisco', hours: 'Thu-Sat: 6pm-2am', email: '', brand: '', logo: null, photos: [], instagram: 'https://www.instagram.com/samplebar/', facebook: 'https://www.facebook.com/samplebar' };
