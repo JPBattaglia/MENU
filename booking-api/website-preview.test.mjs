@@ -29,7 +29,7 @@ function setup() {
 }
 
 // Claude: the menu read (record_menu), the copy and the page facts (generate's tool), by what each request asks for.
-function stubApis(t, { menu = MENU, site = '<html><body><h1>Sample Pizza</h1><p>Family pizzeria serving Margherita and Marinara. Call (415) 555-0100. 1 Main St, San Francisco. Open Mon-Sun 11am-9pm.</p></body></html>', pageFacts = PAGE_FACTS } = {}) {
+function stubApis(t, { siteStatus = 200, menu = MENU, site = '<html><body><h1>Sample Pizza</h1><p>Family pizzeria serving Margherita and Marinara. Call (415) 555-0100. 1 Main St, San Francisco. Open Mon-Sun 11am-9pm.</p></body></html>', pageFacts = PAGE_FACTS } = {}) {
   const calls = { menu: 0, copy: 0, facts: 0, email: 0, site: 0 };
   const original = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
@@ -43,7 +43,7 @@ function stubApis(t, { menu = MENU, site = '<html><body><h1>Sample Pizza</h1><p>
       return Response.json({ model: 'claude-test', content: [{ type: 'tool_use', name: tool, input: facts ? pageFacts : COPY }], usage: { input_tokens: 1, output_tokens: 1 } });
     }
     if (url === 'https://api.resend.com/emails') { calls.email++; return Response.json({ id: 'em_1' }); }
-    if (url.startsWith('https://pizza.example')) { calls.site++; return new Response(site, { headers: { 'Content-Type': 'text/html' } }); }
+    if (url.startsWith('https://pizza.example')) { calls.site++; return new Response(siteStatus === 200 ? site : '', { status: siteStatus, headers: { 'Content-Type': 'text/html' } }); }
     throw new Error(`unexpected fetch ${url}`);
   };
   t.after(() => { globalThis.fetch = original; });
@@ -476,6 +476,17 @@ test('general mode (rep only): a business that is not food or drink gets its sit
     assert.match(home + page, />Programs</, `${key}: headed Programs`);
     assert.doesNotMatch(home + page, /drink responsibly|<h3>Private events|Cocktails|Pull up|>Menu</, `${key}: no food or bar words`);
   }
+});
+
+test('a website that turns away plain requests (406) is read in the browser instead (Am Tikvah, Dec 5, 2026)', async (t) => {
+  const f = setup();
+  const calls = stubApis(t, { siteStatus: 406 });
+  let opened = 0;
+  f.env.BROWSER = { quickAction: async (action, o) => { opened++; return new Response(JSON.stringify({ result: `<html><body><h1>Sample Bar</h1><p>${'Neighborhood bar on Main St with a pool table, darts and a jukebox. '.repeat(4)}Call (415) 555-0100.</p></body></html>` })); } };
+  const out = await (await f.create({ no_menu: true, email: 'bar@pizza.example', business: 'Sample Bar', website: 'https://pizza.example/' })).json();
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.ok(opened >= 1, 'the browser opened the page');
+  assert.ok(calls.facts >= 1, 'its text was read');
 });
 
 test('a menu link that turns out to have no menu items still builds the site from the website (Dec 5, 2026)', async (t) => {
