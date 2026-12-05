@@ -65,18 +65,20 @@ function appendInside(html, attr, snippet) {
 // = no band.
 const BAND_PHOTO = { "menu.html": [2, 1, 0], "about.html": [3, 0], "contact.html": [4, 1, 0] };
 function pageBand(d, file, brand, headerHasBrand) {
-  const pick = (BAND_PHOTO[file] || [0]).map((i) => d.photos[i]).find(Boolean);
+  const spot = { "menu.html": "menu", "about.html": "about", "contact.html": "contact" }[file];
+  const pick = d.noPhoto.includes(spot) ? null : (BAND_PHOTO[file] || [0]).map((i) => d.photos[i]).find(Boolean);
   if (!pick && headerHasBrand) return "";
-  const img = pick ? `<img class="pb-img" src="${esc(pick.path)}" alt="${esc(pick.alt || "")}">` : "";
+  const img = pick ? `<img class="pb-img"${d.spotMarks && spot ? ` data-spot="${spot}"` : ""} src="${esc(pick.path)}" alt="${esc(pick.alt || "")}">` : "";
   const logo = d.logo ? `<img class="pb-logo" src="${esc(d.logo.path)}" alt="">` : "";
   const words = headerHasBrand ? "" : `<div class="pb-in">${logo}${nameEl(d, "p", "pb-name")}</div>`;
   return `<div class="page-band${pick ? "" : " plain"}${words ? "" : " photo-only"}" style="--pb:${brand};--pb-ink:${inkOn(brand)}">${img}${words}</div>\n`;
 }
-// The buyer's own photos beyond the two the designs place, on the About page.
+// The buyer's own photos beyond the two Home shows, on the About page.
 function gallery(d) {
-  const own = d.photos.filter((p) => !p.sample);
+  const own = d.allPhotos.filter((p) => !p.sample);
   if (own.length < 3) return "";
-  return `<div class="gallery">${own.slice(2).map((p) => `<img src="${esc(p.path)}" alt="${esc(p.alt || "")}" loading="lazy">`).join("")}</div>`;
+  const onHome = [d.photos[0], d.photos[1]];
+  return `<div class="gallery">${own.filter((p) => !onHome.includes(p)).slice(0, own.length - 2).map((p) => `<img src="${esc(p.path)}" alt="${esc(p.alt || "")}" loading="lazy">`).join("")}</div>`;
 }
 // Contact form (owner, Nov 6, 2026). On a bought site it posts to Menu-made, which emails the business; in the
 // generator it's shown but doesn't send.
@@ -131,10 +133,10 @@ function decorateLogos(html, d, out, brand) {
     .replace(/<img class="(pb-logo|foot-logo)"/g, (m, cls) => `<img class="${cls}"${plateStyle}`);
 }
 
-function buildDesignSite(site, copy, key, { formAction = "" } = {}) {
+function buildDesignSite(site, copy, key, { formAction = "", spotMarks = false } = {}) {
   const design = designFor(key);
   if (!design) throw new Error(`Unknown design ${key}`);
-  const d = siteData(site, copy);
+  const d = { ...siteData(site, copy), spotMarks };
   const out = design.render(d, site.brand);
   const brand = brandOr(site.brand, design.defaultBrand);
   const hasMenu = d.sections.length > 0;

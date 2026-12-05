@@ -152,6 +152,41 @@ test('Make it yours: a logo, photos and a brand colour rebuild all nine designs,
   assert.equal((await f.get(`/api/website-preview/view/${out.token}/d/farmhouse/img/logo.png`)).status, 404);
 });
 
+test('Change photo: a photo picked for a spot shows there in every design, the old one swaps places; never in the bought site (owner, Dec 5, 2026)', async (t) => {
+  const f = setup();
+  stubApis(t);
+  const out = await (await f.create({ request_id: await f.upload(), email: 'owner@pizza.example', business: 'Sample Pizza', phone: '(415) 555-0100' })).json();
+  const form = new FormData(); form.set('design', 'bistro');
+  for (const n of ['a', 'b', 'c', 'd', 'e']) form.append('photos', new File([JPG], `${n}.jpg`, { type: 'image/jpeg' }));
+  assert.equal((await f.call(`/api/website-preview/customize/${out.token}`, { method: 'POST', body: form })).status, 303);
+  const page = async (key, p) => (await f.get(`/api/website-preview/view/${out.token}/d/${key}/${p}.html`)).text();
+  const spotSrc = (html, spot) => (new RegExp(`data-spot="${spot}" src="([^"]+)"`).exec(html) || [])[1] || '';
+  const home = await page('trattoria', 'index');
+  assert.ok(home.includes('id="mm-pick"') && home.includes('Change photo'), 'the picker is on the preview');
+  assert.equal(spotSrc(home, 'home'), 'img/photo-1.jpg', 'upload order by default');
+  assert.equal(spotSrc(await page('trattoria', 'about'), 'about'), 'img/photo-4.jpg');
+  const pick = (body) => f.call(`/api/website-preview/photo/${out.token}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ design: 'trattoria', ...body }) });
+  assert.equal((await (await pick({ spot: 'home', photo: 'img/photo-4.jpg' })).json()).ok, true);
+  for (const key of ['trattoria', 'bistro', 'night', 'farmhouse', 'fine', 'fresh', 'pop', 'coastal', 'taproom', 'studio', 'lounge', 'neon']) {
+    assert.equal(spotSrc(await page(key, 'index'), 'home'), 'img/photo-4.jpg', `${key}: the picked photo is at the top of Home`);
+    assert.equal(spotSrc(await page(key, 'about'), 'about'), 'img/photo-1.jpg', `${key}: the photo it replaced moved to where it was`);
+  }
+  assert.equal((await (await pick({ spot: 'contact', photo: 'none' })).json()).ok, true);
+  const contact = await page('bistro', 'contact');
+  assert.equal(spotSrc(contact, 'contact'), '', 'No photo on Contact');
+  assert.ok(!contact.includes('class="pb-img"'), 'no band photo');
+  assert.equal((await pick({ spot: 'home', photo: 'none' })).status, 400, 'the top of Home always has a photo');
+  assert.equal((await pick({ spot: 'home', photo: 'https://evil.example/x.jpg' })).status, 400, 'only their own photos');
+  assert.equal((await pick({ spot: 'footer', photo: 'img/photo-2.jpg' })).status, 400);
+  // The bought site is built from the same data, with the choices and without the picker or the spot marks.
+  const data = JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text());
+  const { buildDesignSite } = await import('./src/producers/website/templates/index.js');
+  const files = buildDesignSite(data.site, data.copy, 'trattoria');
+  const all = Object.values(files).join('');
+  assert.ok(!all.includes('data-spot') && !all.includes('mm-pick') && !all.includes('Change photo'), 'nothing of the picker in the bought site');
+  assert.ok(/<img[^>]*src="img\/photo-4\.jpg"/.test(files['index.html']), 'the choice carries into the bought site');
+});
+
 test('Customize details: motto, About, contact details, social and order links go into every design; bad links are refused', async (t) => {
   const f = setup();
   stubApis(t);

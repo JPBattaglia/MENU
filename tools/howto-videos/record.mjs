@@ -430,6 +430,10 @@ async function websiteVideo(local) {
   await s.tap('#mm-own button[type=submit]', { after: 0 });
   await s.page.waitForURL(/website-preview\/view/, { timeout: 90000 }).catch(() => {});
   await s.page.waitForLoadState('load'); await s.sync(); await s.wait(2200);
+  s.cap(E, 'Tap Change photo on any picture to pick which of your photos goes there.');
+  await s.tap(s.page.locator('.mm-spot-btn').first(), { after: 900 });
+  await s.tap(s.page.locator('.mm-pick-grid button').nth(1), { after: 0 });
+  await s.page.waitForLoadState('load'); await s.wait(800); await s.sync(); await s.wait(1800);
   s.cap(E, 'Choose this site on the one you want, then checkout.');
   await s.moveTo('.mm-gen-pick'); await s.wait(3000);
   return compose('website-generator', await s.finish(), { title: 'Website generator' });
