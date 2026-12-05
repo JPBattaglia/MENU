@@ -23,6 +23,7 @@ import { MENU_FILE_TYPES, menuFileBlock, readMenuWithClaude } from "../producers
 import { extractReadableText } from "../producers/menu-qr/inputs.js";
 import { buildSite, parseOfferings } from "../producers/website/build.js";
 import { DESIGNS, buildDesignSite } from "../producers/website/templates/index.js";
+import { SPOTS, spotPhotos } from "../producers/website/templates/common.js";
 import { sniffImage } from "../producers/website/intake.js";
 import { hexOk } from "../producers/website/styles.js";
 import { writeCopy } from "../producers/website/copy.js";
@@ -56,6 +57,7 @@ const SITE_FILES_PRICE = "$299";
 const MAX_PHOTOS = 6;
 const MAX_OWN_IMAGE = 5 * 1024 * 1024;
 const MAX_CUSTOMIZE = 15;        // rebuilds per preview (no AI involved, just storage)
+const MAX_SPOT_CHANGES = 60;     // "Change photo" picks per preview (also just storage)
 const IMG = /^(logo|photo-[1-6]|mood-[1-6])\.(png|jpg|webp)$/;
 const IMG_MIME = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
 
@@ -266,6 +268,76 @@ function ownPanel(token, key, site = {}, copy = {}) {
   <script>window.addEventListener("pageshow", function () { var b = document.querySelector(".mm-own-box"); if (!b) return; b.classList.remove("busy"); b.querySelector("form").hidden = false; b.querySelector(".mm-own-busy").hidden = true; });</script>`;
 }
 
+// "Change photo" (owner, Dec 5, 2026: "maybe each page top image could include a small button to choose another image
+// available"). On the preview only: a small button on each photo spot (the top of every page and Home's About photo)
+// opens their photos; the one picked goes in that spot in all designs, and the photo that was there takes its place.
+// The page bands can also have no photo. Nothing here reaches the bought site (buildDesignSite marks spots only for
+// the preview).
+const SPOT_LABELS = { home: "the top of your Home page", home2: "the About section of your Home page", menu: "the top of your Menu page", about: "the top of your About page", contact: "the top of your Contact page" };
+function photoPicker(token, designKey, site) {
+  const photos = (site?.photos || []).filter((p) => p && p.path);
+  if (!photos.length) return "";
+  const data = { url: `${SITE}/api/website-preview/photo/${token}`, design: designKey, photos: photos.map((p) => p.path), current: spotPhotos(site || {}), labels: SPOT_LABELS, bands: ["menu", "about", "contact"] };
+  const cam = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
+  return `<dialog class="mm-pick" id="mm-pick" aria-labelledby="mm-pick-h"><div class="mm-pick-head"><h2 id="mm-pick-h">Choose a photo</h2><button type="button" class="mm-pick-x" aria-label="Close">×</button></div>
+<p class="mm-pick-for"></p><div class="mm-pick-grid"></div><div class="mm-pick-busy" role="status" aria-live="polite" hidden><span class="mm-spin" aria-hidden="true"></span><p><strong>Updating all ${DESIGNS.length} designs…</strong></p></div><p class="mm-pick-err" role="alert" hidden></p></dialog>
+<script>(function () {
+  var D = ${JSON.stringify(data).replace(/</g, "\\u003c")}, CAM = ${JSON.stringify(cam)};
+  var dlg = document.getElementById("mm-pick"), grid = dlg.querySelector(".mm-pick-grid"), busy = dlg.querySelector(".mm-pick-busy"), err = dlg.querySelector(".mm-pick-err"), forP = dlg.querySelector(".mm-pick-for");
+  var btns = [];
+  function place() {
+    btns.forEach(function (b) {
+      var r = b._img.getBoundingClientRect();
+      if (!r.width || !r.height) { b.style.display = "none"; return; }
+      b.style.display = "";
+      var top = Math.max(r.top, 0) + window.scrollY + 10, left = r.right + window.scrollX - b.offsetWidth - 10;
+      b.style.top = top + "px"; b.style.left = Math.max(left, r.left + window.scrollX + 10) + "px";
+    });
+  }
+  function close() { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
+  dlg.querySelector(".mm-pick-x").onclick = close;
+  function choose(spot, value) {
+    if (value === D.current[spot]) { close(); return; }
+    grid.hidden = true; busy.hidden = false; err.hidden = true;
+    fetch(D.url, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ design: D.design, spot: spot, photo: value }) })
+      .then(function (r) { return r.json(); })
+      .then(function (a) { if (!a.ok) throw new Error(a.error || "That didn't work."); location.reload(); })
+      .catch(function (e) { busy.hidden = true; grid.hidden = false; err.textContent = e.message || "That didn't work. Try again."; err.hidden = false; });
+  }
+  function open(spot) {
+    forP.textContent = "For " + D.labels[spot] + ", in every design. The photo there now moves to where this one was.";
+    grid.innerHTML = ""; grid.hidden = false; busy.hidden = true; err.hidden = true;
+    D.photos.forEach(function (path, i) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(D.current[spot] === path)); b.setAttribute("aria-label", "Photo " + (i + 1));
+      var im = document.createElement("img"); im.src = path; im.alt = ""; b.appendChild(im);
+      b.onclick = function () { choose(spot, path); }; grid.appendChild(b);
+    });
+    if (D.bands.indexOf(spot) >= 0) {
+      var n = document.createElement("button"); n.type = "button"; n.textContent = "No photo"; n.setAttribute("aria-pressed", String(D.current[spot] === ""));
+      n.onclick = function () { choose(spot, "none"); }; grid.appendChild(n);
+    }
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  function start() {
+  document.querySelectorAll("img[data-spot]").forEach(function (img) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "mm-spot-btn"; b.innerHTML = CAM + "<span>Change photo</span>"; b._img = img;
+    b.onclick = function () { open(img.getAttribute("data-spot")); };
+    document.body.appendChild(b); btns.push(b);
+  });
+  // A page band with "No photo" has no image to sit on: its button goes at the top of the page instead.
+  var path = location.pathname.split("/").pop() || "index.html", band = { "menu.html": "menu", "about.html": "about", "contact.html": "contact" }[path];
+  if (band && !document.querySelector('img[data-spot="' + band + '"]') && D.photos.length) {
+    var main = document.querySelector("main"), b = document.createElement("button"); b.type = "button"; b.className = "mm-spot-btn"; b.innerHTML = CAM + "<span>Add a photo here</span>"; b._img = main || document.body;
+    b.onclick = function () { open(band); }; document.body.appendChild(b); btns.push(b);
+  }
+  place(); window.addEventListener("load", place); window.addEventListener("resize", place); window.addEventListener("scroll", place, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(place).observe(document.body);
+  }
+  // This script sits at the top of <body>, before the page's own images: start once the page is read.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();</script>`;
+}
+
 function wrapDesign(html, css, token, index, { prospect = false, site = null, copy = null } = {}) {
   const d = DESIGNS[index];
   const next = DESIGNS[(index + 1) % DESIGNS.length];
@@ -276,7 +348,8 @@ function wrapDesign(html, css, token, index, { prospect = false, site = null, co
   <button type="button" class="mm-gen-own" onclick="var d = document.getElementById('mm-own'); d.showModal ? d.showModal() : d.setAttribute('open', '')">Customize</button>
   <a class="mm-gen-pick" href="${escapeHtml(chooseUrl(token, d.key))}">Choose this site: ${SITE_FILES_PRICE}</a>
   ${ownPanel(token, d.key, site || {}, copy || {})}
-</aside>`;
+</aside>
+${photoPicker(token, d.key, site)}`;
   const style = `<style>${css}
   body { padding-bottom: 170px; }
   body::after { content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; background-image: url("data:image/svg+xml,${mark}"); }
@@ -296,6 +369,14 @@ function wrapDesign(html, css, token, index, { prospect = false, site = null, co
   .mm-own label { display: grid; gap: 4px; font-weight: 600; } .mm-own small { font-weight: 400; opacity: .8; } .mm-own input[type=file] { color: #e8f6f7; max-width: 100%; } .mm-own input[type=file]::file-selector-button { margin-right: 12px; padding: 10px 18px; border: 0; border-radius: 8px; background: #00a7b5; color: #fff; font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; } .mm-own input[type=file]::file-selector-button:hover { background: #00bccb; }
   .mm-own .mm-own-colour, .mm-own .mm-own-check { display: flex; align-items: center; gap: 10px; } .mm-own input[type=color] { width: 52px; height: 36px; border: 0; padding: 0; background: none; }
   .mm-own p { margin: 0; } .mm-own button { padding: 12px 18px; border: 0; border-radius: 8px; background: #00a7b5; color: #fff; font: 700 15px system-ui, sans-serif; cursor: pointer; }
+  .mm-spot-btn { position: absolute; z-index: 39; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-radius: 999px; background: #071f2ce6; color: #fff; font: 700 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,.35); cursor: pointer; } .mm-spot-btn svg { width: 16px; height: 16px; }
+  .mm-pick { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); margin: auto; padding: 18px 20px 20px; border: 0; border-radius: 14px; background: #071f2c; color: #e8f6f7; box-shadow: 0 24px 60px rgba(0,0,0,.45); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: auto; }
+  .mm-pick::backdrop { background: rgba(4,16,24,.62); } .mm-pick[open]:not(:modal) { position: fixed; inset: 0; z-index: 50; } .mm-pick h2 { margin: 0 0 4px; font: 700 20px/1.2 system-ui, sans-serif; color: #fff; } .mm-pick p { margin: 0 0 12px; opacity: .85; }
+  .mm-pick-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .mm-pick-x { padding: 2px 10px; border: 0; background: none; color: #e8f6f7; font-size: 26px; line-height: 1; cursor: pointer; }
+  .mm-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; } .mm-pick-grid button { position: relative; padding: 0; border: 3px solid transparent; border-radius: 10px; overflow: hidden; background: #0d2a38; color: #e8f6f7; aspect-ratio: 4/3; cursor: pointer; font: 600 14px system-ui, sans-serif; }
+  .mm-pick-grid button img { width: 100%; height: 100%; object-fit: cover; display: block; } .mm-pick-grid button[aria-pressed=true] { border-color: #00a7b5; } .mm-pick-grid button[aria-pressed=true]::after { content: "In use"; position: absolute; left: 6px; top: 6px; padding: 3px 8px; border-radius: 999px; background: #00a7b5; color: #fff; font: 700 12px system-ui, sans-serif; }
+  .mm-pick-busy { display: grid; justify-items: center; gap: 10px; padding: 24px 8px 8px; text-align: center; } .mm-pick-busy[hidden], .mm-pick-grid[hidden] { display: none; } .mm-pick-err { color: #ffb4a8; margin-top: 10px; }
+  @media (max-width: 600px) { .mm-spot-btn { padding: 7px 10px; font-size: 12px; } .mm-pick-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 600px) { .mm-gen p span { display: none; } .mm-gen a, .mm-gen-own { padding: 10px 13px; font-size: 14px; } }
   @media print { body > * { display: none !important; } body::before { content: "This is a preview from menu-made.com and can't be printed."; display: block; padding: 40px; font: 18px system-ui, sans-serif; } }
 </style>`;
@@ -361,7 +442,7 @@ async function buildAndStore(env, token, business, facts, { scope, prospect = fa
 // The generator's designs, and what they were built from (the paid site is rebuilt from this after checkout).
 async function storeDesigns(env, token, site, copy, { prospect = false, extra = {} } = {}) {
   for (const [i, design] of DESIGNS.entries()) {
-    const files = buildDesignSite(site, copy, design.key);
+    const files = buildDesignSite(site, copy, design.key, { spotMarks: true });
     for (const [file, html] of Object.entries(files)) {
       if (!file.endsWith(".html")) continue;
       await env.ASSETS.put(`website-previews/${token}/d/${design.key}/${file}`, wrapDesign(html, files["styles.css"], token, i, { prospect, site, copy }), { httpMetadata: { contentType: "text/html; charset=utf-8" } });
@@ -610,6 +691,9 @@ async function applyOwnForm(env, token, site, form) {
   // photo that stays.
   if (photos.length) {
     const kept = (site.photos || []).filter((p) => !p.sample).slice(0, Math.max(0, MAX_PHOTOS - photos.length));
+    // Photo spots stay on photos that stay; a spot whose photo is dropped goes back to upload order.
+    const keptPaths = new Set(kept.map((p) => p.path));
+    if (site.photo_spots) site.photo_spots = Object.fromEntries(Object.entries(site.photo_spots).filter(([, v]) => v === "none" || keptPaths.has(v)));
     const taken = new Set(kept.map((p) => Number((/photo-(\d+)\./.exec(p.path || "") || [])[1])).filter(Boolean));
     const free = [1, 2, 3, 4, 5, 6].filter((n) => !taken.has(n));
     const added = [];
@@ -648,6 +732,36 @@ async function handleWebsitePreviewCustomize(request, env, token, { now = Date.n
   await storeDesigns(env, token, site, data.copy, { prospect: row.source === "prospect", extra: { customized: Number(data.customized || 0) + 1 } });
   if (app) return json({ ok: true, design: design.key });
   return new Response(null, { status: 303, headers: { Location: designUrl(token, design.key), "Cache-Control": "no-store" } });
+}
+
+// "Change photo": POST JSON { design, spot, photo: <path> | "none" } -> puts that photo in that spot in every design
+// (the photo that was there moves to the spot the chosen one left), rebuilds the designs and answers { ok }.
+async function handleWebsitePreviewPhoto(request, env, token, { now = Date.now() } = {}) {
+  if (request.method === "OPTIONS") return preflight();
+  const oops = (error, status = 400) => json({ ok: false, error }, status);
+  if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return oops("This preview has ended.", 410);
+  const row = await env.DB.prepare(`SELECT source, status, expires_at FROM website_previews WHERE token = ?`).bind(token).first();
+  if (!row || row.status !== "READY" || row.expires_at <= new Date(now).toISOString()) return oops("This preview has ended.", 410);
+  const data = parseJsonOrNull(await (await env.ASSETS.get(`website-previews/${token}/data.json`))?.text());
+  if (!data?.site || !data?.copy) return oops("This preview has ended.", 410);
+  if (Number(data.spot_changes || 0) >= MAX_SPOT_CHANGES) return oops("This preview has had as many photo changes as a free preview allows.");
+  const body = await request.json().catch(() => null);
+  const spot = String(body?.spot || ""), value = String(body?.photo || "");
+  const site = { ...data.site, photo_spots: { ...(data.site.photo_spots || {}) } };
+  const paths = (site.photos || []).map((p) => p.path);
+  if (!SPOTS.includes(spot)) return oops("That photo spot doesn't exist.");
+  if (value === "none" ? !["menu", "about", "contact"].includes(spot) : !paths.includes(value)) return oops("That photo isn't one of yours.");
+  site.photo_spots = movePhoto(site, spot, value);
+  await storeDesigns(env, token, site, data.copy, { prospect: row.source === "prospect", extra: { customized: Number(data.customized || 0), spot_changes: Number(data.spot_changes || 0) + 1 } });
+  return json({ ok: true, design: (DESIGNS.find((d) => d.key === body?.design) || DESIGNS[0]).key });
+}
+// The new photo_spots after putting `value` in `spot`: any other spot showing that photo gets the one `spot` had.
+function movePhoto(site, spot, value) {
+  const now = spotPhotos(site);
+  const next = { ...(site.photo_spots || {}), [spot]: value };
+  const old = now[spot];
+  if (value !== "none" && old) for (const s of SPOTS) if (s !== spot && now[s] === value) next[s] = old;
+  return next;
 }
 
 // The logo and photos added with "Customize", served beside each design's pages (img/<name> from any page).
@@ -813,4 +927,4 @@ async function runWebsitePreviewReminders(env, { now = Date.now(), force = false
   return sent;
 }
 
-export { runWebsitePreviewReminders, rebuildProspectSites, detailFields, hideNameField, designUrl, chooseUrl, wrapDesign, storeDesigns, handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewImage, applyOwnForm, MAX_PHOTOS, handleProspectSiteDemo, prefillFromPreview, offeringsFromMenu, wrapPage, fallbackCopy, PREVIEW_HOURS, PER_NETWORK_DAY };
+export { handleWebsitePreviewPhoto, movePhoto, runWebsitePreviewReminders, rebuildProspectSites, detailFields, hideNameField, designUrl, chooseUrl, wrapDesign, storeDesigns, handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewImage, applyOwnForm, MAX_PHOTOS, handleProspectSiteDemo, prefillFromPreview, offeringsFromMenu, wrapPage, fallbackCopy, PREVIEW_HOURS, PER_NETWORK_DAY };

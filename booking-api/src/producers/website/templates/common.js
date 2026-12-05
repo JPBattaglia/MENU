@@ -43,8 +43,40 @@ function siteData(site, copy) {
     // menu still leads with events (owner, Dec 2, 2026). "Plan an event" opens their own booking page when they have one.
     events: typeof site.events === "boolean" ? site.events : !sections.length,
     eventsUrl: /^https:\/\//.test(String(site.events_url || "")) ? site.events_url : "",
-    logo: site.logo || null, logoMode: site.logo_bg || "auto", hideName: site.hide_name === true, photos: site.photos || [], menuLabel: services ? "Services" : "Menu", services
+    logo: site.logo || null, logoMode: site.logo_bg || "auto", hideName: site.hide_name === true, ...arrangePhotos(site), menuLabel: services ? "Services" : "Menu", services
   };
+}
+
+// Photo spots (owner, Dec 5, 2026: "the images that are uploaded can be chosen for the different pages and locations
+// without making the customization too busy"). The designs place photos by position: 0 = top of Home, 1 = Home's
+// About photo, 2/3/4 = the top band of the Menu, About and Contact pages (index.js BAND_PHOTO). The buyer picks a photo
+// for a spot with the "Change photo" button on the preview; site.photo_spots = { <spot>: <photo path> | "none" }
+// holds only the spots they changed, the rest follow upload order. "none" only for the three page bands.
+const SPOTS = ["home", "home2", "menu", "about", "contact"];
+const BAND_FALLBACK = { menu: [2, 1, 0], about: [3, 0], contact: [4, 1, 0] };
+function arrangePhotos(site) {
+  const all = Array.isArray(site.photos) ? site.photos.filter((p) => p && p.path) : [];
+  const chosen = site.photo_spots && typeof site.photo_spots === "object" ? site.photo_spots : {};
+  const photos = all.slice();
+  const noPhoto = [];
+  for (const [i, spot] of SPOTS.entries()) {
+    const v = chosen[spot];
+    if (v === "none" && i >= 2) { photos[i] = null; noPhoto.push(spot); continue; }
+    const p = typeof v === "string" ? all.find((x) => x.path === v) : null;
+    if (p) photos[i] = p;
+  }
+  return { photos, allPhotos: all, noPhoto };
+}
+// The photo each spot shows (its path), or "" for none: the same choice the pages make, for the preview's buttons.
+function spotPhotos(site) {
+  const d = arrangePhotos(site);
+  const out = {};
+  for (const [i, spot] of SPOTS.entries()) {
+    if (d.noPhoto.includes(spot)) { out[spot] = ""; continue; }
+    const p = BAND_FALLBACK[spot] ? BAND_FALLBACK[spot].map((n) => d.photos[n]).find(Boolean) : d.photos[i];
+    out[spot] = p ? p.path : "";
+  }
+  return out;
 }
 
 const nav = (d, extra = "") => [["#main", "Home"], ["#menu", d.menuLabel], ["#about", "About"], ["#visit", "Contact"]].filter(([h]) => h !== "#menu" || d.sections.length)
@@ -95,7 +127,8 @@ const nameEl = (d, tag, cls = "") => {
   const c = [cls, nameHidden(d) ? "vh" : ""].filter(Boolean).join(" ");
   return `<${tag}${c ? ` class="${c}"` : ""}>${esc(d.name)}</${tag}>`;
 };
-const photo = (d, i, cls = "") => (d.photos[i] ? `<img class="${cls}" src="${esc(d.photos[i].path)}" alt="${esc(d.photos[i].alt || "")}" loading="${i ? "lazy" : "eager"}">` : "");
+// d.spotMarks (preview only, never the bought site): data-spot tells the preview's "Change photo" buttons which spot it is.
+const photo = (d, i, cls = "") => (d.photos[i] ? `<img class="${cls}"${d.spotMarks ? ` data-spot="${SPOTS[i]}"` : ""} src="${esc(d.photos[i].path)}" alt="${esc(d.photos[i].alt || "")}" loading="${i ? "lazy" : "eager"}">` : "");
 const aboutHtml = (d) => d.about.map((p) => `<p>${esc(p)}</p>`).join("");
 
 // "Website by MENU-MADE" (owner, Nov 7, 2026), under every design's own footer: the menu-made.com logo on the brand's
@@ -122,4 +155,4 @@ section[id]{scroll-margin-top:84px}
 dl{margin:0}dt{font-weight:700}dd{margin:0}.c-line{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 12px}.c-label{font-weight:700;min-width:72px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}`;
 
-export { BASE_CSS, SOCIAL_ICONS, aboutHtml, brandOr, callBtn, contactLines, esc, hoursList, inkOn, item, logoImg, menuBtn, mix, nameEl, nameHidden, nav, orderBtn, page, photo, shownName, siteData, socialIcons, textOn };
+export { BASE_CSS, SOCIAL_ICONS, SPOTS, spotPhotos, aboutHtml, brandOr, callBtn, contactLines, esc, hoursList, inkOn, item, logoImg, menuBtn, mix, nameEl, nameHidden, nav, orderBtn, page, photo, shownName, siteData, socialIcons, textOn };
