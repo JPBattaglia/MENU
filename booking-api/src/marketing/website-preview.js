@@ -21,7 +21,7 @@ import { bytesToBase64 } from "../lib/util.js";
 import { brandedEmailHtml, escapeHtml, sendTransactionalEmail } from "../lib/email.js";
 import { MENU_FILE_TYPES, menuFileBlock, readMenuWithClaude } from "../producers/menu-qr/claude-reader.js";
 import { extractReadableText } from "../producers/menu-qr/inputs.js";
-import { buildSite } from "../producers/website/build.js";
+import { buildSite, parseOfferings } from "../producers/website/build.js";
 import { DESIGNS, buildDesignSite } from "../producers/website/templates/index.js";
 import { sniffImage } from "../producers/website/intake.js";
 import { hexOk } from "../producers/website/styles.js";
@@ -157,6 +157,8 @@ const SOCIAL_FIELDS = [
   ["yelp", "Yelp", ["yelp.com"], ""]
 ];
 const ORDER_LABELS = ["Order online", "Book a table", "Book now"];
+// Private events on or off for every design (templates/common.js siteData): their choice, else on only with no menu.
+const eventsOn = (site) => (typeof site.events === "boolean" ? site.events : !parseOfferings(site.offerings).length);
 const aboutText = (site, copy) => site.about_text || (copy?.about || []).join("\n\n");
 
 function detailFields(site = {}, copy = {}) {
@@ -173,7 +175,10 @@ function detailFields(site = {}, copy = {}) {
   <details class="mm-own-group" name="mm-own-g"><summary>Social and order links</summary>
   ${SOCIAL_FIELDS.map(([name, label]) => field(name, label, site[name], 'inputmode="url" maxlength="300"', name === "instagram" || name === "tiktok" ? "(link or @name)" : "(link)")).join("\n  ")}
   ${field("order_url", "Order or booking link", site.order_url, 'type="url" inputmode="url" maxlength="300"', "(DoorDash, Toast, OpenTable…)")}
-  <label>Button says <select name="order_label">${ORDER_LABELS.map((l) => `<option${(site.order_label || ORDER_LABELS[0]) === l ? " selected" : ""}>${l}</option>`).join("")}</select></label></details>`;
+  <label>Button says <select name="order_label">${ORDER_LABELS.map((l) => `<option${(site.order_label || ORDER_LABELS[0]) === l ? " selected" : ""}>${l}</option>`).join("")}</select></label></details>
+  <details class="mm-own-group" name="mm-own-g"><summary>Private events</summary>
+  <input type="hidden" name="events" value="0"><label class="mm-own-check"><input type="checkbox" name="events" value="1"${eventsOn(site) ? " checked" : ""}> We host private events (shows an events section and button in every design)</label>
+  ${field("events_url", "Event booking link", site.events_url, 'type="url" inputmode="url" maxlength="300"', "(optional: PerfectVenue, Tripleseat…; blank sends guests to your Contact page)")}</details>`;
 }
 
 function linkFrom(raw, hosts, handleBase) {
@@ -215,6 +220,12 @@ function applyDetails(site, form) {
     const r = linkFrom(form.get("order_url"), [], "");
     if (r.error) return { error: `Order or booking link: ${r.error}` };
     site.order_url = r.value;
+  }
+  if (form.has("events")) site.events = form.getAll("events").includes("1");
+  if (form.has("events_url")) {
+    const r = linkFrom(form.get("events_url"), [], "");
+    if (r.error) return { error: `Event booking link: ${r.error}` };
+    site.events_url = r.value;
   }
   if (form.has("order_label")) site.order_label = ORDER_LABELS.includes(form.get("order_label")) ? form.get("order_label") : ORDER_LABELS[0];
   return {};
@@ -318,6 +329,7 @@ async function applyLook(env, token, site, look) {
   if (photos.length) site.photos = photos.map((p, i) => ({ path: `img/photo-${i + 1}.${ext[p.type]}`, alt: `Photo ${i + 1} of ${site.name}` }));
   if (look.brand && hexOk(look.brand)) site.brand = look.brand;
   for (const [name] of SOCIAL_FIELDS) if (look.links?.[name]) site[name] = look.links[name];
+  if (look.events?.found) { site.events = true; if (look.events.url) site.events_url = look.events.url; }
   if (look.links?.order_url) { site.order_url = look.links.order_url; site.order_label = ORDER_LABELS.includes(look.links.order_label) ? look.links.order_label : ORDER_LABELS[0]; }
 }
 
@@ -555,7 +567,10 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
         { group: "Social and order links" },
         ...SOCIAL_FIELDS.map(([name, label]) => text(name, label, site[name], { input: "url", hint: name === "instagram" || name === "tiktok" ? "Link or @name" : "Link", max: 300 })),
         text("order_url", "Order or booking link", site.order_url, { input: "url", hint: "DoorDash, Toast, OpenTable…", max: 300 }),
-        { name: "order_label", type: "select", label: "Button says", value: site.order_label || ORDER_LABELS[0], options: ORDER_LABELS.map((l) => [l, l]) }
+        { name: "order_label", type: "select", label: "Button says", value: site.order_label || ORDER_LABELS[0], options: ORDER_LABELS.map((l) => [l, l]) },
+        { group: "Private events" },
+        { name: "events", type: "checkbox", label: "We host private events (shows an events section and button in every design)", value: eventsOn(site), off: "0" },
+        text("events_url", "Event booking link", site.events_url, { input: "url", hint: "Optional: PerfectVenue, Tripleseat… Blank sends guests to your Contact page", max: 300 })
       ]
     }
   });

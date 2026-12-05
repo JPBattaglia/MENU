@@ -84,7 +84,8 @@ function gallery(d) {
 // "They could use a new website"): the site leads with private events instead, on Home and Contact, in every design
 // that doesn't already carry its own events panel (Lounge and Neon do). "Plan an event" goes to the contact form.
 function noMenuEvents(d) {
-  return `<div class="mm-events"><h3>Private events</h3><p>Birthdays, work parties, catered events and full buyouts. Tell us the date and how many guests${d.phone ? ", or give us a call" : ""}.</p><div class="mm-events-acts"><a class="mm-events-go" href="#visit">Plan an event</a>${d.phone ? `<a class="mm-events-call" href="tel:${esc(d.tel)}">Call ${esc(d.phone)}</a>` : ""}</div></div>`;
+  const go = d.eventsUrl ? `${esc(d.eventsUrl)}" rel="noopener` : "#visit";
+  return `<div class="mm-events"><h3>Private events</h3><p>Birthdays, work parties, catered events and full buyouts. ${d.eventsUrl ? "Book it online" : "Tell us the date and how many guests"}${d.phone ? ", or give us a call" : ""}.</p><div class="mm-events-acts"><a class="mm-events-go" href="${go}">Plan an event</a>${d.phone ? `<a class="mm-events-call" href="tel:${esc(d.tel)}">Call ${esc(d.phone)}</a>` : ""}</div></div>`;
 }
 
 function contactForm(d, action) {
@@ -138,7 +139,8 @@ function buildDesignSite(site, copy, key, { formAction = "" } = {}) {
   const brand = brandOr(site.brand, design.defaultBrand);
   const hasMenu = d.sections.length > 0;
   const files = {};
-  if (!hasMenu && !/<h3>Private events<\/h3>/.test(out.body)) out.body = afterHeading(out.body, 'id="visit"', noMenuEvents(d));
+  // Private events in every design or none (owner, Dec 4, 2026): Lounge and Neon carry their own panel.
+  if (d.events && !/<h3>Private events<\/h3>/.test(out.body)) out.body = afterHeading(out.body, 'id="visit"', noMenuEvents(d));
   for (const [file, label] of Object.entries(PAGES)) {
     if (file === "menu.html" && !hasMenu) continue;
     const title = file === "index.html" ? null : (file === "menu.html" ? d.menuLabel : label);

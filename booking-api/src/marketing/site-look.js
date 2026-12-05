@@ -9,17 +9,23 @@
 //                                       text graphics, maps and icons
 //     brand   "#rrggbb" | ""           <meta name="theme-color">, when it isn't white, black or grey
 //     links   { instagram, facebook, tiktok, yelp, order_url }   found on the page
+//     events  { found, url }           they take private events (and their booking page, when it's on an events service)
 // Phone, address, hours and the About text already come from the same website (website-preview.js factsFromWebsite).
 import { get, readCapped, sniff, photoSize, browser, toBase64, scanPage, attr, decode, checkUrl, pageText } from "./menu-link.js";
 
 const MAX_PHOTOS = 6;
 const MAX_CANDIDATES = 10;
 const MAX_IMAGE = 5 * 1024 * 1024;
-const MIN_PHOTO_SIDE = 700;
+// 600, not 700 (owner, Dec 4, 2026: Fahy's came out with only its logo): many small-business sites still serve
+// 640x480 photos, which look fine in the designs; the photo check below still drops blurry or tiny-looking ones.
+const MIN_PHOTO_SIDE = 600;
 const MAX_HTML = 3 * 1024 * 1024;
 const CHECK_MODEL = "claude-haiku-5-5";
 // Logos of other companies that sit on restaurant sites: never the restaurant's own.
 const NOT_THEIRS = /(menu-?made|opentable|resy|yelp|tripadvisor|doordash|ubereats|grubhub|toast|squarespace|wix|godaddy|google|apple|visa|mastercard|amex|paypal|facebook|instagram|twitter|tiktok|michelin|zagat|eater|userway|accessibe)/i;
+// Event booking pages and forms (owner, Dec 4, 2026: a site with a booking option gets private events in every design).
+const EVENT_HOSTS = /(perfectvenue\.com|tripleseat\.com|eventective\.com|partyslate\.com|peerspace\.com|gatherhere\.com|sevenrooms\.com\/events|opentable\.com\/[^?]*private-dining|privatedining)/i;
+const EVENT_WORDS = /\b(private (events?|parties|party|dining|room|bookings?)|full buy-?outs?|buy-?outs?|book (an|your) (event|party)|event (bookings?|inquir(y|ies)|requests?)|host (your|an) (next )?(event|party)|party (bookings?|packages?))\b/i;
 const ORDER_HOSTS = /(toasttab\.com|order\.online|doordash\.com|ubereats\.com|grubhub\.com|opentable\.com|resy\.com|exploretock\.com|tock\.com|chownow\.com|square\.site|squareup\.com|clover\.com|slicelife\.com|sevenrooms\.com|yelp\.com\/reservations)/i;
 
 async function pageHtml(url, env, fetcher) {
@@ -179,8 +185,19 @@ function findLinks(html, base) {
   return links;
 }
 
+// Does the business take private events, and where are they booked? { found, url } — url only for a booking page
+// on an events service (a link or an embedded form), never a guess.
+function findEvents(html, base) {
+  let url = "";
+  for (const m of html.matchAll(/<(?:a|iframe)\b[^>]*(?:href|src)=["']([^"']+)["'][^>]*>/gi)) {
+    let u; try { u = new URL(decode(m[1]), base); } catch { continue; }
+    if (/^https?:$/.test(u.protocol) && EVENT_HOSTS.test(`${u.hostname}${u.pathname}`)) { u.protocol = "https:"; url = u.toString(); break; }
+  }
+  return { found: Boolean(url) || EVENT_WORDS.test(pageText(html)), url };
+}
+
 async function findSiteLook(raw, env, { fetcher = fetch } = {}) {
-  const empty = { logo: null, photos: [], brand: "", links: {} };
+  const empty = { logo: null, photos: [], brand: "", links: {}, events: { found: false, url: "" } };
   let start;
   try { start = checkUrl(raw); } catch { return empty; }
   try {
@@ -194,11 +211,12 @@ async function findSiteLook(raw, env, { fetcher = fetch } = {}) {
     if (more) { const page = await pageHtml(more.url, env, fetcher); if (page) pages.push(page); }
     const logo = await findLogo(home.html, home.url, env, fetcher);
     const photos = await findPhotos(pages, env, fetcher, logo);
-    return { logo, photos, brand: brandColor(home.html), links: findLinks(home.html, home.url) };
+    const events = pages.map((p) => findEvents(p.html, p.url)).reduce((a, b) => ({ found: a.found || b.found, url: a.url || b.url }), { found: false, url: "" });
+    return { logo, photos, brand: brandColor(home.html), links: findLinks(home.html, home.url), events };
   } catch (error) {
     console.warn("site look", error instanceof Error ? error.message : String(error));
     return empty;
   }
 }
 
-export { findSiteLook, logoCandidates, brandColor, findLinks };
+export { findSiteLook, logoCandidates, brandColor, findLinks, findEvents };

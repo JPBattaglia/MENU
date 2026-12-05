@@ -300,7 +300,9 @@ ${d.intro ? `<p class="tonight">${esc(d.intro)}</p>` : ""}
 // New designs (owner, Dec 2, 2026: "add 3 more templates that are more modern and maybe a couple specifically for
 // bars"). Studio for restaurants and cafes; Lounge and Neon for bars. The two bar designs carry a private-events panel
 // on Home and Contact (worded as an invitation to ask, never a promise) for bars that live on parties and buyouts.
-const eventsPanel = (d, cls, btnCls) => `<div class="${cls}"><h3>Private events</h3><p>Planning a birthday, a work party or a full buyout? Tell us the date and how many guests${d.phone ? ", or give us a call" : ""}.</p><a class="${btnCls}" href="#visit">Plan an event</a></div>`;
+// Only when the business takes events (d.events, common.js), the same as every other design.
+const eventsHref = (d) => (d.eventsUrl ? `${esc(d.eventsUrl)}" rel="noopener` : "#visit");
+const eventsPanel = (d, cls, btnCls) => (d.events ? `<div class="${cls}"><h3>Private events</h3><p>Planning a birthday, a work party or a full buyout? ${d.eventsUrl ? "Book it online" : "Tell us the date and how many guests"}${d.phone ? ", or give us a call" : ""}.</p><a class="${btnCls}" href="${eventsHref(d)}">Plan an event</a></div>` : "");
 // The navigation on a narrow screen: one swipeable row instead of hiding it.
 const NAV_SCROLL = "overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch";
 
@@ -378,7 +380,7 @@ main{max-width:1060px;margin:0 auto;padding:0 20px}h2{font:clamp(40px,6vw,68px)/
 footer{text-align:center;padding:26px;border-top:1px solid ${brass}40;color:${dim};font-size:13px;letter-spacing:.16em;text-transform:uppercase}`;
     const body = `<header class="top"><a class="brand" href="#main">${logoImg(d, "logo", 40)}${shownName(d)}</a><nav aria-label="Main">${nav(d)}</nav></header>
 <div class="hero" id="main" data-hero><div class="arch">${photo(d, 0, "bg")}<div class="in">${logoImg(d, "logo", 84)}<small>${d.address ? esc(d.address.split(",").slice(-2, -1)[0]?.trim() || "Cocktails") : "Cocktails"}</small>${nameEl(d, "h1")}<p>${esc(d.tagline)}</p></div></div>
-<div class="btns">${menuBtn(d, "go")}<a class="go line" href="#visit">Private events</a>${orderBtn(d, "go line")}${callBtn(d, "go line")}</div></div>
+<div class="btns">${menuBtn(d, "go")}${d.events ? `<a class="go line" href="${eventsHref(d)}">Private events</a>` : ""}${orderBtn(d, "go line")}${callBtn(d, "go line")}</div></div>
 <main>${d.sections.length ? `<section id="menu"><h2>${d.services ? "Services" : "The list"}</h2><p class="rule">${d.services ? "What we do" : "The menu"}</p><div class="menu-grid">${sections(d, (s) => `<div class="msec">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
 <section id="about"><h2>The room</h2><p class="rule">Our story</p><div class="about">${aboutHtml(d)}</div></section>
 <section id="visit"><h2>${d.address ? "Join us" : "Get in touch"}</h2><p class="rule">${d.address ? "Hours, directions and events" : "Contact and events"}</p>${eventsPanel(d, "events", "go")}<div class="visit">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Find us" : "Reach us"}</h3>${contactLines(d)}</div></div></section></main>
@@ -417,7 +419,7 @@ footer{text-align:center;padding:26px;border-top:1px solid #ffffff14;color:#9a93
 @media(max-width:640px){header.top{flex-wrap:wrap;row-gap:4px}.brand{white-space:nowrap}header.top nav{flex-basis:100%;margin:0 -12px}.party{grid-template-columns:1fr}.party .go{grid-column:1;grid-row:auto;justify-self:start}}`;
     const body = `<header class="top"><a class="brand" href="#main">${logoImg(d, "logo", 40)}${shownName(d)}</a><nav aria-label="Main">${nav(d)}</nav></header>
 <div class="hero" id="main" data-hero>${photo(d, 0, "bg")}<div class="in">${today.length ? `<span class="open">COME ON IN</span><br>` : ""}<div class="sign">${logoImg(d, "logo", 84)}${nameEl(d, "h1")}</div><p class="tag">${esc(d.tagline)}</p>
-${today.length ? `<p class="strip">${today.map((h) => `<span>${h.day ? `<b>${esc(h.day)}</b>` : ""}${esc(h.time)}</span>`).join("")}</p>` : ""}<div class="btns">${menuBtn(d, "go")}<a class="go out" href="#visit">Throw a party</a>${orderBtn(d, "go out")}${callBtn(d, "go out")}</div></div></div>
+${today.length ? `<p class="strip">${today.map((h) => `<span>${h.day ? `<b>${esc(h.day)}</b>` : ""}${esc(h.time)}</span>`).join("")}</p>` : ""}<div class="btns">${menuBtn(d, "go")}${d.events ? `<a class="go out" href="${eventsHref(d)}">Throw a party</a>` : ""}${orderBtn(d, "go out")}${callBtn(d, "go out")}</div></div></div>
 <main>${d.sections.length ? `<section id="menu"><h2>${d.services ? "Services" : "On the menu"}</h2><div class="boards">${sections(d, (s) => `<div class="board">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
 ${d.intro ? `<p class="about" style="margin-top:70px">${esc(d.intro)}</p>` : ""}
 <section id="about"><h2>Our bar</h2><div class="about">${aboutHtml(d)}</div></section>
