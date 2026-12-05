@@ -149,8 +149,9 @@ test('the second menu of a both-holidays order skips checkout: the button makes 
   const out = await (await f.create({ request_id: await f.upload(), email: 'owner@harbor.example', business: 'Harbor Kitchen', occasion: 'newyear' })).json();
   assert.equal(out.ok, true, JSON.stringify(out));
   const token = out.token;
-  // The preview is made at NOV_20 but opened at the real time; keep it open so this test doesn't expire with the calendar.
-  raw.prepare(`UPDATE menu_previews SET expires_at = '2999-01-01T00:00:00.000Z' WHERE token = ?`).run(token);
+  // The preview is made at NOV_20 but opened and chosen at the real time; keep it open (and inside the 14-day handoff window)
+  // so this test doesn't expire with the calendar.
+  raw.prepare(`UPDATE menu_previews SET expires_at = '2999-01-01T00:00:00.000Z', created_at = ? WHERE token = ?`).run(new Date().toISOString(), token);
   assert.match(await (await f.get(`/api/menu-preview/view/${token}`)).text(), /Complete your order: already paid</);
   // A live checkout never counts the test order: there it is a first menu at $59.
   assert.equal((await holiday.holidayQuote(f.env, 'owner@harbor.example', 'newyear', { environment: 'live' })).price_cents, holiday.holidayFirstCents());
@@ -177,7 +178,8 @@ test('a holiday preview: six holiday designs (that holiday first), the holiday p
   const out = await res.json();
   assert.equal(res.status, 200, JSON.stringify(out));
   const token = out.token;
-  f.env.DB.raw.prepare(`UPDATE menu_previews SET expires_at = '2999-01-01T00:00:00.000Z' WHERE token = ?`).run(token);
+  // Opened and chosen at the real time: keep the preview open and inside the 14-day handoff window whatever the calendar says.
+  f.env.DB.raw.prepare(`UPDATE menu_previews SET expires_at = '2999-01-01T00:00:00.000Z', created_at = ? WHERE token = ?`).run(new Date().toISOString(), token);
   assert.equal(f.env.DB.raw.prepare(`SELECT occasion FROM menu_previews`).get().occasion, 'christmas');
   assert.equal(calls.claude, 1);
   assert.match(calls.sent[0].subject, /Your Christmas menu preview/);
