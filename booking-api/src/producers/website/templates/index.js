@@ -87,7 +87,7 @@ function gallery(d) {
 // that doesn't already carry its own events panel (Lounge and Neon do). "Plan an event" goes to the contact form.
 function noMenuEvents(d) {
   const go = d.eventsUrl ? `${esc(d.eventsUrl)}" rel="noopener` : "#visit";
-  return `<div class="mm-events"><h3>Private events</h3><p>Birthdays, work parties, catered events and full buyouts. ${d.eventsUrl ? "Book it online" : "Tell us the date and how many guests"}${d.phone ? ", or give us a call" : ""}.</p><div class="mm-events-acts"><a class="mm-events-go" href="${go}">Plan an event</a>${d.phone ? `<a class="mm-events-call" href="tel:${esc(d.tel)}">Call ${esc(d.phone)}</a>` : ""}</div></div>`;
+  return `<div class="mm-events"><h3>Private events</h3><p>${d.services ? "Planning an event with us?" : "Birthdays, work parties, catered events and full buyouts."} ${d.eventsUrl ? "Book it online" : "Tell us the date and how many guests"}${d.phone ? ", or give us a call" : ""}.</p><div class="mm-events-acts"><a class="mm-events-go" href="${go}">Plan an event</a>${d.phone ? `<a class="mm-events-call" href="tel:${esc(d.tel)}">Call ${esc(d.phone)}</a>` : ""}</div></div>`;
 }
 
 function contactForm(d, action) {

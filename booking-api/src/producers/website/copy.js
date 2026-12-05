@@ -46,7 +46,7 @@ function validateCopy(output, site) {
 }
 
 async function writeCopy(env, site, { note = "", scope }, deps) {
-  const prompt = `BUSINESS: ${site.name}\nTYPE: ${site.kind === "services" ? "services business" : "restaurant or food business"}\nSTYLE: ${site.style}\n\nOWNER'S DESCRIPTION:\n${site.about}\n\nOFFERINGS (menu or services):\n${site.offerings}\n\nADDRESS: ${site.address}\nHOURS:\n${site.hours}${note ? `\n\nREVIEWER CORRECTION FROM A PREVIOUS ATTEMPT: ${note}` : ""}`;
+  const prompt = `BUSINESS: ${site.name}\nTYPE: ${site.kind === "services" ? site.business_type || "services business" : "restaurant or food business"}\nSTYLE: ${site.style}\n\nOWNER'S DESCRIPTION:\n${site.about}\n\nOFFERINGS (${site.kind === "services" ? site.offer_label || "services" : "menu"}):\n${site.offerings}\n\nADDRESS: ${site.address}\nHOURS:\n${site.hours}${note ? `\n\nREVIEWER CORRECTION FROM A PREVIOUS ATTEMPT: ${note}` : ""}`;
   let feedback = "";
   let last = { copy: null, problems: ["No attempt was made"] };
   for (let attempt = 1; attempt <= 2; attempt++) {

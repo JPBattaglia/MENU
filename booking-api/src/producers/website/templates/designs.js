@@ -98,7 +98,7 @@ footer{padding:26px;text-align:center;color:#8a8a92;border-top:1px solid #ffffff
 <div class="hero" id="main" data-hero>${photo(d, 0, "bg")}${nameHidden(d) ? nameEl(d, "h1") : `<h1>${title}</h1>`}<p>${esc(d.tagline)}${d.intro ? ` ${esc(d.intro)}` : ""}</p>${menuBtn(d, "go")}${orderBtn(d, "go ghost")}${callBtn(d, "go ghost")}</div>
 <main>${d.sections.length ? `<section id="menu"><div class="strip" aria-hidden="true">${esc(sections(d, (s) => `${s.name || d.menuLabel} ★ `).repeat(4))}</div><h2>${d.menuLabel}</h2>${sections(d, (s) => `<div class="msec"><h3>${esc(s.name || d.menuLabel)}</h3><ol>${s.items.map((x) => item(x)).join("")}</ol></div>`)}</section>` : ""}
 <section id="about"><h2>The story</h2><div class="story"><div class="about">${aboutHtml(d)}</div>${photo(d, 1)}</div></section>
-<section id="visit"><h2>${d.address ? "Pull up" : "Holler"}</h2><div class="visit">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Where" : "Contact"}</h3>${contactLines(d)}</div></div></section></main>
+<section id="visit"><h2>${d.services ? (d.address ? "Visit us" : "Say hello") : d.address ? "Pull up" : "Holler"}</h2><div class="visit">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Where" : "Contact"}</h3>${contactLines(d)}</div></div></section></main>
 <footer>© ${year()} ${esc(d.name)}</footer>`;
     return { css, body, theme: bg, logoBg: bg };
   }
@@ -288,11 +288,11 @@ footer{text-align:center;padding:24px;border-top:3px double ${brass}66;color:#b9
     const body = `<header class="top"><a class="brand" href="#main">${logoImg(d, "logo", 40)}${shownName(d)}</a><nav aria-label="Main">${nav(d)}</nav></header>
 <div class="hero" id="main" data-hero>${photo(d, 0, "bg")}<div class="in"><div class="crest">${logoImg(d, "logo", 80)}<small>${d.address ? esc(d.address.split(",").slice(-2, -1)[0] || "Est. here") : "Welcome in"}</small>${nameEl(d, "h1")}<p>${esc(d.tagline)}</p></div>
 ${today.length ? `<p class="hours-strip">${today.map((h) => `<span>${h.day ? `<b>${esc(h.day)}</b>` : ""}${esc(h.time)}</span>`).join("")}</p>` : ""}<div>${menuBtn(d, "go")}${orderBtn(d, "go out")}${callBtn(d, "go out")}</div></div></div>
-<main>${d.sections.length ? `<section id="menu"><h2>${d.services ? "Services" : "On tap and on the menu"}</h2><p class="sub">${esc(d.name)}</p><div class="boards">${sections(d, (s) => `<div class="board">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
+<main>${d.sections.length ? `<section id="menu"><h2>${d.services ? esc(d.menuLabel) : "On tap and on the menu"}</h2><p class="sub">${esc(d.name)}</p><div class="boards">${sections(d, (s) => `<div class="board">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
 ${d.intro ? `<p class="tonight">${esc(d.intro)}</p>` : ""}
 <section id="about"><h2>The bar</h2><p class="sub">Our story</p><div class="about">${aboutHtml(d)}</div></section>
-<section id="visit"><h2>${d.address ? "Pull up a stool" : "Get in touch"}</h2><p class="sub">${d.address ? "Hours and directions" : "Contact"}</p><div class="visit">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Find us" : "Reach us"}</h3>${contactLines(d)}</div></div></section></main>
-<footer>© ${year()} ${esc(d.name)} · Please drink responsibly</footer>`;
+<section id="visit"><h2>${d.services ? (d.address ? "Visit us" : "Get in touch") : d.address ? "Pull up a stool" : "Get in touch"}</h2><p class="sub">${d.address ? "Hours and directions" : "Contact"}</p><div class="visit">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Find us" : "Reach us"}</h3>${contactLines(d)}</div></div></section></main>
+<footer>© ${year()} ${esc(d.name)} ${d.services ? "" : " · Please drink responsibly"}</footer>`;
     return { css, body, theme: green, logoBg: green };
   }
 };
@@ -302,7 +302,7 @@ ${d.intro ? `<p class="tonight">${esc(d.intro)}</p>` : ""}
 // on Home and Contact (worded as an invitation to ask, never a promise) for bars that live on parties and buyouts.
 // Only when the business takes events (d.events, common.js), the same as every other design.
 const eventsHref = (d) => (d.eventsUrl ? `${esc(d.eventsUrl)}" rel="noopener` : "#visit");
-const eventsPanel = (d, cls, btnCls) => (d.events ? `<div class="${cls}"><h3>Private events</h3><p>Planning a birthday, a work party or a full buyout? ${d.eventsUrl ? "Book it online" : "Tell us the date and how many guests"}${d.phone ? ", or give us a call" : ""}.</p><a class="${btnCls}" href="${eventsHref(d)}">Plan an event</a></div>` : "");
+const eventsPanel = (d, cls, btnCls) => (d.events ? `<div class="${cls}"><h3>Private events</h3><p>${d.services ? "Planning an event with us?" : "Planning a birthday, a work party or a full buyout?"} ${d.eventsUrl ? "Book it online" : "Tell us the date and how many guests"}${d.phone ? ", or give us a call" : ""}.</p><a class="${btnCls}" href="${eventsHref(d)}">Plan an event</a></div>` : "");
 // The navigation on a narrow screen: one swipeable row instead of hiding it.
 const NAV_SCROLL = "overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch";
 
@@ -379,12 +379,12 @@ main{max-width:1060px;margin:0 auto;padding:0 20px}h2{font:clamp(40px,6vw,68px)/
 .visit{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-bottom:90px}.visit>div{background:${panel};border:1px solid ${brass}33;padding:28px}.visit h3{font:24px Italiana,serif;letter-spacing:.1em;color:${brass};margin:0 0 12px}.hours{display:grid;grid-template-columns:auto 1fr;gap:6px 20px}.hours .wide{grid-column:1/3}.visit a{color:${cream}}
 footer{text-align:center;padding:26px;border-top:1px solid ${brass}40;color:${dim};font-size:13px;letter-spacing:.16em;text-transform:uppercase}`;
     const body = `<header class="top"><a class="brand" href="#main">${logoImg(d, "logo", 40)}${shownName(d)}</a><nav aria-label="Main">${nav(d)}</nav></header>
-<div class="hero" id="main" data-hero><div class="arch">${photo(d, 0, "bg")}<div class="in">${logoImg(d, "logo", 84)}<small>${d.address ? esc(d.address.split(",").slice(-2, -1)[0]?.trim() || "Cocktails") : "Cocktails"}</small>${nameEl(d, "h1")}<p>${esc(d.tagline)}</p></div></div>
+<div class="hero" id="main" data-hero><div class="arch">${photo(d, 0, "bg")}<div class="in">${logoImg(d, "logo", 84)}<small>${d.address ? esc(d.address.split(",").slice(-2, -1)[0]?.trim() || (d.services ? "Welcome" : "Cocktails")) : d.services ? "Welcome" : "Cocktails"}</small>${nameEl(d, "h1")}<p>${esc(d.tagline)}</p></div></div>
 <div class="btns">${menuBtn(d, "go")}${d.events ? `<a class="go line" href="${eventsHref(d)}">Private events</a>` : ""}${orderBtn(d, "go line")}${callBtn(d, "go line")}</div></div>
-<main>${d.sections.length ? `<section id="menu"><h2>${d.services ? "Services" : "The list"}</h2><p class="rule">${d.services ? "What we do" : "The menu"}</p><div class="menu-grid">${sections(d, (s) => `<div class="msec">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
+<main>${d.sections.length ? `<section id="menu"><h2>${d.services ? esc(d.menuLabel) : "The list"}</h2><p class="rule">${d.services ? "What we offer" : "The menu"}</p><div class="menu-grid">${sections(d, (s) => `<div class="msec">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
 <section id="about"><h2>The room</h2><p class="rule">Our story</p><div class="about">${aboutHtml(d)}</div></section>
 <section id="visit"><h2>${d.address ? "Join us" : "Get in touch"}</h2><p class="rule">${d.address ? "Hours, directions and events" : "Contact and events"}</p>${eventsPanel(d, "events", "go")}<div class="visit">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Find us" : "Reach us"}</h3>${contactLines(d)}</div></div></section></main>
-<footer>© ${year()} ${esc(d.name)} · Please drink responsibly</footer>`;
+<footer>© ${year()} ${esc(d.name)} ${d.services ? "" : " · Please drink responsibly"}</footer>`;
     return { css, body, theme: bg, logoBg: bg };
   }
 };
@@ -420,11 +420,11 @@ footer{text-align:center;padding:26px;border-top:1px solid #ffffff14;color:#9a93
     const body = `<header class="top"><a class="brand" href="#main">${logoImg(d, "logo", 40)}${shownName(d)}</a><nav aria-label="Main">${nav(d)}</nav></header>
 <div class="hero" id="main" data-hero>${photo(d, 0, "bg")}<div class="in">${today.length ? `<span class="open">COME ON IN</span><br>` : ""}<div class="sign">${logoImg(d, "logo", 84)}${nameEl(d, "h1")}</div><p class="tag">${esc(d.tagline)}</p>
 ${today.length ? `<p class="strip">${today.map((h) => `<span>${h.day ? `<b>${esc(h.day)}</b>` : ""}${esc(h.time)}</span>`).join("")}</p>` : ""}<div class="btns">${menuBtn(d, "go")}${d.events ? `<a class="go out" href="${eventsHref(d)}">Throw a party</a>` : ""}${orderBtn(d, "go out")}${callBtn(d, "go out")}</div></div></div>
-<main>${d.sections.length ? `<section id="menu"><h2>${d.services ? "Services" : "On the menu"}</h2><div class="boards">${sections(d, (s) => `<div class="board">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
+<main>${d.sections.length ? `<section id="menu"><h2>${d.services ? esc(d.menuLabel) : "On the menu"}</h2><div class="boards">${sections(d, (s) => `<div class="board">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</div></section>` : ""}
 ${d.intro ? `<p class="about" style="margin-top:70px">${esc(d.intro)}</p>` : ""}
 <section id="about"><h2>Our bar</h2><div class="about">${aboutHtml(d)}</div></section>
 <section id="visit"><h2>${d.address ? "Find the glow" : "Get in touch"}</h2>${eventsPanel(d, "party", "go")}<div class="visit">${d.hours.length || d.phone ? `<div><h3>Hours</h3>${hoursList(d)}</div>` : ""}<div><h3>${d.address ? "Where" : "Contact"}</h3>${contactLines(d)}</div></div></section></main>
-<footer>© ${year()} ${esc(d.name)} · Please drink responsibly</footer>`;
+<footer>© ${year()} ${esc(d.name)} ${d.services ? "" : " · Please drink responsibly"}</footer>`;
     return { css, body, theme: bg, logoBg: bg };
   }
 };
