@@ -36,14 +36,15 @@ function siteData(site, copy) {
     sections, hours, address: site.address || "", phone: site.phone || "", tel: digits(site.phone), email: site.email || "", map,
     social: [["Instagram", site.instagram], ["Facebook", site.facebook], ["TikTok", site.tiktok], ["Yelp", site.yelp]].filter(([, u]) => /^https:\/\//.test(String(u || ""))),
     order: /^https:\/\//.test(String(site.order_url || "")) ? site.order_url : "",
-    orderLabel: ["Order online", "Book a table", "Book now"].includes(site.order_label) ? site.order_label : "",
+    orderLabel: (services ? ["Book now", "Book an appointment", "Donate", "Join us", "Register", "Contact us"] : ["Order online", "Book a table", "Book now"]).includes(site.order_label) ? site.order_label : "",
     // Private events (owner, Dec 4, 2026: "whenever a site has a booking option then all sites include it and whenever
     // they don't then the templates don't show any booking button"). Every design shows the private-events panel, or
     // none does. Set from their current website (site-look.js) or the Customize box; with neither, a place with no
     // menu still leads with events (owner, Dec 2, 2026). "Plan an event" opens their own booking page when they have one.
-    events: typeof site.events === "boolean" ? site.events : !sections.length,
+    // A business that isn't food or drink (general mode) never gets events by default: no menu is normal for it.
+    events: typeof site.events === "boolean" ? site.events : !services && !sections.length,
     eventsUrl: /^https:\/\//.test(String(site.events_url || "")) ? site.events_url : "",
-    logo: site.logo || null, logoMode: site.logo_bg || "auto", hideName: site.hide_name === true, ...arrangePhotos(site), menuLabel: services ? "Services" : "Menu", services
+    logo: site.logo || null, logoMode: site.logo_bg || "auto", hideName: site.hide_name === true, ...arrangePhotos(site), menuLabel: services ? (/^[\p{L}][\p{L}\p{N} &'-]{0,23}$/u.test(site.offer_label || "") ? site.offer_label : "Services") : "Menu", services
   };
 }
 
@@ -84,7 +85,7 @@ const nav = (d, extra = "") => [["#main", "Home"], ["#menu", d.menuLabel], ["#ab
 
 const callBtn = (d, cls) => (d.phone ? `<a class="${cls}" href="tel:${esc(d.tel)}">Call ${esc(d.phone)}</a>` : "");
 const orderBtn = (d, cls) => (d.order ? `<a class="${cls}" href="${esc(d.order)}" rel="noopener">${esc(d.orderLabel || (d.services ? "Book now" : "Order online"))}</a>` : "");
-const menuBtn = (d, cls) => (d.sections.length ? `<a class="${cls}" href="#menu">See the ${esc(d.menuLabel.toLowerCase())}</a>` : "");
+const menuBtn = (d, cls) => (d.sections.length ? `<a class="${cls}" href="#menu">See ${d.services ? "our" : "the"} ${esc(d.menuLabel.toLowerCase())}</a>` : "");
 
 function item(i, { leader = false } = {}) {
   return `<li class="item"><div class="item-top"><span class="item-name">${esc(i.name)}</span>${leader && i.price ? '<span class="leader" aria-hidden="true"></span>' : ""}${i.price ? `<span class="item-price">${esc(i.price)}</span>` : ""}</div>${i.description ? `<p class="item-desc">${esc(i.description)}</p>` : ""}</li>`;

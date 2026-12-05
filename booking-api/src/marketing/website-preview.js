@@ -117,7 +117,23 @@ const FACTS_SCHEMA = {
 };
 const FACTS_SYSTEM = "You read a small business's web page and copy out facts. Use ONLY what the page text says. Never guess, never fill a gap, never add a price or a dish that isn't written. Leave a field empty when the page doesn't say it.";
 
-async function factsFromWebsite(env, url, scope, deps = {}) {
+// General mode (owner, Dec 5, 2026: "do something similar for this and any other site in general with 12 templates"):
+// a business that isn't food or drink. What it offers (services, programs, classes…) takes the Menu page's place,
+// under a heading that fits it.
+const GENERAL_SCHEMA = {
+  type: "object",
+  properties: {
+    ...FACTS_SCHEMA.properties,
+    hours: { type: "string", description: "Opening hours, office hours or regular service/class times, one line per day or range like 'Mon-Fri: 9am-5pm', or empty." },
+    offerings: { type: "string", description: "What the business offers as listed on the page (services, programs, classes, events, products), one per line as 'Name | short description | $price' (price only if written), grouped with '# Section' lines. Empty if none are listed." },
+    offer_label: { type: "string", description: "A one or two word page heading for those offerings that suits this business, e.g. Services, Programs, Classes, Treatments, Our work. Empty if there are no offerings." },
+    business_type: { type: "string", description: "What kind of organization or business this is, in 1-4 plain words, e.g. synagogue, hair salon, law firm, yoga studio." }
+  },
+  required: ["about", "phone", "address", "hours", "offerings", "offer_label", "business_type"]
+};
+const GENERAL_SYSTEM = FACTS_SYSTEM.replace("never add a price or a dish that isn't written", "never add a price, a service or a program that isn't written");
+
+async function factsFromWebsite(env, url, scope, deps = {}, { general = false } = {}) {
   let target;
   try { target = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`); } catch { return null; }
   const fetcher = deps.fetcher || fetch;
@@ -125,9 +141,16 @@ async function factsFromWebsite(env, url, scope, deps = {}) {
   if (!response?.ok || !/text\/html/i.test(response.headers.get("content-type") || "")) return null;
   const text = extractReadableText(await response.text()).slice(0, 12000);
   if (text.length < 80) return null;
-  const result = await generate(env, { purpose: "website_preview_facts", system: FACTS_SYSTEM, prompt: `WEB PAGE TEXT (${target.hostname}):\n${text}`, schema: FACTS_SCHEMA, scope, maxTokens: 2500 }, deps.generate);
+  const result = await generate(env, { purpose: "website_preview_facts", system: general ? GENERAL_SYSTEM : FACTS_SYSTEM, prompt: `WEB PAGE TEXT (${target.hostname}):\n${text}`, schema: general ? GENERAL_SCHEMA : FACTS_SCHEMA, scope, maxTokens: 2500 }, deps.generate);
   const out = result.output || {};
-  return { about: cleanText(out.about, 1500), phone: oneLine(out.phone, 30), address: oneLine(out.address, 160), hours: cleanText(out.hours, 400), offerings: cleanText(out.offerings, 4000), source_text: text };
+  return { about: cleanText(out.about, 1500), phone: oneLine(out.phone, 30), address: oneLine(out.address, 160), hours: cleanText(out.hours, 400), offerings: cleanText(out.offerings, 4000),
+    ...(general ? { offer_label: offerLabel(out.offer_label), business_type: oneLine(out.business_type, 40) } : {}), source_text: text };
+}
+
+// A short page heading for a general business's offerings ("Programs"), or "" to use "Services".
+function offerLabel(value) {
+  const v = oneLine(value, 24).replace(/[^\p{L}\p{N} &'-]/gu, "").trim();
+  return /^\p{L}/u.test(v) && v.split(/\s+/).length <= 3 ? v.charAt(0).toUpperCase() + v.slice(1) : "";
 }
 
 // The preview bar, a watermark on every screen, no printing, noindex. Same rules as the menu preview.
@@ -159,8 +182,11 @@ const SOCIAL_FIELDS = [
   ["yelp", "Yelp", ["yelp.com"], ""]
 ];
 const ORDER_LABELS = ["Order online", "Book a table", "Book now"];
+// General mode (owner, Dec 5, 2026): the main button of a business that isn't food or drink.
+const GENERAL_LABELS = ["Book now", "Book an appointment", "Donate", "Join us", "Register", "Contact us"];
+const labelsFor = (site) => (site?.kind === "services" ? GENERAL_LABELS : ORDER_LABELS);
 // Private events on or off for every design (templates/common.js siteData): their choice, else on only with no menu.
-const eventsOn = (site) => (typeof site.events === "boolean" ? site.events : !parseOfferings(site.offerings).length);
+const eventsOn = (site) => (typeof site.events === "boolean" ? site.events : site.kind !== "services" && !parseOfferings(site.offerings).length);
 const aboutText = (site, copy) => site.about_text || (copy?.about || []).join("\n\n");
 
 function detailFields(site = {}, copy = {}) {
@@ -176,8 +202,8 @@ function detailFields(site = {}, copy = {}) {
   <label>Hours <small>(one line per day or group, e.g. Mon-Fri: 8am-3pm)</small><textarea name="hours" rows="4" maxlength="400">${v(site.hours)}</textarea></label></details>
   <details class="mm-own-group" name="mm-own-g"><summary>Social and order links</summary>
   ${SOCIAL_FIELDS.map(([name, label]) => field(name, label, site[name], 'inputmode="url" maxlength="300"', name === "instagram" || name === "tiktok" ? "(link or @name)" : "(link)")).join("\n  ")}
-  ${field("order_url", "Order or booking link", site.order_url, 'type="url" inputmode="url" maxlength="300"', "(DoorDash, Toast, OpenTable…)")}
-  <label>Button says <select name="order_label">${ORDER_LABELS.map((l) => `<option${(site.order_label || ORDER_LABELS[0]) === l ? " selected" : ""}>${l}</option>`).join("")}</select></label></details>
+  ${field("order_url", site.kind === "services" ? "Main button link" : "Order or booking link", site.order_url, 'type="url" inputmode="url" maxlength="300"', site.kind === "services" ? "(booking, donation or sign-up page)" : "(DoorDash, Toast, OpenTable…)")}
+  <label>Button says <select name="order_label">${labelsFor(site).map((l) => `<option${(site.order_label || labelsFor(site)[0]) === l ? " selected" : ""}>${l}</option>`).join("")}</select></label></details>
   <details class="mm-own-group" name="mm-own-g"><summary>Private events</summary>
   <input type="hidden" name="events" value="0"><label class="mm-own-check"><input type="checkbox" name="events" value="1"${eventsOn(site) ? " checked" : ""}> We host private events (shows an events section and button in every design)</label>
   ${field("events_url", "Event booking link", site.events_url, 'type="url" inputmode="url" maxlength="300"', "(optional: PerfectVenue, Tripleseat…; blank sends guests to your Contact page)")}</details>`;
@@ -229,7 +255,7 @@ function applyDetails(site, form) {
     if (r.error) return { error: `Event booking link: ${r.error}` };
     site.events_url = r.value;
   }
-  if (form.has("order_label")) site.order_label = ORDER_LABELS.includes(form.get("order_label")) ? form.get("order_label") : ORDER_LABELS[0];
+  if (form.has("order_label")) site.order_label = labelsFor(site).includes(form.get("order_label")) ? form.get("order_label") : labelsFor(site)[0];
   return {};
 }
 
@@ -386,12 +412,13 @@ ${photoPicker(token, d.key, site)}`;
 // Copy for when the AI copy fails its checks twice: plain, factual, nothing claimed.
 function fallbackCopy(site, place) {
   const where = place ? ` in ${place}` : "";
-  const what = site.kind === "services" ? "local business" : "food and drink business";
+  const what = site.kind === "services" ? site.business_type || "local business" : "food and drink business";
+  const offer = site.kind === "services" ? `${(site.offer_label || "services").toLowerCase()}, ` : "menu, ";
   return {
-    tagline: `${site.kind === "services" ? "Local services" : "Food and drink"}${where}`.slice(0, 80),
-    intro: `Welcome to ${site.name}. Find our ${site.offerings ? "menu, " : ""}hours and directions here, and call us with any questions.`,
+    tagline: `${site.kind === "services" ? "Welcome to " + site.name : "Food and drink"}${where}`.slice(0, 80),
+    intro: `Welcome to ${site.name}. Find our ${site.offerings ? offer : ""}hours and directions here, and call us with any questions.`,
     about: [`${site.name} is a ${what}${where}.`, ...(site.about && site.about.length < 600 && !site.about.startsWith(site.name) ? [site.about] : [])],
-    meta_description: `${site.name}${where}: ${site.offerings ? "menu, " : ""}opening hours, address and phone number.`.slice(0, 160),
+    meta_description: `${site.name}${where}: ${site.offerings ? offer : ""}opening hours, address and phone number.`.slice(0, 160),
     meta_about: `About ${site.name}, a ${what}${where}.`.slice(0, 160)
   };
 }
@@ -411,7 +438,7 @@ async function applyLook(env, token, site, look) {
   if (look.brand && hexOk(look.brand)) site.brand = look.brand;
   for (const [name] of SOCIAL_FIELDS) if (look.links?.[name]) site[name] = look.links[name];
   if (look.events?.found) { site.events = true; if (look.events.url) site.events_url = look.events.url; }
-  if (look.links?.order_url) { site.order_url = look.links.order_url; site.order_label = ORDER_LABELS.includes(look.links.order_label) ? look.links.order_label : ORDER_LABELS[0]; }
+  if (look.links?.order_url && site.kind !== "services") { site.order_url = look.links.order_url; site.order_label = ORDER_LABELS.includes(look.links.order_label) ? look.links.order_label : ORDER_LABELS[0]; }
 }
 
 // Builds and stores the pages. Facts: { kind, about, offerings, phone, address, hours, city, cuisine }.
@@ -420,7 +447,8 @@ async function buildAndStore(env, token, business, facts, { scope, prospect = fa
   const kindWords = facts.cuisine ? `${facts.cuisine} ${facts.kind === "services" ? "business" : "spot"}` : "";
   const site = {
     name: business, kind: facts.kind === "services" ? "services" : "restaurant",
-    about: facts.about || `${business}${kindWords ? ` is a ${kindWords}` : " is a local business"}${place ? ` in ${place}` : ""}.`,
+    ...(facts.kind === "services" ? { offer_label: facts.offer_label || "", business_type: facts.business_type || "" } : {}),
+    about: facts.about || `${business}${kindWords ? ` is a ${kindWords}` : facts.business_type ? ` is a ${facts.business_type}` : " is a local business"}${place ? ` in ${place}` : ""}.`,
     offerings: facts.offerings || "", phone: facts.phone || "", address: facts.address || "", hours: facts.hours || "",
     email: "", style: facts.style || "modern", brand: "", facebook: "", instagram: "", photos: [], logo: null
   };
@@ -468,12 +496,14 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
   const body = await request.json().catch(() => null);
   // No menu (owner, Dec 2, 2026): a bar or venue that serves no food (catering, buyouts) gets its site from its own
   // website instead, with private events where the menu would be (templates/index.js noMenuEvents).
-  const noMenu = body?.no_menu === true;
+  // General mode is rep mode only for now (owner, Dec 5, 2026): built from their website, never from a menu.
+  const general = body?.kind === "services" && await isRep(env, body?.rep);
+  const noMenu = body?.no_menu === true || general;
   const requestId = noMenu ? "" : String(body?.request_id || "").toLowerCase();
   const email = oneLine(body?.email, 150).toLowerCase();
   const business = oneLine(body?.business, 150);
   if (noMenu && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !business || !oneLine(body?.website, 300))) {
-    return json({ ok: false, error: "Add your business name, email and website." }, 400);
+    return json({ ok: false, error: general ? "Add the business name and its website." : "Add your business name, email and website." }, 400);
   }
   if (!noMenu && (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !business)) {
     return json({ ok: false, error: "Add your business name, email and menu file." }, 400);
@@ -530,12 +560,15 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
     const website = oneLine(body?.website, 300) || listing?.website || "";
     // Their own look from the same website (Nov 19, 2026): logo, photos, colour and links, found while the menu is read.
     const [site, look, read] = await Promise.all([
-      website ? factsFromWebsite(env, website, scope, deps).catch(() => null) : null,
+      website ? factsFromWebsite(env, website, scope, deps, { general }).catch(() => null) : null,
       website ? (deps.siteLook || findSiteLook)(website, env, { fetcher: deps.fetcher || fetch }).catch(() => null) : null,
-      block ? readMenuWithClaude(block, env) : null
+      // A link that led to a page with no menu items on it (Am Tikvah, Dec 5, 2026): with their website to build from,
+      // the site is made without a menu, as for a place with no menu (Dec 2), instead of failing.
+      block ? readMenuWithClaude(block, env).catch((error) => (website ? null : Promise.reject(error))) : null
     ]);
     const facts = {
-      kind: "restaurant", city, cuisine: listing?.cuisine || "",
+      kind: general ? "services" : "restaurant", city, cuisine: general ? "" : listing?.cuisine || "",
+      offer_label: site?.offer_label || "", business_type: site?.business_type || "",
       offerings: (read ? offeringsFromMenu(read.menu) : "") || site?.offerings || "",
       about: site?.about || "",
       phone: oneLine(body?.phone, 30) || site?.phone || listing?.phone || "",
@@ -543,7 +576,7 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
       hours: cleanText(body?.hours, 400) || site?.hours || listing?.hours || "",
       look
     };
-    if (noMenu ? !site && !facts.phone && !facts.address : !facts.offerings) throw new Error(noMenu ? "nothing could be read from the website" : "no menu items could be read");
+    if (noMenu || !read ? !site && !facts.offerings && !facts.phone && !facts.address : !facts.offerings) throw new Error(noMenu || !read ? "nothing could be read from the website" : "no menu items could be read");
     built = await buildAndStore(env, token, business, facts, { scope, deps });
     await env.DB.prepare(`UPDATE website_previews SET status = 'READY', page_count = ?, facts_json = ? WHERE token = ?`).bind(built.pages, factsJson(built.site), token).run();
   } catch (error) {
@@ -647,8 +680,8 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
         { name: "hours", type: "textarea", label: "Hours", hint: "One line per day or group, like Mon-Fri: 8am-3pm", max: 400, value: site.hours || "" },
         { group: "Social and order links" },
         ...SOCIAL_FIELDS.map(([name, label]) => text(name, label, site[name], { input: "url", hint: name === "instagram" || name === "tiktok" ? "Link or @name" : "Link", max: 300 })),
-        text("order_url", "Order or booking link", site.order_url, { input: "url", hint: "DoorDash, Toast, OpenTable…", max: 300 }),
-        { name: "order_label", type: "select", label: "Button says", value: site.order_label || ORDER_LABELS[0], options: ORDER_LABELS.map((l) => [l, l]) },
+        text("order_url", site.kind === "services" ? "Main button link" : "Order or booking link", site.order_url, { input: "url", hint: site.kind === "services" ? "Booking, donation or sign-up page" : "DoorDash, Toast, OpenTable…", max: 300 }),
+        { name: "order_label", type: "select", label: "Button says", value: site.order_label || labelsFor(site)[0], options: labelsFor(site).map((l) => [l, l]) },
         { group: "Private events" },
         { name: "events", type: "checkbox", label: "We host private events (shows an events section and button in every design)", value: eventsOn(site), off: "0" },
         text("events_url", "Event booking link", site.events_url, { input: "url", hint: "Optional: PerfectVenue, Tripleseat… Blank sends guests to your Contact page", max: 300 })

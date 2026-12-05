@@ -29,7 +29,7 @@ function setup() {
 }
 
 // Claude: the menu read (record_menu), the copy and the page facts (generate's tool), by what each request asks for.
-function stubApis(t, { site = '<html><body><h1>Sample Pizza</h1><p>Family pizzeria serving Margherita and Marinara. Call (415) 555-0100. 1 Main St, San Francisco. Open Mon-Sun 11am-9pm.</p></body></html>', pageFacts = PAGE_FACTS } = {}) {
+function stubApis(t, { menu = MENU, site = '<html><body><h1>Sample Pizza</h1><p>Family pizzeria serving Margherita and Marinara. Call (415) 555-0100. 1 Main St, San Francisco. Open Mon-Sun 11am-9pm.</p></body></html>', pageFacts = PAGE_FACTS } = {}) {
   const calls = { menu: 0, copy: 0, facts: 0, email: 0, site: 0 };
   const original = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
@@ -37,7 +37,7 @@ function stubApis(t, { site = '<html><body><h1>Sample Pizza</h1><p>Family pizzer
     if (url === 'https://api.anthropic.com/v1/messages') {
       const body = JSON.parse(init.body);
       const tool = body.tools?.[0]?.name;
-      if (tool === 'record_menu') { calls.menu++; return Response.json({ model: 'claude-test', content: [{ type: 'tool_use', name: 'record_menu', input: MENU }], usage: { input_tokens: 1, output_tokens: 1 } }); }
+      if (tool === 'record_menu') { calls.menu++; return Response.json({ model: 'claude-test', content: [{ type: 'tool_use', name: 'record_menu', input: menu }], usage: { input_tokens: 1, output_tokens: 1 } }); }
       const facts = JSON.stringify(body.tools[0].input_schema).includes('phone number exactly');
       if (facts) calls.facts++; else calls.copy++;
       return Response.json({ model: 'claude-test', content: [{ type: 'tool_use', name: tool, input: facts ? pageFacts : COPY }], usage: { input_tokens: 1, output_tokens: 1 } });
@@ -453,6 +453,36 @@ test('no menu: a bar is built from its website with private events up front, no 
   const row = f.env.DB.raw.prepare(`SELECT request_id, ip_hash FROM website_previews WHERE token = ?`).get(out.token);
   assert.equal(row.request_id, null);
   assert.ok(row.ip_hash.length === 64, 'the connection is hashed for the daily limit');
+});
+
+test('general mode (rep only): a business that is not food or drink gets its site from its website, its offerings under their own heading (owner, Dec 5, 2026)', async (t) => {
+  const f = setup();
+  f.env.PRODUCTION_RUNNER_SECRET = 'test-secret';
+  const { signLinkToken } = await import('./src/lib/links.js');
+  const rep = await signLinkToken(f.env, { kind: 'menu-rep', id: 'owner', ttlDays: 1 });
+  const calls = stubApis(t, { pageFacts: { about: 'A welcoming congregation in San Francisco.', phone: '(415) 555-0100', address: '1 Main St, San Francisco', hours: 'Fri: 7pm Shabbat services', offerings: '# Programs\nShabbat services | Friday evenings |\nHebrew school | Sunday mornings |', offer_label: 'programs', business_type: 'synagogue' } });
+  // Without rep mode, "kind" is ignored: it is the food generator, which needs a menu.
+  assert.equal((await f.create({ kind: 'services', email: 'a@b.example', business: 'Sample Shul', website: 'https://pizza.example/' })).status, 400);
+  const out = await (await f.create({ kind: 'services', rep, email: 'rep@pizza.example', business: 'Sample Shul', website: 'https://pizza.example/' })).json();
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(calls.menu, 0, 'no menu read');
+  const data = JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text());
+  assert.equal(data.site.kind, 'services');
+  assert.equal(data.site.offer_label, 'Programs');
+  for (const key of ['bistro', 'trattoria', 'taproom', 'lounge', 'neon', 'pop']) {
+    const home = await (await f.get(`/api/website-preview/view/${out.token}/d/${key}/index.html`)).text();
+    const page = await (await f.get(`/api/website-preview/view/${out.token}/d/${key}/menu.html`)).text();
+    assert.match(page, /Hebrew school/, `${key}: the programs page`);
+    assert.match(home + page, />Programs</, `${key}: headed Programs`);
+    assert.doesNotMatch(home + page, /drink responsibly|<h3>Private events|Cocktails|Pull up|>Menu</, `${key}: no food or bar words`);
+  }
+});
+
+test('a menu link that turns out to have no menu items still builds the site from the website (Dec 5, 2026)', async (t) => {
+  const f = setup();
+  stubApis(t, { menu: { sections: [] } });
+  const out = await (await f.create({ request_id: await f.upload(), email: 'owner@pizza.example', business: 'Sample Pizza', website: 'https://pizza.example/' })).json();
+  assert.equal(out.ok, true, JSON.stringify(out));
 });
 
 test('private events: in every design when the business takes them, in none when it does not (owner, Dec 4, 2026)', async () => {

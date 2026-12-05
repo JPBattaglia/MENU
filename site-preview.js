@@ -34,7 +34,26 @@
     note.className = 'mm-try-rep';
     note.textContent = 'Rep mode is on for this device.';
     form.prepend(note);
+    // General mode (owner, Dec 5, 2026), rep mode only for now: a business that isn't food or drink gets its site
+    // built from its own website, with what it offers (services, programs, classes) where the menu would be.
+    const fileLabel = form.querySelector('label[for="site_file"]'), linkLabel = form.querySelector('label[for="site_link"]');
+    if (fileLabel && linkLabel) {
+      const pick = document.createElement('div');
+      pick.innerHTML = '<label for="site_kind">Kind of business</label><select id="site_kind"><option value="food">Food or drink (built from a menu)</option><option value="services">Any other business (built from its website)</option></select>';
+      fileLabel.before(...pick.childNodes);
+      const linkText = linkLabel.innerHTML;
+      const linkHolder = $('site_link').placeholder;
+      $('site_kind').addEventListener('change', () => {
+        const other = $('site_kind').value === 'services';
+        fileLabel.hidden = $('site_file').hidden = other;
+        linkLabel.innerHTML = other ? 'Their website' : linkText;
+        $('site_link').placeholder = other ? 'www.theirplace.org' : linkHolder;
+        const current = form.querySelector('label[for="site_current"]');
+        if (current) current.hidden = $('site_current').hidden = other;
+      });
+    }
   }
+  const generalMode = () => Boolean(rep) && $('site_kind')?.value === 'services';
 
   const say = (html, isError = false) => { stopWait(); status.innerHTML = html; status.classList.toggle('is-error', isError); };
 
@@ -88,13 +107,17 @@
     // A likely typo (gmial.com, .con) is pointed out once; tapping again sends it as typed (Nov 16, 2026).
     const typo = !rep && window.MenuMadeDocuments?.emailTypo?.(email);
     if (typo && form.dataset.typoWarned !== email) { form.dataset.typoWarned = email; say(`Did you mean <strong>${esc(typo)}</strong>? Fix the email, or tap again to use it as typed.`, true); $('site_email').focus(); return; }
+    const general = generalMode();
+    if (general) file = null;
+    if (general && !$('site_link')?.value.trim()) { say('Add their website.', true); $('site_link').focus(); return; }
     if (!file && !link) { say('Choose your menu file (a Word document, a PDF or a photo), or paste a link to your menu.', true); $('site_file').focus(); return; }
     if (file && !/\.(docx|pdf|png|jpe?g|webp)$/i.test(file.name)) { say(/\.doc$/i.test(file.name) ? 'That is an older Word file (.doc). In Word, choose Save As and pick Word Document (.docx) or PDF, then try again.' : 'Previews work from a Word document (.docx), a PDF or a photo (PNG, JPEG or WebP).', true); return; }
     let withoutMenu = false;
-    busy = true; button.disabled = true; button.textContent = file ? 'Sending your menu…' : 'Finding your menu…';
-    showWait(file ? ['Sending your menu…'] : ['Opening your link…', 'Finding your menu on the page…'], file ? 'a few seconds' : 'up to half a minute');
+    busy = true; button.disabled = true; button.textContent = general ? 'Reading their website…' : file ? 'Sending your menu…' : 'Finding your menu…';
+    if (!general) showWait(file ? ['Sending your menu…'] : ['Opening your link…', 'Finding your menu on the page…'], file ? 'a few seconds' : 'up to half a minute');
     try {
-      if (!file) {
+      if (general) withoutMenu = true;
+      else if (!file) {
         try { file = await window.MenuMadeDocuments.fromLink(link); } catch (error) {
           if (!(NO_MENU.test(error?.message || '') && siteOf(link))) throw error;
           withoutMenu = true;
@@ -111,12 +134,12 @@
         upload = { key, requestId };
       }
       button.textContent = 'Building your website…';
-      showWait([withoutMenu ? 'Reading your website…' : 'Reading your menu…', 'Writing your pages…', 'Building your website in every design…', 'Almost there…'], 'usually about a minute');
+      showWait([withoutMenu ? (general ? 'Reading their website…' : 'Reading your website…') : 'Reading your menu…', 'Writing your pages…', 'Building your website in every design…', 'Almost there…'], 'usually about a minute');
       window.MenuMadeFunnel?.track?.('website_preview_start');
       const response = await fetch(API + '/api/website-preview/create', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...(withoutMenu ? { no_menu: true } : { request_id: upload.requestId }), email, business, phone: $('site_phone').value, address: $('site_address').value,
-          hours: $('site_hours').value, website: $('site_current').value.trim() || siteOf($('site_link')?.value || ''), city: $('site_city')?.value || '', tracking: window.MenuMadeFunnel?.tracking?.() || {}, ...(rep ? { rep } : {}), ...(window.MenuMadeSandbox === true ? { sandbox: true, sandbox_token: window.MenuMadeSandboxToken } : {}) })
+        body: JSON.stringify({ ...(withoutMenu ? { no_menu: true } : { request_id: upload.requestId }), ...(general ? { kind: 'services' } : {}), email, business, phone: $('site_phone').value, address: $('site_address').value,
+          hours: $('site_hours').value, website: general ? $('site_link').value.trim() : $('site_current').value.trim() || siteOf($('site_link')?.value || ''), city: $('site_city')?.value || '', tracking: window.MenuMadeFunnel?.tracking?.() || {}, ...(rep ? { rep } : {}), ...(window.MenuMadeSandbox === true ? { sandbox: true, sandbox_token: window.MenuMadeSandboxToken } : {}) })
       });
       const result = await response.json().catch(() => null);
       if (response.ok && result?.ok && result.url) {
