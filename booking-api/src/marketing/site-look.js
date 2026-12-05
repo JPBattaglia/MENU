@@ -219,4 +219,4 @@ async function findSiteLook(raw, env, { fetcher = fetch } = {}) {
   }
 }
 
-export { findSiteLook, logoCandidates, brandColor, findLinks, findEvents };
+export { findSiteLook, logoCandidates, brandColor, findLinks, findEvents, pageHtml };

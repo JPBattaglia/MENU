@@ -34,7 +34,7 @@ import { ownerEmailAddress } from "../lib/config.js";
 import { verifyRenderer } from "../producers/social-posts/render-jobs.js";
 import { DRAFTS_AUDIENCE, DRAFTS_WORKFLOW } from "./prospects.js";
 import { readProspectMenu } from "./demo-menu.js";
-import { findSiteLook } from "./site-look.js";
+import { findSiteLook, pageHtml } from "./site-look.js";
 import { lookupListing } from "./listing-lookup.js";
 import { addMoodPhotos, hasSamplePhotos, ownPhotoCount } from "../producers/website/mood.js";
 
@@ -136,10 +136,14 @@ const GENERAL_SYSTEM = FACTS_SYSTEM.replace("never add a price or a dish that is
 async function factsFromWebsite(env, url, scope, deps = {}, { general = false } = {}) {
   let target;
   try { target = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`); } catch { return null; }
+  // Some sites turn away anything that isn't a browser (Am Tikvah's, Dec 5, 2026: "406"): then pageHtml opens the
+  // page in Cloudflare's browser, the same way the logo and photos are found.
   const fetcher = deps.fetcher || fetch;
   const response = await fetcher(target.toString(), { headers: { "User-Agent": "Menu-Made-Automation/1.0", Accept: "text/html" }, redirect: "follow" }).catch(() => null);
-  if (!response?.ok || !/text\/html/i.test(response.headers.get("content-type") || "")) return null;
-  const text = extractReadableText(await response.text()).slice(0, 12000);
+  let html = response?.ok && /text\/html/i.test(response.headers.get("content-type") || "") ? await response.text() : "";
+  if (!html) html = (await pageHtml(target, env, fetcher).catch(() => null))?.html || "";
+  if (!html) return null;
+  const text = extractReadableText(html).slice(0, 12000);
   if (text.length < 80) return null;
   const result = await generate(env, { purpose: "website_preview_facts", system: general ? GENERAL_SYSTEM : FACTS_SYSTEM, prompt: `WEB PAGE TEXT (${target.hostname}):\n${text}`, schema: general ? GENERAL_SCHEMA : FACTS_SCHEMA, scope, maxTokens: 2500 }, deps.generate);
   const out = result.output || {};
