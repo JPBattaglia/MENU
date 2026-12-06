@@ -397,7 +397,8 @@ function photoPicker(token, designKey, site) {
     b.onclick = function () { open(img.getAttribute("data-spot")); };
     document.body.appendChild(b); btns.push(b);
   });
-  // A page band with "No photo" has no image to sit on: its button goes at the top of the page instead.
+  // A page band with "No photo" has no image to sit on: its button goes at the top of the page instead
+  // (top-right of <main>, placed the same way as the photo buttons, so it scrolls with the page too).
   var path = location.pathname.split("/").pop() || "index.html", band = { "menu.html": "menu", "about.html": "about", "contact.html": "contact" }[path];
   if (band && !document.querySelector('img[data-spot="' + band + '"]') && D.photos.length) {
     var main = document.querySelector("main"), b = document.createElement("button"); b.type = "button"; b.className = "mm-spot-btn"; b.innerHTML = CAM + "<span>Add a photo here</span>"; b._img = main || document.body;
