@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findSiteLook, logoCandidates, brandColor, findLinks, findEvents } from './src/marketing/site-look.js';
+import { findSiteLook, logoCandidates, brandColor, findLinks, findEvents, samePhotoKey } from './src/marketing/site-look.js';
 
 function jpeg(w, h, pad = 40000, seed = 0) {
   const head = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
@@ -88,4 +88,11 @@ test('private events: a booking page on an events service (link or embedded form
   assert.deepEqual(findEvents('<a href="https://pub.tripleseat.com/party_request/123">Book</a>', base), { found: true, url: 'https://pub.tripleseat.com/party_request/123' });
   assert.deepEqual(findEvents('<h2>Private events</h2><p>Full buyouts for up to 80 guests.</p>', base), { found: true, url: '' });
   assert.deepEqual(findEvents('<h2>Menu</h2><p>Burgers and fries. Open daily.</p>', base), { found: false, url: '' });
+});
+
+test('the same photo at several sizes counts once (Pinecrest Diner, Dec 5, 2026)', () => {
+  const k = (u) => samePhotoKey(new URL(u));
+  assert.equal(k('https://img1.wsimg.com/isteam/ip/abc/front.jpg/:/rs=w:1280'), k('https://img1.wsimg.com/isteam/ip/abc/front.jpg/:/cr=t:0%25/rs=w:984,h:600'));
+  assert.equal(k('https://x.com/wp-content/uploads/front-300x200.jpg'), k('https://x.com/wp-content/uploads/front.jpg?w=2000'));
+  assert.notEqual(k('https://x.com/a.jpg'), k('https://x.com/b.jpg'));
 });

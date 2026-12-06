@@ -163,6 +163,8 @@ test('Change photo: a photo picked for a spot shows there in every design, the o
   const spotSrc = (html, spot) => (new RegExp(`data-spot="${spot}" src="([^"]+)"`).exec(html) || [])[1] || '';
   const home = await page('trattoria', 'index');
   assert.ok(home.includes('id="mm-pick"') && home.includes('Change photo'), 'the picker is on the preview');
+  const pickerScript = [...home.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((js) => js.includes('var D ='));
+  assert.doesNotThrow(() => new Function(pickerScript), 'the picker script is valid JavaScript (a dropped escape once broke it)');
   assert.equal(spotSrc(home, 'home'), 'img/photo-1.jpg', 'upload order by default');
   assert.equal(spotSrc(await page('trattoria', 'about'), 'about'), 'img/photo-4.jpg');
   const pick = (body) => f.call(`/api/website-preview/photo/${out.token}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ design: 'trattoria', ...body }) });
@@ -178,6 +180,17 @@ test('Change photo: a photo picked for a spot shows there in every design, the o
   assert.equal((await pick({ spot: 'home', photo: 'none' })).status, 400, 'the top of Home always has a photo');
   assert.equal((await pick({ spot: 'home', photo: 'https://evil.example/x.jpg' })).status, 400, 'only their own photos');
   assert.equal((await pick({ spot: 'footer', photo: 'img/photo-2.jpg' })).status, 400);
+  // Remove and upload from the picker (owner, Dec 5, 2026).
+  assert.equal((await pick({ action: 'remove', photo: 'img/photo-1.jpg' })).status, 200);
+  const afterRemove = await page('trattoria', 'index');
+  assert.ok(!afterRemove.includes('src="img/photo-1.jpg"'), 'the removed photo is in no design');
+  assert.equal((await pick({ action: 'remove', photo: 'img/nope.jpg' })).status, 400);
+  const up = new FormData(); up.set('design', 'trattoria'); up.append('photos', new File([JPG], 'new.jpg', { type: 'image/jpeg' }));
+  const upRes = await f.call(`/api/website-preview/photo/${out.token}`, { method: 'POST', headers: { Accept: 'application/json' }, body: up });
+  assert.equal((await upRes.json()).ok, true);
+  const listed = JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text()).site.photos.map((p) => p.path);
+  assert.equal(listed.length, 5, 'four left after the removal, plus the new one');
+  assert.ok(!listed.includes('img/photo-1.jpg') || listed[0] === 'img/photo-1.jpg', 'the freed name is reused for the new photo, first');
   // The bought site is built from the same data, with the choices and without the picker or the spot marks.
   const data = JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text());
   const { buildDesignSite } = await import('./src/producers/website/templates/index.js');

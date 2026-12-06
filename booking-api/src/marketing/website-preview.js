@@ -327,22 +327,62 @@ function photoPicker(token, designKey, site) {
   }
   function close() { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
   dlg.querySelector(".mm-pick-x").onclick = close;
-  function choose(spot, value) {
-    if (value === D.current[spot]) { close(); return; }
+  function send(body) {
     grid.hidden = true; busy.hidden = false; err.hidden = true;
-    fetch(D.url, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ design: D.design, spot: spot, photo: value }) })
+    var form = body instanceof FormData;
+    fetch(D.url, { method: "POST", headers: form ? { "Accept": "application/json" } : { "Content-Type": "application/json", "Accept": "application/json" }, body: form ? body : JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (a) { if (!a.ok) throw new Error(a.error || "That didn't work."); location.reload(); })
       .catch(function (e) { busy.hidden = true; grid.hidden = false; err.textContent = e.message || "That didn't work. Try again."; err.hidden = false; });
+  }
+  function choose(spot, value) {
+    if (value === D.current[spot]) { close(); return; }
+    send({ design: D.design, spot: spot, photo: value });
+  }
+  // A photo at most 2000 px on its long side, as a JPEG (a phone photo is often over the 5 MB limit).
+  function shrink(file) {
+    return new Promise(function (done) {
+      if (["image/jpeg", "image/png", "image/webp"].indexOf(file.type) < 0) return done(file);
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var s = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        if (s === 1 && file.size < 4500000) { URL.revokeObjectURL(url); return done(file); }
+        var c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { done(b ? new File([b], (file.name || "photo").split(".")[0] + ".jpg", { type: "image/jpeg" }) : file); }, "image/jpeg", 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); done(file); };
+      img.src = url;
+    });
+  }
+  function upload(files) {
+    if (!files.length) return;
+    if (files.length > ${MAX_PHOTOS}) { err.textContent = "Choose up to ${MAX_PHOTOS} photos."; err.hidden = false; return; }
+    grid.hidden = true; busy.hidden = false; err.hidden = true;
+    Promise.all(files.map(shrink)).then(function (list) {
+      var f = new FormData(); f.append("design", D.design); list.forEach(function (x) { f.append("photos", x); });
+      send(f);
+    });
   }
   function open(spot) {
     forP.textContent = "For " + D.labels[spot] + ", in every design. The photo there now moves to where this one was.";
     grid.innerHTML = ""; grid.hidden = false; busy.hidden = true; err.hidden = true;
     D.photos.forEach(function (path, i) {
-      var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(D.current[spot] === path)); b.setAttribute("aria-label", "Photo " + (i + 1));
+      var cell = document.createElement("div"); cell.className = "mm-pick-cell";
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(D.current[spot] === path)); b.setAttribute("aria-label", "Use photo " + (i + 1));
       var im = document.createElement("img"); im.src = path; im.alt = ""; b.appendChild(im);
-      b.onclick = function () { choose(spot, path); }; grid.appendChild(b);
+      b.onclick = function () { choose(spot, path); };
+      // Remove: a first tap asks, a second takes the photo out of every design.
+      var x = document.createElement("button"); x.type = "button"; x.className = "mm-pick-rm"; x.textContent = "Remove"; x.setAttribute("aria-label", "Remove photo " + (i + 1));
+      x.onclick = function (e) { e.stopPropagation(); if (x.dataset.sure) send({ design: D.design, action: "remove", photo: path }); else { x.dataset.sure = "1"; x.textContent = "Remove from all designs?"; } };
+      cell.appendChild(b); cell.appendChild(x); grid.appendChild(cell);
     });
+    // Upload: new photos go first (up to ${MAX_PHOTOS} in all). Big phone photos are made smaller here before they go.
+    var up = document.createElement("label"); up.className = "mm-pick-up";
+    up.innerHTML = '<input type="file" accept="image/png,image/jpeg,image/webp" multiple><span>+ Upload photos</span><small>Up to ${MAX_PHOTOS} in all; new ones go first</small>';
+    up.querySelector("input").onchange = function (e) { upload([].slice.call(e.target.files || [])); };
+    grid.appendChild(up);
     if (D.bands.indexOf(spot) >= 0) {
       var n = document.createElement("button"); n.type = "button"; n.textContent = "No photo"; n.setAttribute("aria-pressed", String(D.current[spot] === ""));
       n.onclick = function () { choose(spot, "none"); }; grid.appendChild(n);
@@ -406,6 +446,9 @@ ${photoPicker(token, d.key, site)}`;
   .mm-pick-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .mm-pick-x { padding: 2px 10px; border: 0; background: none; color: #e8f6f7; font-size: 26px; line-height: 1; cursor: pointer; }
   .mm-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; } .mm-pick-grid button { position: relative; padding: 0; border: 3px solid transparent; border-radius: 10px; overflow: hidden; background: #0d2a38; color: #e8f6f7; aspect-ratio: 4/3; cursor: pointer; font: 600 14px system-ui, sans-serif; }
   .mm-pick-grid button img { width: 100%; height: 100%; object-fit: cover; display: block; } .mm-pick-grid button[aria-pressed=true] { border-color: #00a7b5; } .mm-pick-grid button[aria-pressed=true]::after { content: "In use"; position: absolute; left: 6px; top: 6px; padding: 3px 8px; border-radius: 999px; background: #00a7b5; color: #fff; font: 700 12px system-ui, sans-serif; }
+  .mm-pick-cell { position: relative; display: grid; } .mm-pick-cell > button:first-child { width: 100%; }
+  .mm-pick-grid .mm-pick-rm { position: absolute; right: 6px; bottom: 6px; aspect-ratio: auto; padding: 5px 9px; border: 0; border-radius: 999px; background: #071f2ce6; color: #fff; font: 700 12px/1.2 system-ui, sans-serif; cursor: pointer; } .mm-pick-grid .mm-pick-rm[data-sure] { background: #b3261e; }
+  .mm-pick-up { display: grid; place-content: center; gap: 4px; aspect-ratio: 4/3; padding: 10px; border: 2px dashed #00a7b5; border-radius: 10px; text-align: center; cursor: pointer; color: #e8f6f7; } .mm-pick-up input { position: absolute; width: 1px; height: 1px; opacity: 0; } .mm-pick-up span { font: 700 15px system-ui, sans-serif; } .mm-pick-up small { font-size: 12px; opacity: .8; } .mm-pick-up:focus-within { outline: 2px solid #00d6e6; outline-offset: 2px; }
   .mm-pick-busy { display: grid; justify-items: center; gap: 10px; padding: 24px 8px 8px; text-align: center; } .mm-pick-busy[hidden], .mm-pick-grid[hidden] { display: none; } .mm-pick-err { color: #ffb4a8; margin-top: 10px; }
   @media (max-width: 600px) { .mm-spot-btn { padding: 7px 10px; font-size: 12px; } .mm-pick-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 600px) { .mm-gen p span { display: none; } .mm-gen a, .mm-gen-own { padding: 10px 13px; font-size: 14px; } }
@@ -695,6 +738,42 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
   });
 }
 
+// Their new photos, read and checked from form files: [{ bytes, type }] or { error }.
+async function readPhotoFiles(form, field = "photos") {
+  const list = form.getAll(field).filter((f) => f && typeof f === "object" && typeof f.arrayBuffer === "function" && f.size > 0);
+  if (list.length > MAX_PHOTOS) return { error: `Choose up to ${MAX_PHOTOS} photos.` };
+  const out = [];
+  for (const file of list) {
+    if (file.size > MAX_OWN_IMAGE) return { error: `${file.name || "An image"} is over 5 MB.` };
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const type = sniffImage(bytes);
+    if (!type) return { error: `${file.name || "A file"} isn't a PNG, JPG or WebP image.` };
+    out.push({ bytes, type });
+  }
+  return out;
+}
+// New photos go first and the photos already in use stay after them, up to MAX_PHOTOS. Sample mood photos give way to
+// real ones; new files take the free photo-N names, so none overwrites a photo that stays. Photo spots stay on photos
+// that stay; a spot whose photo is dropped goes back to upload order. (Customize and the "Change photo" picker.)
+async function addPhotos(env, token, site, photos) {
+  const kept = (site.photos || []).filter((p) => !p.sample).slice(0, Math.max(0, MAX_PHOTOS - photos.length));
+  const keptPaths = new Set(kept.map((p) => p.path));
+  if (site.photo_spots) site.photo_spots = Object.fromEntries(Object.entries(site.photo_spots).filter(([, v]) => v === "none" || keptPaths.has(v)));
+  const taken = new Set(kept.map((p) => Number((/photo-(\d+)\./.exec(p.path || "") || [])[1])).filter(Boolean));
+  const free = [1, 2, 3, 4, 5, 6].filter((n) => !taken.has(n));
+  const added = [];
+  for (const [i, p] of photos.entries()) {
+    await env.ASSETS.put(`website-previews/${token}/img/photo-${free[i]}.${p.type.ext}`, p.bytes, { httpMetadata: { contentType: p.type.mime } });
+    added.push({ path: `img/photo-${free[i]}.${p.type.ext}` });
+  }
+  site.photos = [...added, ...kept].map((p, i) => ({ ...p, alt: `Photo ${i + 1} of ${site.name}` }));
+}
+// A photo taken out ("Change photo" picker): it leaves every spot it was in, which go back to upload order.
+function removePhoto(site, path) {
+  site.photos = (site.photos || []).filter((p) => p.path !== path).map((p, i) => ({ ...p, alt: `Photo ${i + 1} of ${site.name}` }));
+  if (site.photo_spots) site.photo_spots = Object.fromEntries(Object.entries(site.photo_spots).filter(([, v]) => v !== path));
+}
+
 // The logo, photos and colour from a "Customize" form, stored beside the preview and set on `site` (in place).
 // Also used after payment (site-files/own.js), when the buyer adds them from the link in the delivery email.
 async function applyOwnForm(env, token, site, form) {
@@ -708,12 +787,10 @@ async function applyOwnForm(env, token, site, form) {
     return type ? { bytes, type } : { error: `${file.name || "A file"} isn't a PNG, JPG or WebP image.` };
   };
   const logoFile = files("logo")[0];
-  const photoFiles = files("photos");
-  if (photoFiles.length > MAX_PHOTOS) return { error: `Choose up to ${MAX_PHOTOS} photos.` };
   const logo = logoFile ? await read(logoFile) : null;
   if (logo?.error) return { error: logo.error };
-  const photos = [];
-  for (const f of photoFiles) { const r = await read(f); if (r.error) return { error: r.error }; photos.push(r); }
+  const photos = await readPhotoFiles(form);
+  if (photos.error) return { error: photos.error };
   const put = (name, img) => env.ASSETS.put(`website-previews/${token}/img/${name}.${img.type.ext}`, img.bytes, { httpMetadata: { contentType: img.type.mime } });
   if (logo) {
     await put("logo", logo);
@@ -727,20 +804,7 @@ async function applyOwnForm(env, token, site, form) {
   // adds a photo then the other images that were taken from their current website should still be included"), up to
   // MAX_PHOTOS. Sample mood photos give way to real ones. New files take the free photo-N names, so none overwrites a
   // photo that stays.
-  if (photos.length) {
-    const kept = (site.photos || []).filter((p) => !p.sample).slice(0, Math.max(0, MAX_PHOTOS - photos.length));
-    // Photo spots stay on photos that stay; a spot whose photo is dropped goes back to upload order.
-    const keptPaths = new Set(kept.map((p) => p.path));
-    if (site.photo_spots) site.photo_spots = Object.fromEntries(Object.entries(site.photo_spots).filter(([, v]) => v === "none" || keptPaths.has(v)));
-    const taken = new Set(kept.map((p) => Number((/photo-(\d+)\./.exec(p.path || "") || [])[1])).filter(Boolean));
-    const free = [1, 2, 3, 4, 5, 6].filter((n) => !taken.has(n));
-    const added = [];
-    for (const [i, p] of photos.entries()) {
-      await put(`photo-${free[i]}`, p);
-      added.push({ path: `img/photo-${free[i]}.${p.type.ext}` });
-    }
-    site.photos = [...added, ...kept].map((p, i) => ({ ...p, alt: `Photo ${i + 1} of ${site.name}` }));
-  }
+  if (photos.length) await addPhotos(env, token, site, photos);
   const brand = String(form.get("brand") || "").trim().toLowerCase();
   if (form.get("use_brand") === "1" && hexOk(brand)) site.brand = brand;
   else if (form.get("use_brand") !== "1") site.brand = "";
@@ -816,7 +880,8 @@ function checkWebsite(raw) {
 }
 
 // "Change photo": POST JSON { design, spot, photo: <path> | "none" } -> puts that photo in that spot in every design
-// (the photo that was there moves to the spot the chosen one left), rebuilds the designs and answers { ok }.
+// (the photo that was there moves to the spot the chosen one left); JSON { design, action: "remove", photo } takes a
+// photo out; multipart { design, photos[] } adds photos (new ones first). Rebuilds the designs and answers { ok }.
 async function handleWebsitePreviewPhoto(request, env, token, { now = Date.now() } = {}) {
   if (request.method === "OPTIONS") return preflight();
   const oops = (error, status = 400) => json({ ok: false, error }, status);
@@ -826,13 +891,31 @@ async function handleWebsitePreviewPhoto(request, env, token, { now = Date.now()
   const data = parseJsonOrNull(await (await env.ASSETS.get(`website-previews/${token}/data.json`))?.text());
   if (!data?.site || !data?.copy) return oops("This preview has ended.", 410);
   if (Number(data.spot_changes || 0) >= MAX_SPOT_CHANGES) return oops("This preview has had as many photo changes as a free preview allows.");
-  const body = await request.json().catch(() => null);
-  const spot = String(body?.spot || ""), value = String(body?.photo || "");
   const site = { ...data.site, photo_spots: { ...(data.site.photo_spots || {}) } };
   const paths = (site.photos || []).map((p) => p.path);
-  if (!SPOTS.includes(spot)) return oops("That photo spot doesn't exist.");
-  if (value === "none" ? !["menu", "about", "contact"].includes(spot) : !paths.includes(value)) return oops("That photo isn't one of yours.");
-  site.photo_spots = movePhoto(site, spot, value);
+  let body;
+  if (/multipart\/form-data/i.test(request.headers.get("content-type") || "")) {
+    // Upload from the picker (owner, Dec 5, 2026: "an option to remove photos and upload images"): new photos go first.
+    const form = await request.formData().catch(() => null);
+    if (!form) return oops("Those photos didn't arrive. Try again.");
+    const photos = await readPhotoFiles(form);
+    if (photos.error) return oops(photos.error);
+    if (!photos.length) return oops("Choose a photo to upload.");
+    await addPhotos(env, token, site, photos);
+    body = { design: form.get("design") };
+  } else {
+    body = await request.json().catch(() => null);
+    const value = String(body?.photo || "");
+    if (body?.action === "remove") {
+      if (!paths.includes(value)) return oops("That photo isn't one of yours.");
+      removePhoto(site, value);
+    } else {
+      const spot = String(body?.spot || "");
+      if (!SPOTS.includes(spot)) return oops("That photo spot doesn't exist.");
+      if (value === "none" ? !["menu", "about", "contact"].includes(spot) : !paths.includes(value)) return oops("That photo isn't one of yours.");
+      site.photo_spots = movePhoto(site, spot, value);
+    }
+  }
   await storeDesigns(env, token, site, data.copy, { prospect: row.source === "prospect", extra: { customized: Number(data.customized || 0), spot_changes: Number(data.spot_changes || 0) + 1 } });
   return json({ ok: true, design: (DESIGNS.find((d) => d.key === body?.design) || DESIGNS[0]).key });
 }

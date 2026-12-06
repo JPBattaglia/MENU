@@ -104,11 +104,21 @@ async function findLogo(html, base, env, fetcher) {
 }
 
 // ---------- their photos ----------
+// The same photo served at several sizes counts once (Pinecrest Diner, Dec 5, 2026: its storefront came in three
+// times): GoDaddy's "/:/rs=w:984" resize part, WordPress's "-300x200" size suffix and size or format queries go.
+function samePhotoKey(url) {
+  const u = new URL(url.toString());
+  u.search = "";
+  u.hash = "";
+  u.pathname = u.pathname.replace(/\/:\/.*$/, "").replace(/-\d{2,4}x\d{2,4}(?=\.[a-z]+$)/i, "").replace(/@\d+x(?=\.[a-z]+$)/i, "");
+  return u.toString().toLowerCase();
+}
+
 async function findPhotos(htmls, env, fetcher, logo) {
   const seen = new Set(); const candidates = [];
   for (const { html, url } of htmls) {
     for (const p of scanPage(html, url).photos) {
-      const key = p.url.toString();
+      const key = samePhotoKey(p.url);
       // A photo that calls itself the menu (menu-link.js scores those 10+) is the menu, not a picture of the place.
       if (seen.has(key) || p.score >= 10 || /logo/i.test(key) || NOT_THEIRS.test(p.url.pathname.split("/").pop() || "")) continue;
       seen.add(key); candidates.push(p);
@@ -136,7 +146,7 @@ async function findPhotos(htmls, env, fetcher, logo) {
   try {
     const content = [];
     kept.forEach((p, i) => { content.push({ type: "text", text: `Image ${i + 1}:` }); content.push({ type: "image", source: { type: "base64", media_type: p.type, data: toBase64(p.bytes) } }); });
-    content.push({ type: "text", text: "These images are from a restaurant's own website. Which would work as photos on its new website: its food, drinks, dining room, bar, kitchen, team or storefront? Leave out menus, logos, graphics with words on them, maps, screenshots, icons and blurry or tiny-looking images. Answer with the image numbers that work, best first (the best one will be the big photo at the top), comma-separated, or NONE." });
+    content.push({ type: "text", text: "These images are from a restaurant's own website. Which would work as photos on its new website: its food, drinks, dining room, bar, kitchen, team or storefront? Leave out menus, logos, graphics with words on them, maps, screenshots, icons and blurry or tiny-looking images. If two images are the same picture (even at another size or crop), list only one of them. Answer with the image numbers that work, best first (the best one will be the big photo at the top), comma-separated, or NONE." });
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -219,4 +229,4 @@ async function findSiteLook(raw, env, { fetcher = fetch } = {}) {
   }
 }
 
-export { findSiteLook, logoCandidates, brandColor, findLinks, findEvents, pageHtml };
+export { findSiteLook, logoCandidates, brandColor, findLinks, findEvents, pageHtml, samePhotoKey };
