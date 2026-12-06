@@ -66,7 +66,8 @@ function appendInside(html, attr, snippet) {
 const BAND_PHOTO = { "menu.html": [2, 1, 0], "about.html": [3, 0], "contact.html": [4, 1, 0] };
 function pageBand(d, file, brand, headerHasBrand) {
   const spot = { "menu.html": "menu", "about.html": "about", "contact.html": "contact" }[file];
-  const pick = d.noPhoto.includes(spot) ? null : (BAND_PHOTO[file] || [0]).map((i) => d.photos[i]).find(Boolean);
+  // Their own pages (full site) start plain: one photo repeated on 20 pages looks wrong.
+  const pick = !spot && file.startsWith("p-") ? null : d.noPhoto.includes(spot) ? null : (BAND_PHOTO[file] || [0]).map((i) => d.photos[i]).find(Boolean);
   if (!pick && headerHasBrand) return "";
   const img = pick ? `<img class="pb-img"${d.spotMarks && spot ? ` data-spot="${spot}"` : ""} src="${esc(pick.path)}" alt="${esc(pick.alt || "")}">` : "";
   const logo = d.logo ? `<img class="pb-logo" src="${esc(d.logo.path)}" alt="">` : "";

@@ -16,6 +16,7 @@ import { browser, decode, get, pageText, readCapped } from "./menu-link.js";
 const MAX_PAGES = 24;
 const MAX_GROUPS = 4;
 const PAGES_PER_CALL = 3;
+const SIGN_IN = /\b(log ?in|sign ?in|forgot (your )?password|reset password)\b/i;
 const SKIP_PATH = /\.(pdf|jpe?g|png|gif|webp|svg|zip|docx?|xlsx?|mp[34]|mov)$/i;
 
 // A page's HTML: a plain request first; when the site refuses it, or the page is drawn by JavaScript (`enough` says
@@ -106,7 +107,8 @@ const PAGE_SCHEMA = {
   },
   required: ["title", "intro", "blocks"]
 };
-const PAGE_SYSTEM = `You rewrite one page of an organization's website for a clean new design. Keep every fact exactly as written: dates, times, prices, names, addresses, phone numbers, email addresses. Never add anything the page doesn't say. Keep its meaning and tone; make it easy to read in short paragraphs, and turn lists (programs, services, classes, events, staff, prices, times) into items. Leave out the site's menu, footer, cookie notices and anything repeated from every page. Action links only from LINKS ON PAGE, never made up.`;
+const PAGE_SYSTEM = `You rewrite one page of an organization's website for a clean new design. Keep every fact exactly as written: dates, times, prices, names, addresses, phone numbers, email addresses. Never add anything the page doesn't say. Keep its meaning and tone; make it easy to read in short paragraphs, and turn lists (programs, services, classes, events, staff, prices, times) into items. Leave out the site's menu, footer, cookie notices and anything repeated from every page. Action links only from LINKS ON PAGE, never made up, and never sign-in, log-in or password links. The intro comes from the page's own words, never about where the page sits on the site.
+If the page has no real content of its own (only an error or "not available" message, a sign-in or members-only wall, or an embedded widget that didn't load), return no blocks and an empty intro.`;
 
 // The page's own content: its text without the menu, header and footer, and the links in it.
 function pageContent(html, base) {
@@ -182,7 +184,7 @@ async function readOnePage(env, page, scope, deps = {}) {
   const blocks = (out.blocks || []).slice(0, 10).map((b) => ({
     heading: String(b?.heading || "").trim(), text: String(b?.text || "").trim(),
     items: (b?.items || []).map((i) => ({ name: String(i?.name || "").trim(), detail: String(i?.detail || "").trim() })).filter((i) => i.name),
-    links: (b?.links || []).filter((l) => allowed.has(l?.url)).map((l) => ({ label: String(l.label || "").trim(), url: l.url }))
+    links: (b?.links || []).filter((l) => allowed.has(l?.url) && !SIGN_IN.test(`${l.label} ${l.url}`)).map((l) => ({ label: String(l.label || "").trim(), url: l.url }))
   })).filter((b) => b.heading || b.text || b.items.length || b.links.length);
   if (!blocks.length && !String(out.intro || "").trim()) throw new Error("nothing usable on the page");
   return { slug: page.slug, title: page.title, intro: String(out.intro || "").trim(), blocks };
