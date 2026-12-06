@@ -191,10 +191,11 @@ function buildDesignSite(site, copy, key, { formAction = "", spotMarks = false }
 }
 
 // Shared styles for the band, gallery, form and footer logo, after the design's own so they hold.
+// No shadows behind logos (owner, Dec 5, 2026): plates, borders and a thin outline keep them readable instead.
 const PARTS_CSS = (brand) => `.page-band{position:relative;display:flex;align-items:center;justify-content:center;min-height:clamp(200px,30vw,340px);overflow:hidden;background:#111;color:#fff;text-align:center}
 .page-band.plain{background:var(--pb);color:var(--pb-ink)}.page-band .pb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}.page-band.photo-only{min-height:clamp(180px,26vw,320px)}.page-band.photo-only .pb-img{opacity:1}
 .page-band .pb-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;padding:36px 20px}
-.page-band .pb-logo{height:clamp(88px,12vw,128px);width:auto;max-width:min(320px,70vw);object-fit:contain;background:var(--plate,#fff);border-radius:16px;padding:10px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.page-band .pb-logo{height:clamp(88px,12vw,128px);width:auto;max-width:min(320px,70vw);object-fit:contain;background:var(--plate,#fff);border-radius:16px;padding:10px}
 .page-band .pb-name{margin:0;font-family:inherit;font-weight:800;font-size:clamp(28px,5vw,52px);line-height:1.1;text-shadow:0 2px 14px rgba(0,0,0,.35)}.page-band.plain .pb-name{text-shadow:none}
 .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:32px 0 0}.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
 .cform{max-width:620px;margin:36px auto 72px;text-align:left}.cform h3{margin:0 0 14px;font-size:1.5em;line-height:1.2}.cform fieldset{display:grid;gap:14px;margin:0;padding:0;border:0;min-width:0}
@@ -207,9 +208,9 @@ const PARTS_CSS = (brand) => `.page-band{position:relative;display:flex;align-it
 .mm-events-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.mm-events-go,.mm-events-call{display:inline-block;padding:13px 24px;border-radius:8px;font-weight:700;text-decoration:none}.mm-events-go{background:${brand};color:${inkOn(brand)}}.mm-events-call{color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
 .foot-social{display:flex;justify-content:center;margin:0 0 14px}
 .foot-logo{display:block;height:72px;width:auto;max-width:240px;object-fit:contain;margin:0 auto 12px;background:var(--plate,#fff);border-radius:12px;padding:8px}
-.logo-halo{filter:drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 7px color-mix(in srgb,var(--glow) 70%,transparent))}
-.logo-badge{box-sizing:content-box;padding:8px 12px;border-radius:14px;background:var(--plate);box-shadow:0 3px 12px rgba(0,0,0,.18)}img.logo.logo-badge{max-width:calc(100% - 24px)}
-.logo-boxed{border-radius:10px;border:2px solid ${brand};box-shadow:0 3px 12px rgba(0,0,0,.18)}
+.logo-halo{filter:drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 1px var(--glow))}
+.logo-badge{box-sizing:content-box;padding:8px 12px;border-radius:14px;background:var(--plate)}img.logo.logo-badge{max-width:calc(100% - 24px)}
+.logo-boxed{border-radius:10px;border:2px solid ${brand}}
 .mm-dd{position:relative;display:inline-flex;align-items:center}.mm-dd>a::after{content:"";display:inline-block;width:5px;height:5px;margin-left:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-3px) rotate(45deg);opacity:.7}
 .mm-dd-pop{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);z-index:40;padding-top:8px}.mm-dd:hover .mm-dd-pop,.mm-dd:focus-within .mm-dd-pop{display:block}.rail .mm-dd{display:flex}.rail .mm-dd-pop{top:0;left:100%;transform:none;padding:0 0 0 10px}
 .mm-dd-list{display:grid;min-width:230px;max-width:300px;padding:8px;background:var(--dd-bg);color:var(--dd-ink);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.28);text-align:left}
