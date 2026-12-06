@@ -72,6 +72,20 @@ test('big menu photos are taken only while they fit under 20 MB, never "too larg
   assert.equal((await PDFDocument.load(found.bytes)).getPageCount(), 3, 'three 6 MB photos fit, the rest are left out');
 });
 
+test('WebP menu photos are turned into JPEGs by the browser, then put together as one PDF under 20 MB (Pinecrest Diner, Dec 5, 2026)', async () => {
+  const webp = (n) => { const b = new Uint8Array(360000 + n * 100); b.set([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20]); const dv = new DataView(b.buffer); dv.setUint16(26, 984, true); dv.setUint16(28, 1977, true); b[40] = n; return b; };
+  const pages = { 'https://diner.example/menus': `<html><head><title>Menus</title></head><body>${[1, 2, 3, 4, 5, 6].map((n) => `<img src="/dinner${n}.webp" alt="Menu ${n}">`).join('')}</body></html>` };
+  for (const n of [1, 2, 3, 4, 5, 6]) pages[`https://diner.example/dinner${n}.webp`] = { bytes: webp(n), type: 'image/webp' };
+  const { fetcher } = site(pages);
+  const shots = [];
+  const env = { BROWSER: { quickAction: async (action, o) => { shots.push(action); return new Response(action === 'screenshot' ? jpeg(984, 1977, 300000, shots.length) : 'no', { status: action === 'screenshot' ? 200 : 500 }); } } };
+  const found = await findMenuAtLink('https://diner.example/menus', env, { fetcher });
+  assert.equal(found.contentType, 'application/pdf', JSON.stringify(found.from));
+  assert.ok(found.bytes.length <= 20 * 1024 * 1024);
+  assert.equal((await PDFDocument.load(found.bytes)).getPageCount(), shots.filter((a) => a === 'screenshot').length, 'a page per WebP photo');
+  assert.ok(shots.filter((a) => a === 'screenshot').length >= 2);
+});
+
 test('a single menu photo in a page comes back as that photo', async () => {
   const { fetcher } = site({
     'https://joes.com/our-menu': '<html><body><h1>Our menu</h1><img src="/wp-content/uploads/menu-2026.jpg" alt=""></body></html>',
