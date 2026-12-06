@@ -64,9 +64,10 @@ async function get(url, fetcher, accept) {
 
 async function readCapped(response, cap) {
   const declared = Number(response.headers.get("content-length") || 0);
-  if (declared > cap) throw new LinkError("too large");
+  const tooBig = `That file is over ${Math.round(cap / 1048576)} MB. Upload a smaller photo or PDF of the menu instead.`;
+  if (declared > cap) throw new LinkError(tooBig);
   const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.length > cap) throw new LinkError("too large");
+  if (bytes.length > cap) throw new LinkError(tooBig);
   return bytes;
 }
 
@@ -264,6 +265,13 @@ async function photosAsFile(photos, env, name) {
     return { bytes: p.bytes, contentType: p.type, name: `${name}.${{ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[p.type]}` };
   }
   // Several photos (or one too big to send as a photo): one PDF, a page per photo, at the photo's own size.
+  // The PDF holds each photo's own bytes, so big photos are taken in order only while they fit under the 20 MB
+  // upload limit (Pinecrest Diner, Dec 5, 2026: six large menu photos made a PDF over 20 MB and the generator showed
+  // "too large"). The rest are left out rather than the whole link failing.
+  const budget = MAX_FILE_BYTES - 512 * 1024;
+  let used = 0;
+  photos = photos.filter((p) => (used + p.bytes.length <= budget ? ((used += p.bytes.length), true) : false));
+  if (!photos.length) throw new LinkError("That menu photo is over 20 MB. Upload a smaller copy instead.");
   const pdf = await PDFDocument.create();
   const webp = [];
   for (const p of photos) {
@@ -287,7 +295,7 @@ async function photosAsFile(photos, env, name) {
     }
   }
   const bytes = await pdf.save();
-  if (bytes.length > MAX_FILE_BYTES) throw new LinkError("too large");
+  if (bytes.length > MAX_FILE_BYTES) throw new LinkError("The menu photos on that page add up to more than 20 MB. Upload a photo or PDF of the menu instead.");
   return { bytes, contentType: "application/pdf", name: `${name}.pdf` };
 }
 

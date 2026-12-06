@@ -62,6 +62,16 @@ test('a menu page that shows the menu as photos gets the full-size photos, put t
   assert.equal(doc.getPageCount(), 2, 'a page per menu photo');
 });
 
+test('big menu photos are taken only while they fit under 20 MB, never "too large" (Pinecrest Diner, Dec 5, 2026)', async () => {
+  const pages = { 'https://diner.example/menu': `<html><head><title>Menu</title></head><body>${[1, 2, 3, 4, 5, 6].map((n) => `<img src="/menu-${n}.jpg" alt="Menu page ${n}">`).join('')}</body></html>` };
+  for (const n of [1, 2, 3, 4, 5, 6]) pages[`https://diner.example/menu-${n}.jpg`] = { bytes: jpeg(2400, 3200, 6 * 1024 * 1024 + n * 1000, n), type: 'image/jpeg' };
+  const { fetcher } = site(pages);
+  const found = await findMenuAtLink('https://diner.example/menu', noBrowser, { fetcher });
+  assert.equal(found.contentType, 'application/pdf');
+  assert.ok(found.bytes.length <= 20 * 1024 * 1024, 'fits the upload limit');
+  assert.equal((await PDFDocument.load(found.bytes)).getPageCount(), 3, 'three 6 MB photos fit, the rest are left out');
+});
+
 test('a single menu photo in a page comes back as that photo', async () => {
   const { fetcher } = site({
     'https://joes.com/our-menu': '<html><body><h1>Our menu</h1><img src="/wp-content/uploads/menu-2026.jpg" alt=""></body></html>',
