@@ -1,0 +1,68 @@
+# Merges Claude's pull requests once Cloudflare's build passes (owner, Dec 5, 2026: "prepare option 1"; Claude's own
+# session refuses to merge into the live site, which left every change waiting on a click).
+#
+# Only pull requests that are:
+#   - from a branch in this repository (never a fork), not drafts, without the "hold" label
+#   - written by a Claude session (the PR description carries a https://claude.ai/code/session_ link)
+#   - green: "Workers Builds: menu" passed and every other check on the latest commit passed or was skipped
+# To stop one from merging, add the label "hold" (or mark it a draft). To turn this off, disable the workflow in
+# GitHub (Actions -> Claude auto-merge -> ... -> Disable workflow).
+#
+# A merge made with the workflow's own token doesn't start other workflows, so after merging, the server deploy
+# (menu-checkout.yml) is started here when the change touches it. Cloudflare Workers Builds deploys the site itself.
+name: Claude auto-merge
+on:
+  check_run:
+    types: [completed]
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, unlabeled]
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: write
+concurrency:
+  group: claude-automerge-${{ github.event.pull_request.number || github.event.check_run.head_sha }}
+  cancel-in-progress: false
+jobs:
+  merge:
+    # Skipped jobs cost no Actions minutes: only Cloudflare's build finishing, or a pull request changing, starts one.
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event.check_run.name == 'Workers Builds: menu' && github.event.check_run.app.slug == 'cloudflare-workers-and-pages')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Merge green Claude pull requests
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            prs="${{ github.event.pull_request.number }}"
+          else
+            prs=$(gh api "repos/$REPO/commits/${{ github.event.check_run.head_sha }}/pulls" -q '.[] | select(.state == "open") | .number')
+          fi
+          [ -z "$prs" ] && { echo "No open pull request for this commit."; exit 0; }
+          for n in $prs; do
+            pr=$(gh api "repos/$REPO/pulls/$n")
+            head_repo=$(jq -r '.head.repo.full_name' <<<"$pr"); sha=$(jq -r '.head.sha' <<<"$pr")
+            if [ "$head_repo" != "$REPO" ]; then echo "#$n: from a fork, skipped"; continue; fi
+            if [ "$(jq -r '.draft' <<<"$pr")" = "true" ]; then echo "#$n: draft, skipped"; continue; fi
+            if jq -e '.labels[] | select(.name == "hold")' <<<"$pr" >/dev/null; then echo "#$n: labelled hold, skipped"; continue; fi
+            if ! jq -r '.body // ""' <<<"$pr" | grep -q 'https://claude.ai/code/session_'; then echo "#$n: not from a Claude session, skipped"; continue; fi
+            checks=$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" -q '[.check_runs[] | select(.name != "merge")]')
+            if ! jq -e '[.[] | select(.name == "Workers Builds: menu" and .conclusion == "success")] | length > 0' <<<"$checks" >/dev/null; then echo "#$n: Cloudflare build not passed yet"; continue; fi
+            bad=$(jq -r '[.[] | select(.status != "completed" or ((.conclusion // "") | IN("success","neutral","skipped") | not)) | .name] | join(", ")' <<<"$checks")
+            if [ -n "$bad" ]; then echo "#$n: waiting on or failed: $bad"; continue; fi
+            title=$(jq -r '.title' <<<"$pr")
+            if ! gh api -X PUT "repos/$REPO/pulls/$n/merge" -f merge_method=squash -f sha="$sha" -f commit_title="$title (#$n)" >/dev/null; then
+              echo "#$n: GitHub refused the merge (conflict or a newer commit); left for a person"; continue
+            fi
+            echo "#$n merged."
+            # The server deploy normally starts on a push to master; a merge by this workflow doesn't start it.
+            if gh api "repos/$REPO/pulls/$n/files?per_page=100" -q '.[].filename' | grep -Eq '^booking-api/|^[^/]*\.test\.mjs$|^\.github/workflows/menu-checkout\.yml$'; then
+              gh workflow run menu-checkout.yml --repo "$REPO" --ref master && echo "Server deploy started."
+            fi
+          done
