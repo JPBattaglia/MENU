@@ -265,38 +265,46 @@ async function photosAsFile(photos, env, name) {
     return { bytes: p.bytes, contentType: p.type, name: `${name}.${{ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[p.type]}` };
   }
   // Several photos (or one too big to send as a photo): one PDF, a page per photo, at the photo's own size.
-  // The PDF holds each photo's own bytes, so big photos are taken in order only while they fit under the 20 MB
-  // upload limit (Pinecrest Diner, Dec 5, 2026: six large menu photos made a PDF over 20 MB and the generator showed
-  // "too large"). The rest are left out rather than the whole link failing.
+  // pdf-lib can't draw WebP, so a browser first turns each WebP photo into a JPEG (Pinecrest Diner, Dec 5, 2026: six
+  // 350 KB WebP menu photos printed straight into a PDF made it over 20 MB). The PDF must fit the 20 MB upload limit:
+  // photos are taken in order while they fit, and if the PDF still comes out too big its last page is dropped and it
+  // is made again, rather than the whole link failing.
+  const ready = [];
+  for (const p of photos) {
+    if (p.type !== "image/webp") { ready.push(p); continue; }
+    const jpeg = await webpAsJpeg(p, env);
+    if (jpeg) ready.push(jpeg);
+    else if (photos.length === 1) return { bytes: p.bytes, contentType: p.type, name: `${name}.webp` };
+  }
   const budget = MAX_FILE_BYTES - 512 * 1024;
   let used = 0;
-  photos = photos.filter((p) => (used + p.bytes.length <= budget ? ((used += p.bytes.length), true) : false));
-  if (!photos.length) throw new LinkError("That menu photo is over 20 MB. Upload a smaller copy instead.");
-  const pdf = await PDFDocument.create();
-  const webp = [];
-  for (const p of photos) {
-    if (p.type === "image/webp") { webp.push(p); continue; }
-    const image = p.type === "image/png" ? await pdf.embedPng(p.bytes) : await pdf.embedJpg(p.bytes);
-    const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
-    const page = pdf.addPage([image.width * scale, image.height * scale]);
-    page.drawImage(image, { x: 0, y: 0, width: image.width * scale, height: image.height * scale });
+  let pages = ready.filter((p) => (used + p.bytes.length <= budget ? ((used += p.bytes.length), true) : false));
+  if (!pages.length) {
+    if (photos.some((p) => p.type === "image/webp")) { const p = photos.find((x) => x.type === "image/webp"); return { bytes: p.bytes, contentType: p.type, name: `${name}.webp` }; }
+    throw new LinkError("That menu photo is over 20 MB. Upload a smaller copy instead.");
   }
-  if (webp.length) {
-    // pdf-lib can't draw WebP, so a browser prints those pages.
-    const html = `<!doctype html><html><head><style>@page{margin:0}body{margin:0}img{display:block;width:100%;page-break-after:always}</style></head><body>${
-      webp.map((p) => `<img src="data:${p.type};base64,${toBase64(p.bytes)}">`).join("")}</body></html>`;
-    const printed = await browser(env, "pdf", { html, pdfOptions: { printBackground: true, margin: { top: "0", right: "0", bottom: "0", left: "0" } } });
-    if (printed) {
-      const other = await PDFDocument.load(printed);
-      for (const page of await pdf.copyPages(other, other.getPageIndices())) pdf.addPage(page);
-    } else if (!pdf.getPageCount()) {
-      const p = webp[0];
-      return { bytes: p.bytes, contentType: p.type, name: `${name}.webp` };
+  while (pages.length) {
+    const pdf = await PDFDocument.create();
+    for (const p of pages) {
+      const image = p.type === "image/png" ? await pdf.embedPng(p.bytes) : await pdf.embedJpg(p.bytes);
+      const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+      const page = pdf.addPage([image.width * scale, image.height * scale]);
+      page.drawImage(image, { x: 0, y: 0, width: image.width * scale, height: image.height * scale });
     }
+    const bytes = await pdf.save();
+    if (bytes.length <= MAX_FILE_BYTES) return { bytes, contentType: "application/pdf", name: `${name}.pdf` };
+    pages = pages.slice(0, -1);
   }
-  const bytes = await pdf.save();
-  if (bytes.length > MAX_FILE_BYTES) throw new LinkError("The menu photos on that page add up to more than 20 MB. Upload a photo or PDF of the menu instead.");
-  return { bytes, contentType: "application/pdf", name: `${name}.pdf` };
+  throw new LinkError("The menu photos on that page add up to more than 20 MB. Upload a photo or PDF of the menu instead.");
+}
+
+// A WebP photo as a JPEG, by having Cloudflare's browser take a picture of it at its own size (at most 1600 px wide).
+async function webpAsJpeg(p, env) {
+  const w = Math.min(p.w || 1200, 1600);
+  const h = Math.max(1, Math.round((p.h || w) * (w / (p.w || w))));
+  const html = `<!doctype html><html><head><style>html,body{margin:0;background:#fff}img{display:block;width:${w}px;height:${h}px}</style></head><body><img src="data:image/webp;base64,${toBase64(p.bytes)}"></body></html>`;
+  const shot = await browser(env, "screenshot", { html, viewport: { width: w, height: Math.min(h, 4000) }, selector: "img", screenshotOptions: { type: "jpeg", quality: 85 } });
+  return shot && sniff(shot) === "image/jpeg" ? { ...p, bytes: shot, type: "image/jpeg" } : null;
 }
 
 function toBase64(bytes) {
