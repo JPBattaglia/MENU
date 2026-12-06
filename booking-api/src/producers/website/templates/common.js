@@ -84,11 +84,12 @@ function spotPhotos(site) {
 // as a dropdown (a single page as a plain link).
 const nav = (d, extra = "") => {
   const link = ([h, t]) => `<a href="${h}"${extra}>${esc(t)}</a>`;
-  const groups = (d.pageGroups || []).map((g) => (g.pages.length === 1 ? link([`p-${g.pages[0].slug}.html`, g.pages[0].title])
+  const groups = (d.pageGroups || []).map((g) => (g.pages.length === 1 && g !== d.aboutGroup ? link([`p-${g.pages[0].slug}.html`, g.pages[0].title])
     // The group's name is a link (to its first page) so it takes the design's own link style; its pages open below it
     // on hover or keyboard focus. On a phone a tap opens the first page, and every page is listed in the footer.
-    : `<span class="mm-dd"><a href="p-${g.pages[0].slug}.html" aria-haspopup="true"${extra}>${esc(g.label)}</a><span class="mm-dd-pop"><span class="mm-dd-list">${g.pages.map((pg) => `<a href="p-${pg.slug}.html">${esc(pg.title)}</a>`).join("")}</span></span></span>`)).join("");
-  return [["#main", "Home"], ["#menu", d.menuLabel]].filter(([h]) => h !== "#menu" || d.sections.length).map(link).join("") + groups + [["#about", "About"], ["#visit", "Contact"]].map(link).join("");
+    : `<span class="mm-dd"><a href="${g === d.aboutGroup ? "#about" : `p-${g.pages[0].slug}.html`}" aria-haspopup="true"${extra}>${esc(g.label)}</a><span class="mm-dd-pop"><span class="mm-dd-list">${g === d.aboutGroup ? '<a href="#about">About</a>' : ""}${g.pages.map((pg) => `<a href="p-${pg.slug}.html">${esc(pg.title)}</a>`).join("")}</span></span></span>`)).join("");
+  // An "About us" group of theirs takes our About page as its first entry, so the top menu has one less link.
+  return [["#main", "Home"], ["#menu", d.menuLabel]].filter(([h]) => h !== "#menu" || d.sections.length).map(link).join("") + groups + [...(d.aboutGroup ? [] : [["#about", "About"]]), ["#visit", "Contact"]].map(link).join("");
 };
 
 // Their other pages (full site): [{ slug, title, intro, blocks: [{ heading, text, items: [{ name, detail }], links: [{ label, url }] }] }]
@@ -110,7 +111,7 @@ function extraPages(site) {
     .filter((g) => g.label && g.pages.length);
   const rest = pages.filter((p) => !used.has(p.slug));
   if (rest.length) groups.push({ label: "More", pages: rest });
-  return { extraPages: pages, pageGroups: groups };
+  return { extraPages: pages, pageGroups: groups, aboutGroup: groups.find((g) => /\babout\b/i.test(g.label)) || null };
 }
 
 const callBtn = (d, cls) => (d.phone ? `<a class="${cls}" href="tel:${esc(d.tel)}">Call ${esc(d.phone)}</a>` : "");

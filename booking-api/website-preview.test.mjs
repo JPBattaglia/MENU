@@ -499,11 +499,11 @@ test('full site (rep only): every page in their menu is planned, read a few at a
       const reply = (input) => Response.json({ model: 'claude-test', content: [{ type: 'tool_use', name: tool, input }], usage: { input_tokens: 1, output_tokens: 1 } });
       if (/plan the rebuild/.test(body.system)) {
         planCalls++;
-        return reply({ groups: [{ label: 'Join', pages: [{ title: 'Membership', url: 'https://pizza.example/membership' }] }, { label: 'Learn', pages: [{ title: 'Religious School', url: 'https://pizza.example/school' }, { title: 'High Holy Days', url: 'https://pizza.example/holidays' }, { title: 'Gift Shop', url: 'https://pizza.example/shop' }, { title: 'Made up', url: 'https://evil.example/x' }] }] });
+        return reply({ groups: [{ label: 'About Us', pages: [{ title: 'Membership', url: 'https://pizza.example/membership' }] }, { label: 'Learn', pages: [{ title: 'Religious School', url: 'https://pizza.example/school' }, { title: 'High Holy Days', url: 'https://pizza.example/holidays' }, { title: 'Gift Shop', url: 'https://pizza.example/shop' }, { title: 'Made up', url: 'https://evil.example/x' }] }] });
       }
       pageCalls++;
       const text = JSON.stringify(body.messages);
-      if (/Membership/.test(text)) return reply({ title: 'Membership', intro: 'Join us.', blocks: [{ heading: 'Memberships', text: 'Everyone is welcome.', items: [{ name: 'Family', detail: 'Two adults and children' }], links: [{ label: 'Join now', url: 'https://pizza.example/join' }, { label: 'Made up', url: 'https://evil.example/pay' }] }] });
+      if (/Membership/.test(text)) return reply({ title: 'Membership', intro: 'Join us.', blocks: [{ heading: 'Memberships', text: 'Everyone is welcome.', items: [{ name: 'Family', detail: 'Two adults and children' }], links: [{ label: 'Join now', url: 'https://pizza.example/join' }, { label: 'Made up', url: 'https://evil.example/pay' }, { label: 'Log in', url: 'https://pizza.example/join' }] }] });
       if (/Religious School/.test(text)) return reply({ title: 'Religious School', intro: '', blocks: [{ heading: 'When', text: 'Sundays 9 to 12, K to 7th grade.', items: [], links: [] }] });
       return reply({ title: 'High Holy Days', intro: 'Rosh Hashanah and Yom Kippur.', blocks: [{ heading: 'Tickets', text: 'Free for members.', items: [], links: [] }] });
     }
@@ -534,6 +534,10 @@ test('full site (rep only): every page in their menu is planned, read a few at a
     assert.match(page, /class="mm-dd"><a href="p-religious-school\.html"/, 'Learn is a dropdown');
     assert.match(page, /<nav class="mm-sitemap"[\s\S]*p-high-holy-days\.html/, 'every page in the footer');
     assert.doesNotMatch(page, /Choose this site/, 'not for sale');
+    assert.doesNotMatch(page, /Log in</, 'no sign-in links');
+    assert.doesNotMatch(page, /class="pb-img"/, 'their own pages start plain');
+    const top = /<nav[\s\S]*?<\/nav>/.exec(page)?.[0] || '';
+    assert.match(top, /About Us<\/a><span class="mm-dd-pop"><span class="mm-dd-list"><a href="about\.html">About<\/a><a (aria-current="page" )?href="p-membership\.html">/, `${key}: About sits in their About Us dropdown`);
   }
   assert.equal((await f.get(`/api/website-preview/view/${out.token}/d/bistro/p-gift-shop.html`)).status, 410, 'no page for one that could not be read');
 });
