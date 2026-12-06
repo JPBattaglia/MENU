@@ -316,12 +316,14 @@ function photoPicker(token, designKey, site) {
   var D = ${JSON.stringify(data).replace(/</g, "\\u003c")}, CAM = ${JSON.stringify(cam)};
   var dlg = document.getElementById("mm-pick"), grid = dlg.querySelector(".mm-pick-grid"), busy = dlg.querySelector(".mm-pick-busy"), err = dlg.querySelector(".mm-pick-err"), forP = dlg.querySelector(".mm-pick-for");
   var btns = [];
+  // Each button sits on its photo's top-right corner in page coordinates, so it scrolls with the photo (owner, Dec 5, 2026:
+  // it used to stick to the top of the screen while scrolling). Re-placed only when the layout changes, never on scroll.
   function place() {
     btns.forEach(function (b) {
       var r = b._img.getBoundingClientRect();
       if (!r.width || !r.height) { b.style.display = "none"; return; }
       b.style.display = "";
-      var top = Math.max(r.top, 0) + window.scrollY + 10, left = r.right + window.scrollX - b.offsetWidth - 10;
+      var top = r.top + window.scrollY + 10, left = r.right + window.scrollX - b.offsetWidth - 10;
       b.style.top = top + "px"; b.style.left = Math.max(left, r.left + window.scrollX + 10) + "px";
     });
   }
@@ -401,7 +403,7 @@ function photoPicker(token, designKey, site) {
     var main = document.querySelector("main"), b = document.createElement("button"); b.type = "button"; b.className = "mm-spot-btn"; b.innerHTML = CAM + "<span>Add a photo here</span>"; b._img = main || document.body;
     b.onclick = function () { open(band); }; document.body.appendChild(b); btns.push(b);
   }
-  place(); window.addEventListener("load", place); window.addEventListener("resize", place); window.addEventListener("scroll", place, { passive: true });
+  place(); window.addEventListener("load", place); window.addEventListener("resize", place);
   if (window.ResizeObserver) new ResizeObserver(place).observe(document.body);
   }
   // This script sits at the top of <body>, before the page's own images: start once the page is read.
