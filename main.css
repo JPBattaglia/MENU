@@ -2965,7 +2965,13 @@ html.mm-video-open, html.mm-video-open body { overflow: hidden; }
 .mm-try-video figcaption { margin-top: 8px; font-size: 13.5px; color: var(--muted, #b9cdd6); }
 .mm-try-form { display: grid; gap: 8px; }
 .mm-try-form label { font-weight: 800; font-size: 13.5px; margin-top: 6px; }
-.mm-try-form input:not(.mm-hp) { width: 100%; border-radius: 14px; border: 1px solid rgba(0,214,230,.45); background: rgba(0,0,0,.22); color: #fff; padding: 10px 12px; font: inherit; }
+.mm-try-form input:not(.mm-hp):not([type="checkbox"]) { width: 100%; border-radius: 14px; border: 1px solid rgba(0,214,230,.45); background: rgba(0,0,0,.22); color: #fff; padding: 10px 12px; font: inherit; }
+/* Rep mode's "Kind of business" (Dec 5, 2026): the same box as the inputs, with a cyan arrow. */
+.mm-try-form select { width: 100%; box-sizing: border-box; appearance: none; -webkit-appearance: none; border-radius: 14px; border: 1px solid rgba(0,214,230,.45); background: rgba(0,0,0,.22) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2300d6e6' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center; color: #fff; padding: 10px 40px 10px 12px; font: inherit; cursor: pointer; }
+.mm-try-form select option { background: #0b2b35; color: #fff; }
+.mm-try-form select:focus-visible, .mm-try-form input:focus-visible { outline: 2px solid #00d6e6; outline-offset: 2px; }
+.mm-try-form .mm-full-opt { display: flex; align-items: flex-start; gap: 10px; font-weight: 700; line-height: 1.4; cursor: pointer; }
+.mm-try-form .mm-full-opt input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #00d6e6; }
 .mm-try-form .btn { margin-top: 12px; justify-self: start; }
 .mm-try-status { min-height: 1.5em; margin: 6px 0 0; }
 .mm-try-status .btn { margin: 10px 10px 0 0; }
