@@ -44,7 +44,7 @@ function siteData(site, copy) {
     // A business that isn't food or drink (general mode) never gets events by default: no menu is normal for it.
     events: typeof site.events === "boolean" ? site.events : !services && !sections.length,
     eventsUrl: /^https:\/\//.test(String(site.events_url || "")) ? site.events_url : "",
-    logo: site.logo || null, logoMode: site.logo_bg || "auto", hideName: site.hide_name === true, ...arrangePhotos(site), menuLabel: services ? (/^[\p{L}][\p{L}\p{N} &'-]{0,23}$/u.test(site.offer_label || "") ? site.offer_label : "Services") : "Menu", services
+    logo: site.logo || null, logoMode: site.logo_bg || "auto", hideName: site.hide_name === true, ...arrangePhotos(site), ...extraPages(site), menuLabel: services ? (/^[\p{L}][\p{L}\p{N} &'-]{0,23}$/u.test(site.offer_label || "") ? site.offer_label : "Services") : "Menu", services
   };
 }
 
@@ -80,8 +80,38 @@ function spotPhotos(site) {
   return out;
 }
 
-const nav = (d, extra = "") => [["#main", "Home"], ["#menu", d.menuLabel], ["#about", "About"], ["#visit", "Contact"]].filter(([h]) => h !== "#menu" || d.sections.length)
-  .map(([h, t]) => `<a href="${h}"${extra}>${esc(t)}</a>`).join("");
+// Full site (owner, Dec 5, 2026, rep mode): their other pages go between the offerings and About, a group of pages
+// as a dropdown (a single page as a plain link).
+const nav = (d, extra = "") => {
+  const link = ([h, t]) => `<a href="${h}"${extra}>${esc(t)}</a>`;
+  const groups = (d.pageGroups || []).map((g) => (g.pages.length === 1 ? link([`p-${g.pages[0].slug}.html`, g.pages[0].title])
+    // The group's name is a link (to its first page) so it takes the design's own link style; its pages open below it
+    // on hover or keyboard focus. On a phone a tap opens the first page, and every page is listed in the footer.
+    : `<span class="mm-dd"><a href="p-${g.pages[0].slug}.html" aria-haspopup="true"${extra}>${esc(g.label)}</a><span class="mm-dd-pop"><span class="mm-dd-list">${g.pages.map((pg) => `<a href="p-${pg.slug}.html">${esc(pg.title)}</a>`).join("")}</span></span></span>`)).join("");
+  return [["#main", "Home"], ["#menu", d.menuLabel]].filter(([h]) => h !== "#menu" || d.sections.length).map(link).join("") + groups + [["#about", "About"], ["#visit", "Contact"]].map(link).join("");
+};
+
+// Their other pages (full site): [{ slug, title, intro, blocks: [{ heading, text, items: [{ name, detail }], links: [{ label, url }] }] }]
+// and the groups they sit in. Only what passes these checks reaches a page.
+const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const httpsUrl = (u) => (/^https?:\/\//.test(String(u || "")) ? String(u) : "");
+function extraPages(site) {
+  const pages = (Array.isArray(site.extra_pages) ? site.extra_pages : []).filter((p) => p && SLUG.test(p.slug) && p.title).slice(0, 30).map((p) => ({
+    slug: p.slug, title: String(p.title).slice(0, 80), intro: String(p.intro || "").slice(0, 600),
+    blocks: (Array.isArray(p.blocks) ? p.blocks : []).slice(0, 14).map((b) => ({
+      heading: String(b?.heading || "").slice(0, 120), text: String(b?.text || "").slice(0, 2500),
+      items: (Array.isArray(b?.items) ? b.items : []).slice(0, 24).map((i) => ({ name: String(i?.name || "").slice(0, 120), detail: String(i?.detail || "").slice(0, 400) })).filter((i) => i.name),
+      links: (Array.isArray(b?.links) ? b.links : []).slice(0, 6).map((l) => ({ label: String(l?.label || "").slice(0, 60), url: httpsUrl(l?.url) })).filter((l) => l.label && l.url)
+    })).filter((b) => b.heading || b.text || b.items.length || b.links.length)
+  }));
+  const bySlug = new Map(pages.map((p) => [p.slug, p]));
+  const used = new Set();
+  const groups = (Array.isArray(site.page_groups) ? site.page_groups : []).map((g) => ({ label: String(g?.label || "").slice(0, 40), pages: (Array.isArray(g?.slugs) ? g.slugs : []).map((s) => bySlug.get(s)).filter((p) => p && !used.has(p.slug) && used.add(p.slug)) }))
+    .filter((g) => g.label && g.pages.length);
+  const rest = pages.filter((p) => !used.has(p.slug));
+  if (rest.length) groups.push({ label: "More", pages: rest });
+  return { extraPages: pages, pageGroups: groups };
+}
 
 const callBtn = (d, cls) => (d.phone ? `<a class="${cls}" href="tel:${esc(d.tel)}">Call ${esc(d.phone)}</a>` : "");
 const orderBtn = (d, cls) => (d.order ? `<a class="${cls}" href="${esc(d.order)}" rel="noopener">${esc(d.orderLabel || (d.services ? "Book now" : "Order online"))}</a>` : "");
