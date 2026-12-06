@@ -35,6 +35,7 @@ import { verifyRenderer } from "../producers/social-posts/render-jobs.js";
 import { DRAFTS_AUDIENCE, DRAFTS_WORKFLOW } from "./prospects.js";
 import { readProspectMenu } from "./demo-menu.js";
 import { findSiteLook, pageHtml } from "./site-look.js";
+import { planSite, readOnePage, finishedSite, PAGES_PER_CALL } from "./full-site.js";
 import { lookupListing } from "./listing-lookup.js";
 import { addMoodPhotos, hasSamplePhotos, ownPhotoCount } from "../producers/website/mood.js";
 
@@ -51,7 +52,7 @@ const HANDOFF_DAYS = 14;
 const SITE = "https://menu-made.com";
 const MENU_TYPES = MENU_FILE_TYPES; // a Word .docx, a PDF or a photo (Word added Nov 25, 2026)
 const SCANNER = /bot|crawl|spider|slurp|preview|scanner|proofpoint|mimecast|barracuda|safelinks|urldefense|headless|python|curl|wget|java\/|go-http|facebookexternalhit|slackbot|whatsapp|discord|skypeuripreview|outlook-ios-linkpreview/i;
-const PAGE = /^(index|menu|services|about|gallery|contact)\.html$|^d\/[a-z]+(\/(index|menu|about|contact))?\.html$/;
+const PAGE = /^(index|menu|services|about|gallery|contact)\.html$|^d\/[a-z]+(\/(index|menu|about|contact|p-[a-z0-9][a-z0-9-]{0,39}))?\.html$/;
 const SITE_FILES_PRICE = "$299";
 // "Customize" (owner, Nov 6, 2026; was "Make it yours"): a logo, up to MAX_PHOTOS photos and a brand colour, applied to every design.
 const MAX_PHOTOS = 6;
@@ -376,7 +377,7 @@ function wrapDesign(html, css, token, index, { prospect = false, site = null, co
   <p><strong>Design ${index + 1} of ${DESIGNS.length}: ${escapeHtml(d.label)}</strong><span> · ${escapeHtml(d.blurb)}. ${prospect ? `A private preview made for you by Menu-made, ends in ${PROSPECT_DAYS} days.` : `Free preview, ends in ${PREVIEW_HOURS / 24} days.`}${hasSamplePhotos(site) ? " Sample photos: add your own with Customize." : ""}</span></p>
   <a class="mm-gen-next" href="${escapeHtml(designUrl(token, next.key))}">Generate site</a>
   <button type="button" class="mm-gen-own" onclick="var d = document.getElementById('mm-own'); d.showModal ? d.showModal() : d.setAttribute('open', '')">Customize</button>
-  <a class="mm-gen-pick" href="${escapeHtml(chooseUrl(token, d.key))}">Choose this site: ${SITE_FILES_PRICE}</a>
+  ${site?.extra_pages?.length ? "" : `<a class="mm-gen-pick" href="${escapeHtml(chooseUrl(token, d.key))}">Choose this site: ${SITE_FILES_PRICE}</a>`}
   ${ownPanel(token, d.key, site || {}, copy || {})}
 </aside>
 ${photoPicker(token, d.key, site)}`;
@@ -771,6 +772,49 @@ async function handleWebsitePreviewCustomize(request, env, token, { now = Date.n
   return new Response(null, { status: 303, headers: { Location: designUrl(token, design.key), "Cache-Control": "no-store" } });
 }
 
+// Full site (rep mode only, full-site.js): POST JSON { rep, website } -> one step at a time. Answers
+// { ok, stage: "planned" | "reading" | "finished", total, done, failed, pages: [titles done] }.
+async function handleWebsitePreviewFullSite(request, env, token, { deps = {} } = {}) {
+  if (request.method === "OPTIONS") return preflight();
+  const oops = (error, status = 400) => json({ ok: false, error }, status);
+  const body = await request.json().catch(() => null);
+  if (!await isRep(env, body?.rep)) return oops("Full sites are for rep mode only.", 403);
+  if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return oops("This preview has ended.", 410);
+  const row = await env.DB.prepare(`SELECT source, status, expires_at FROM website_previews WHERE token = ?`).bind(token).first();
+  if (!row || row.source !== "rep" || row.status !== "READY" || row.expires_at <= new Date().toISOString()) return oops("This preview has ended.", 410);
+  const key = `website-previews/${token}/data.json`;
+  const data = parseJsonOrNull(await (await env.ASSETS.get(key))?.text());
+  if (!data?.site || !data?.copy) return oops("This preview has ended.", 410);
+  const scope = { entityType: "WEBSITE_PREVIEW", entityId: token };
+  const save = () => env.ASSETS.put(key, JSON.stringify(data), { httpMetadata: { contentType: "application/json" } });
+  const report = (stage) => json({ ok: true, stage, total: data.full.pages.length, done: data.full.pages.filter((p) => p.state === "done").length, failed: data.full.pages.filter((p) => p.state === "failed").map((p) => p.title) });
+  if (!data.full) {
+    let website;
+    try { website = checkWebsite(body?.website); } catch { return oops("Add their website to build the full site from."); }
+    try { data.full = await planSite(env, website, scope, deps); } catch (error) { return oops(error instanceof Error ? error.message : "Their website's pages couldn't be read."); }
+    await save();
+    return report("planned");
+  }
+  if (data.full.finished) return report("finished");
+  const next = data.full.pages.filter((p) => p.state === "todo").slice(0, PAGES_PER_CALL);
+  await Promise.all(next.map(async (p) => {
+    try { p.content = await readOnePage(env, p, scope, deps); p.state = "done"; } catch (error) { p.state = "failed"; p.error = (error instanceof Error ? error.message : String(error)).slice(0, 120); }
+  }));
+  if (data.full.pages.some((p) => p.state === "todo")) { await save(); return report("reading"); }
+  data.full.finished = true;
+  const { site, copy, ...rest } = data;
+  data.site = finishedSite(site, data.full);
+  await storeDesigns(env, token, data.site, copy, { extra: { ...rest, full: data.full } });
+  return report("finished");
+}
+// Their website's address, made https and checked like any link (no local or private addresses).
+function checkWebsite(raw) {
+  const v = String(raw || "").trim();
+  const url = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+  if (!/^https?:$/.test(url.protocol) || !/\./.test(url.hostname) || /^(localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(url.hostname)) throw new Error("bad website");
+  return url.toString();
+}
+
 // "Change photo": POST JSON { design, spot, photo: <path> | "none" } -> puts that photo in that spot in every design
 // (the photo that was there moves to the spot the chosen one left), rebuilds the designs and answers { ok }.
 async function handleWebsitePreviewPhoto(request, env, token, { now = Date.now() } = {}) {
@@ -964,4 +1008,4 @@ async function runWebsitePreviewReminders(env, { now = Date.now(), force = false
   return sent;
 }
 
-export { handleWebsitePreviewPhoto, movePhoto, runWebsitePreviewReminders, rebuildProspectSites, detailFields, hideNameField, designUrl, chooseUrl, wrapDesign, storeDesigns, handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewImage, applyOwnForm, MAX_PHOTOS, handleProspectSiteDemo, prefillFromPreview, offeringsFromMenu, wrapPage, fallbackCopy, PREVIEW_HOURS, PER_NETWORK_DAY };
+export { handleWebsitePreviewFullSite, handleWebsitePreviewPhoto, movePhoto, runWebsitePreviewReminders, rebuildProspectSites, detailFields, hideNameField, designUrl, chooseUrl, wrapDesign, storeDesigns, handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewImage, applyOwnForm, MAX_PHOTOS, handleProspectSiteDemo, prefillFromPreview, offeringsFromMenu, wrapPage, fallbackCopy, PREVIEW_HOURS, PER_NETWORK_DAY };

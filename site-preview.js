@@ -41,6 +41,11 @@
       const pick = document.createElement('div');
       pick.innerHTML = '<label for="site_kind">Kind of business</label><select id="site_kind"><option value="food">Food or drink (built from a menu)</option><option value="services">Any other business (built from its website)</option></select>';
       fileLabel.before(...pick.childNodes);
+      // Full site (owner, Dec 5, 2026), rep mode only: every page in their website's menu, rebuilt in all 12 designs.
+      const full = document.createElement('label');
+      full.className = 'mm-full-opt';
+      full.innerHTML = '<input type="checkbox" id="site_full"> Full site: rebuild every page in their website\'s menu (a few minutes; about 2 to 4 cents of AI a page)';
+      fileLabel.before(full);
       const linkText = linkLabel.innerHTML;
       const linkHolder = $('site_link').placeholder;
       $('site_kind').addEventListener('change', () => {
@@ -54,6 +59,26 @@
     }
   }
   const generalMode = () => Boolean(rep) && $('site_kind')?.value === 'services';
+  // Full site: one short request per step (plan, then a few pages at a time) until every page is built.
+  async function buildFullSite(result, website) {
+    const link = `<a class="btn ghost" href="${esc(result.url)}" target="_blank" rel="noopener">Open the 4-page version<span class="mm-sr"> (opens in a new tab)</span></a>`;
+    if (!website) { say(`The 4-page site is ready, but the full site needs their website. ${link}`, true); return; }
+    stopWait();
+    let step = null, tries = 0;
+    while (true) {
+      say(step ? `Building the full site: ${step.done + step.failed.length} of ${step.total} pages read…` : 'Building the full site: reading their website\'s menu…');
+      const response = await fetch(`${API}/api/website-preview/fullsite/${result.token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rep, website }) }).catch(() => null);
+      const answer = await response?.json().catch(() => null);
+      if (!answer?.ok) {
+        if (++tries < 3 && (!response || response.status >= 500)) { await new Promise((r) => setTimeout(r, 3000)); continue; }
+        say(`${esc(answer?.error || 'The full site stopped partway.')} ${link}`, true); return;
+      }
+      tries = 0; step = answer;
+      if (answer.stage === 'finished') break;
+    }
+    const missed = step.failed.length ? ` ${step.failed.length} page${step.failed.length === 1 ? '' : 's'} couldn't be read: ${esc(step.failed.join(', '))}.` : '';
+    say(`Full site ready: ${step.done} of their pages plus Home, About and Contact.${missed} <a class="btn primary" href="${esc(result.url)}" target="_blank" rel="noopener">Show the full site<span class="mm-sr"> (opens in a new tab)</span></a>`);
+  }
 
   const say = (html, isError = false) => { stopWait(); status.innerHTML = html; status.classList.toggle('is-error', isError); };
 
@@ -145,6 +170,7 @@
       if (response.ok && result?.ok && result.url) {
         window.MenuMadeFunnel?.track?.('website_preview_ready');
         countPreview(result, upload?.requestId || result.token);
+        if (rep && $('site_full')?.checked) { await buildFullSite(result, general ? $('site_link').value.trim() : $('site_current').value.trim() || siteOf($('site_link')?.value || '')); return; }
         if (rep) say(`Ready in ${esc(result.seconds ?? '?')} seconds. <a class="btn primary" href="${esc(result.url)}" target="_blank" rel="noopener">Show my website<span class="mm-sr"> (opens in a new tab)</span></a> The link is emailed too.`);
         else say(`Your website preview is ready. <a class="btn primary" href="${esc(result.url)}" target="_blank" rel="noopener">Open my website<span class="mm-sr"> (opens in a new tab)</span></a> We’ve emailed you the link too.`);
         return;

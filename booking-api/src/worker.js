@@ -6,7 +6,7 @@ import { handleSiteForm } from "./producers/site-files/site-form.js";
 import { handleDomainLookup } from "./producers/website/registrar.js";
 import { handleDomainTestBuy, runDomainPurchases } from "./producers/website/domain-purchase.js";
 import { handleDomainRenewDone, handleDomainRenewPay, runDomainRenewals } from "./producers/website/domain-renewal.js";
-import { handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewPhoto, handleWebsitePreviewImage, handleProspectSiteDemo, runWebsitePreviewReminders, rebuildProspectSites } from "./marketing/website-preview.js";
+import { handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewFullSite, handleWebsitePreviewPhoto, handleWebsitePreviewImage, handleProspectSiteDemo, runWebsitePreviewReminders, rebuildProspectSites } from "./marketing/website-preview.js";
 import { handleOrderCancel } from "./account/cancel.js";
 import { handleBuyerRevision } from "./approvals/buyer-revision.js";
 import { handleApprovalRequest, handleBatchApprovalRequest, handleApprovalPreview } from "./approvals/approvals.js";
@@ -182,6 +182,8 @@ var worker_default = {
     if (url.pathname === "/api/website-preview/create" && (request.method === "POST" || request.method === "OPTIONS")) return handleWebsitePreviewCreate(request, env);
     const ownSite = url.pathname.match(/^\/api\/website-preview\/customize\/([a-f0-9]{36})$/);
     if (ownSite && (request.method === "POST" || request.method === "OPTIONS")) return handleWebsitePreviewCustomize(request, env, ownSite[1]);
+    const fullSite = url.pathname.match(/^\/api\/website-preview\/fullsite\/([a-f0-9]{36})$/);
+    if (fullSite && (request.method === "POST" || request.method === "OPTIONS")) return handleWebsitePreviewFullSite(request, env, fullSite[1]);
     const sitePhoto = url.pathname.match(/^\/api\/website-preview\/photo\/([a-f0-9]{36})$/);
     if (sitePhoto && (request.method === "POST" || request.method === "OPTIONS")) return handleWebsitePreviewPhoto(request, env, sitePhoto[1]);
     // The Menu-made app's generator screens read what to draw from these (marketing/framed.js).
@@ -191,7 +193,7 @@ var worker_default = {
     if (menuState && (request.method === "GET" || request.method === "OPTIONS")) return handlePreviewState(request, env, menuState[1]);
     const ownImage = url.pathname.match(/^\/api\/website-preview\/view\/([a-f0-9]{36})\/d\/[a-z]+\/img\/([a-z0-9-]+\.[a-z]+)$/);
     if (ownImage && (request.method === "GET" || request.method === "HEAD")) return handleWebsitePreviewImage(env, ownImage[1], ownImage[2]);
-    const sitePreview = url.pathname.match(/^\/api\/website-preview\/(view|handoff)\/([a-f0-9]{36})(?:\/((?:d\/[a-z]+\/|d\/)?[a-z]+\.html))?$/);
+    const sitePreview = url.pathname.match(/^\/api\/website-preview\/(view|handoff)\/([a-f0-9]{36})(?:\/((?:d\/[a-z]+\/|d\/)?(?:[a-z]+|p-[a-z0-9][a-z0-9-]{0,39})\.html))?$/);
     if (sitePreview && (request.method === "GET" || request.method === "HEAD")) {
       return sitePreview[1] === "view" ? handleWebsitePreviewView(request, env, sitePreview[2], sitePreview[3] || "index.html") : handleWebsitePreviewHandoff(env, sitePreview[2]);
     }

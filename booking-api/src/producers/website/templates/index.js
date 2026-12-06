@@ -104,7 +104,8 @@ function contactForm(d, action) {
 function composePage(body, file, hasMenu) {
   let html = body;
   if (file !== "index.html") html = drop(html, "data-hero");
-  const keep = { "index.html": ["about", "visit"], "menu.html": ["menu"], "about.html": ["about"], "contact.html": ["visit"] }[file];
+  // A page of their own (full site) keeps none of the home page's sections: its content goes into <main>.
+  const keep = { "index.html": ["about", "visit"], "menu.html": ["menu"], "about.html": ["about"], "contact.html": ["visit"] }[file] || [];
   for (const id of ["menu", "about", "visit"]) if (!keep.includes(id)) html = drop(html, `id="${id}"`);
   // Links between pages instead of anchors within one page.
   html = html.replace(/href="#menu"/g, `href="${hasMenu ? "menu.html" : "index.html"}"`).replace(/href="#about"/g, 'href="about.html"').replace(/href="#visit"/g, 'href="contact.html"')
@@ -133,6 +134,20 @@ function decorateLogos(html, d, out, brand) {
     .replace(/<img class="(pb-logo|foot-logo)"/g, (m, cls) => `<img class="${cls}"${plateStyle}`);
 }
 
+// One of their own pages (full site), in the design's fonts and colours.
+const paras = (text) => String(text || "").split(/\n\s*\n|\n/).map((t) => t.trim()).filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join("");
+function extraPageHtml(pg) {
+  const blocks = pg.blocks.map((b) => `<div class="mm-block">${b.heading ? `<h2>${esc(b.heading)}</h2>` : ""}${paras(b.text)}${b.items.length ? `<ul class="mm-cards">${b.items.map((i) => `<li><h3>${esc(i.name)}</h3>${i.detail ? `<p>${esc(i.detail)}</p>` : ""}</li>`).join("")}</ul>` : ""}${b.links.length ? `<p class="mm-links">${b.links.map((l) => `<a class="mm-link" href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>`).join("")}</p>` : ""}</div>`).join("");
+  return `<section class="mm-page" id="page"><div class="mm-page-in"><h1 class="mm-page-title">${esc(pg.title)}</h1>${pg.intro ? `<p class="mm-lead">${esc(pg.intro)}</p>` : ""}${blocks}</div></section>`;
+}
+// Every page, grouped, at the foot of every page: several designs hide their top menu on phones.
+function siteMap(d) {
+  if (!d.pageGroups.length) return "";
+  const core = [["index.html", "Home"], ...(d.sections.length ? [["menu.html", d.menuLabel]] : []), ["about.html", "About"], ["contact.html", "Contact"]];
+  const col = (label, links) => `<div><h3>${esc(label)}</h3><ul>${links.map(([h, t]) => `<li><a href="${h}">${esc(t)}</a></li>`).join("")}</ul></div>`;
+  return `<nav class="mm-sitemap" aria-label="All pages">${col(d.name, core)}${d.pageGroups.map((g) => col(g.label, g.pages.map((p) => [`p-${p.slug}.html`, p.title]))).join("")}</nav>`;
+}
+
 function buildDesignSite(site, copy, key, { formAction = "", spotMarks = false } = {}) {
   const design = designFor(key);
   if (!design) throw new Error(`Unknown design ${key}`);
@@ -143,7 +158,9 @@ function buildDesignSite(site, copy, key, { formAction = "", spotMarks = false }
   const files = {};
   // Private events in every design or none (owner, Dec 4, 2026): Lounge and Neon carry their own panel.
   if (d.events && !/<h3>Private events<\/h3>/.test(out.body)) out.body = afterHeading(out.body, 'id="visit"', noMenuEvents(d));
-  for (const [file, label] of Object.entries(PAGES)) {
+  const pages = { ...PAGES, ...Object.fromEntries(d.extraPages.map((pg) => [`p-${pg.slug}.html`, pg.title])) };
+  const extraBySlug = new Map(d.extraPages.map((pg) => [`p-${pg.slug}.html`, pg]));
+  for (const [file, label] of Object.entries(pages)) {
     if (file === "menu.html" && !hasMenu) continue;
     const title = file === "index.html" ? null : (file === "menu.html" ? d.menuLabel : label);
     let body = composePage(out.body, file, hasMenu);
@@ -153,6 +170,8 @@ function buildDesignSite(site, copy, key, { formAction = "", spotMarks = false }
     }
     if (file === "about.html") body = appendInside(body, 'id="about"', gallery(d));
     if (file === "contact.html") body = appendInside(body, 'id="visit"', contactForm(d, formAction));
+    if (extraBySlug.has(file)) body = body.replace(/<main\b[^>]*>/, (m) => m + extraPageHtml(extraBySlug.get(file)));
+    if (d.pageGroups.length) body = body.replace(/<\/footer>/, `${siteMap(d)}</footer>`);
     if (d.logo) body = body.replace(/<footer([^>]*)>/, (m) => `${m}<img class="foot-logo" src="${esc(d.logo.path)}" alt="">`);
     if (d.social.length) body = body.replace(/<footer([^>]*)>((?:<img class="foot-logo"[^>]*>)?)/, (m) => `${m}<p class="foot-social">${socialIcons(d)}</p>`);
     // Every page needs one main heading for screen readers and search. The sub-pages (and Farmhouse's home, whose name
@@ -160,11 +179,13 @@ function buildDesignSite(site, copy, key, { formAction = "", spotMarks = false }
     if (!/<h1[\s>]/.test(body)) body = body.replace(/<main\b[^>]*>/, (m) => `${m}<h1 class="vh">${title ? `${esc(title)} | ` : ""}${esc(d.name)}</h1>`);
     let html = page({ ...d, pageTitle: title }, { fonts: design.fonts, body, theme: out.theme });
     // The skip link needs a target on every page: without the hero, the page's own section.
-    if (!/\sid="main"/.test(html)) html = html.replace('<a class="skip" href="#main">', `<a class="skip" href="#${{ "menu.html": "menu", "about.html": "about", "contact.html": "visit" }[file]}">`);
+    if (!/\sid="main"/.test(html)) html = html.replace('<a class="skip" href="#main">', `<a class="skip" href="#${{ "menu.html": "menu", "about.html": "about", "contact.html": "visit" }[file] || "page"}">`);
     files[file] = decorateLogos(html, d, out, brand);
   }
-  files["styles.css"] = `${BASE_CSS}\n${out.css}\n${PARTS_CSS(brand)}\n${socialCss(key, brand)}\n`;
-  for (const f of Object.keys(files)) if (f.endsWith(".html")) files[f] = files[f].replace(/<body([^>]*)>/, (m, attrs) => /class="/.test(attrs) ? m.replace(/class="/, `class="soc-${key} `) : `<body${attrs} class="soc-${key}">`);
+  const ddBg = /^#[0-9a-f]{6}$/i.test(out.theme || "") ? out.theme : "#ffffff";
+  files["styles.css"] = `${BASE_CSS}\n${out.css}\n${PARTS_CSS(brand)}\n:root{--dd-bg:${ddBg};--dd-ink:${inkOn(ddBg)}}\n${socialCss(key, brand)}\n`;
+  const bodyCls = `soc-${key}${d.pageGroups.length ? " mm-full" : ""}`;
+  for (const f of Object.keys(files)) if (f.endsWith(".html")) files[f] = files[f].replace(/<body([^>]*)>/, (m, attrs) => /class="/.test(attrs) ? m.replace(/class="/, `class="${bodyCls} `) : `<body${attrs} class="${bodyCls}">`);
   return files;
 }
 
@@ -188,6 +209,16 @@ const PARTS_CSS = (brand) => `.page-band{position:relative;display:flex;align-it
 .logo-halo{filter:drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 7px color-mix(in srgb,var(--glow) 70%,transparent))}
 .logo-badge{box-sizing:content-box;padding:8px 12px;border-radius:14px;background:var(--plate);box-shadow:0 3px 12px rgba(0,0,0,.18)}img.logo.logo-badge{max-width:calc(100% - 24px)}
 .logo-boxed{border-radius:10px;border:2px solid ${brand};box-shadow:0 3px 12px rgba(0,0,0,.18)}
+.mm-dd{position:relative;display:inline-flex;align-items:center}.mm-dd>a::after{content:"";display:inline-block;width:5px;height:5px;margin-left:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-3px) rotate(45deg);opacity:.7}
+.mm-dd-pop{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);z-index:40;padding-top:8px}.mm-dd:hover .mm-dd-pop,.mm-dd:focus-within .mm-dd-pop{display:block}.rail .mm-dd{display:flex}.rail .mm-dd-pop{top:0;left:100%;transform:none;padding:0 0 0 10px}
+.mm-dd-list{display:grid;min-width:230px;max-width:300px;padding:8px;background:var(--dd-bg);color:var(--dd-ink);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.28);text-align:left}
+.mm-dd .mm-dd-list a{all:unset;display:block;box-sizing:border-box;padding:9px 12px;border-radius:8px;color:inherit;cursor:pointer;font:600 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:normal}.mm-dd .mm-dd-list a:hover,.mm-dd .mm-dd-list a:focus-visible,.mm-dd .mm-dd-list a[aria-current]{background:color-mix(in srgb,currentColor 12%,transparent)}.mm-dd .mm-dd-list a:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+@media(min-width:900px){.mm-full nav a{white-space:nowrap}.mm-full header nav{flex-wrap:wrap;overflow:visible}}
+.mm-page{padding:clamp(36px,6vw,72px) 20px clamp(48px,7vw,88px)}.mm-page-in{max-width:960px;margin:0 auto}.mm-page-title{margin:0 0 14px;font-size:clamp(32px,5vw,54px);line-height:1.1}.mm-lead{margin:0 0 30px;font-size:1.15em;max-width:62ch;opacity:.9}
+.mm-block{margin:0 0 38px}.mm-block h2{margin:0 0 12px;font-size:clamp(23px,3vw,32px);line-height:1.2}.mm-block p{margin:0 0 12px;max-width:68ch}
+.mm-cards{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:16px 0 0;padding:0}.mm-cards li{padding:18px 20px;border:1.5px solid color-mix(in srgb,currentColor 22%,transparent);border-top:4px solid ${brand};border-radius:12px}.mm-cards h3{margin:0 0 6px;font-size:1.08em;line-height:1.3}.mm-cards p{margin:0;opacity:.85;font-size:.96em}
+.mm-links{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}.mm-link{display:inline-block;padding:12px 22px;border-radius:8px;background:${brand};color:${inkOn(brand)};font-weight:700;text-decoration:none}
+.mm-sitemap{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:22px 28px;max-width:1080px;margin:0 auto 26px;padding:26px 20px 8px;text-align:left;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent)}.mm-sitemap h3{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}.mm-sitemap ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.mm-sitemap a{color:inherit;text-decoration:none;font-size:15px;opacity:.92}.mm-sitemap a:hover{text-decoration:underline}
 @media(max-width:600px){.brand .logo{height:44px;max-width:140px}.mark .logo{height:56px}.top .logo{height:96px}.crest .logo,.hero .logo{height:96px}.rail .logo{height:84px}header a.cta{white-space:nowrap}.brand{font-size:min(1em,20px)}}`;
 
 // Each design's own frame for the social icons: shape, fill, line and hover, from its accent (brand) colour.

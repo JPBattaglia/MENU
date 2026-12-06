@@ -478,6 +478,66 @@ test('general mode (rep only): a business that is not food or drink gets its sit
   }
 });
 
+test('full site (rep only): every page in their menu is planned, read a few at a time and built in all 12 designs (owner, Dec 5, 2026)', async (t) => {
+  const f = setup();
+  f.env.PRODUCTION_RUNNER_SECRET = 'test-secret';
+  const { signLinkToken } = await import('./src/lib/links.js');
+  const rep = await signLinkToken(f.env, { kind: 'menu-rep', id: 'owner', ttlDays: 1 });
+  const home = '<html><body><header><nav><a href="/">Home</a><a href="/membership">Membership</a><a href="/school">Religious School</a><a href="/holidays">High Holy Days</a><a href="/shop">Gift Shop</a><a href="/login">Sign in</a><a href="/contact">Contact</a></nav></header><main><h1>Sample Shul</h1><p>A warm congregation in San Francisco. Call (415) 555-0100. 1 Main St, San Francisco.</p></main></body></html>';
+  stubApis(t, { site: home, pageFacts: { about: 'A warm congregation.', phone: '(415) 555-0100', address: '1 Main St, San Francisco', hours: '', offerings: '', offer_label: '', business_type: 'synagogue' } });
+  const out = await (await f.create({ kind: 'services', rep, email: 'rep@pizza.example', business: 'Sample Shul', website: 'https://pizza.example/' })).json();
+  assert.equal(out.ok, true, JSON.stringify(out));
+  // The full-site steps: their pages and the two AI calls (the plan, then one per page).
+  const pages = { '/membership': 'Membership. Join us. Family membership for two adults and children. <a href="https://pizza.example/join">Join now</a>', '/school': 'Religious School meets on Sundays from 9 to 12 for kindergarten through 7th grade.', '/holidays': 'High Holy Days services: Rosh Hashanah and Yom Kippur. Tickets are free for members.', '/shop': '' };
+  let planCalls = 0, pageCalls = 0;
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input?.url || input);
+    if (url === 'https://api.anthropic.com/v1/messages') {
+      const body = JSON.parse(init.body);
+      const tool = body.tools[0].name;
+      const reply = (input) => Response.json({ model: 'claude-test', content: [{ type: 'tool_use', name: tool, input }], usage: { input_tokens: 1, output_tokens: 1 } });
+      if (/plan the rebuild/.test(body.system)) {
+        planCalls++;
+        return reply({ groups: [{ label: 'Join', pages: [{ title: 'Membership', url: 'https://pizza.example/membership' }] }, { label: 'Learn', pages: [{ title: 'Religious School', url: 'https://pizza.example/school' }, { title: 'High Holy Days', url: 'https://pizza.example/holidays' }, { title: 'Gift Shop', url: 'https://pizza.example/shop' }, { title: 'Made up', url: 'https://evil.example/x' }] }] });
+      }
+      pageCalls++;
+      const text = JSON.stringify(body.messages);
+      if (/Membership/.test(text)) return reply({ title: 'Membership', intro: 'Join us.', blocks: [{ heading: 'Memberships', text: 'Everyone is welcome.', items: [{ name: 'Family', detail: 'Two adults and children' }], links: [{ label: 'Join now', url: 'https://pizza.example/join' }, { label: 'Made up', url: 'https://evil.example/pay' }] }] });
+      if (/Religious School/.test(text)) return reply({ title: 'Religious School', intro: '', blocks: [{ heading: 'When', text: 'Sundays 9 to 12, K to 7th grade.', items: [], links: [] }] });
+      return reply({ title: 'High Holy Days', intro: 'Rosh Hashanah and Yom Kippur.', blocks: [{ heading: 'Tickets', text: 'Free for members.', items: [], links: [] }] });
+    }
+    if (url === 'https://api.resend.com/emails') return Response.json({ id: 'em_1' });
+    if (url.startsWith('https://pizza.example')) {
+      const path = new URL(url).pathname;
+      if (path === '/') return new Response(home, { headers: { 'Content-Type': 'text/html' } });
+      if (path in pages) return new Response(`<html><body><nav><a href="/">Home</a></nav><main>${pages[path]}</main><footer>Footer text</footer></body></html>`, { headers: { 'Content-Type': 'text/html' } });
+      return new Response('', { status: 404 });
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  };
+  t.after(() => { globalThis.fetch = original; });
+  const step = (body) => f.call(`/api/website-preview/fullsite/${out.token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  assert.equal((await step({ website: 'https://pizza.example/' })).status, 403, 'rep mode only');
+  let answer = await (await step({ rep, website: 'https://pizza.example/' })).json();
+  assert.deepEqual([answer.stage, answer.total], ['planned', 4], 'the made-up address is dropped');
+  for (let i = 0; i < 5 && answer.stage !== 'finished'; i++) answer = await (await step({ rep })).json();
+  assert.equal(answer.stage, 'finished', JSON.stringify(answer));
+  assert.deepEqual([answer.done, answer.failed], [3, ['Gift Shop']], 'an empty page is reported, not built');
+  assert.equal(planCalls, 1);
+  assert.equal(pageCalls, 3);
+  for (const key of ['bistro', 'neon', 'coastal']) {
+    const page = await (await f.get(`/api/website-preview/view/${out.token}/d/${key}/p-membership.html`)).text();
+    assert.match(page, /<h1 class="mm-page-title">Membership<\/h1>/, key);
+    assert.match(page, /href="https:\/\/pizza\.example\/join" rel="noopener">Join now/);
+    assert.doesNotMatch(page, /evil\.example|Footer text/, 'only links from the page; not their footer');
+    assert.match(page, /class="mm-dd"><a href="p-religious-school\.html"/, 'Learn is a dropdown');
+    assert.match(page, /<nav class="mm-sitemap"[\s\S]*p-high-holy-days\.html/, 'every page in the footer');
+    assert.doesNotMatch(page, /Choose this site/, 'not for sale');
+  }
+  assert.equal((await f.get(`/api/website-preview/view/${out.token}/d/bistro/p-gift-shop.html`)).status, 410, 'no page for one that could not be read');
+});
+
 test('a website that turns away plain requests (406) is read in the browser instead (Am Tikvah, Dec 5, 2026)', async (t) => {
   const f = setup();
   const calls = stubApis(t, { siteStatus: 406 });
