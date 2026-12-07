@@ -3235,7 +3235,8 @@ html.mm-lightbox-open { overflow: hidden; }
 
 /* Holiday choice (Christmas / New Year's Eve): slim pills on one line (owner, Nov 11, 2026). */
 .mm-occasion label { padding: 6px 16px; white-space: nowrap; line-height: 1.2; }
-.mm-occasion input[type="radio"] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; }
+/* .mm-try-form in front (Dec 7, 2026): the form's input rule gained :not([type="checkbox"]) on Dec 5 and outranked this one, stretching the radios and pushing /holiday-menu 30 px past a phone screen. */
+.mm-try-form .mm-occasion input[type="radio"], .mm-occasion input[type="radio"] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; }
 
 /* Holiday strip, thinner (owner, Nov 11, 2026): text and button on one line, less padding, a smaller button. */
 .mm-holiday-strip { flex-wrap: nowrap; padding: 6px 12px 6px 54px; gap: 16px; }
