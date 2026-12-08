@@ -81,7 +81,7 @@ test('an upload becomes a watermarked, unindexed website preview with its own pa
   assert.equal((await f.get(new URL(out.url).pathname.replace('d/bistro/index.html', 'secret.txt'))).status, 404, 'only page files are served');
   assert.equal(calls.menu, 1); assert.equal(calls.copy, 1); assert.equal(calls.email, 1);
   const handoff = await (await f.get(`/api/website-preview/handoff/${out.token}`)).json();
-  assert.deepEqual(handoff, { ok: true, business: 'Sample Pizza', email: 'owner@pizza.example' });
+  assert.deepEqual(handoff, { ok: true, business: 'Sample Pizza', email: 'owner@pizza.example', extra_pages: 0, extra_page_cents: 5000 });
   const prefill = await prefillFromPreview(f.env, 'owner@pizza.example');
   assert.equal(prefill.phone, '(415) 555-0100'); assert.match(prefill.offerings, /Margherita/);
 });
@@ -491,7 +491,7 @@ test('general mode (rep only): a business that is not food or drink gets its sit
   }
 });
 
-test('full site (rep only): every page in their menu is planned, read a few at a time and built in all 12 designs (owner, Dec 5, 2026)', async (t) => {
+test('full site (rep mode, Dec 5; every visitor Dec 8, 2026): every page in their menu is planned, read a few at a time and built in all 12 designs (owner, Dec 5, 2026)', async (t) => {
   const f = setup();
   f.env.PRODUCTION_RUNNER_SECRET = 'test-secret';
   const { signLinkToken } = await import('./src/lib/links.js');
@@ -531,7 +531,7 @@ test('full site (rep only): every page in their menu is planned, read a few at a
   };
   t.after(() => { globalThis.fetch = original; });
   const step = (body) => f.call(`/api/website-preview/fullsite/${out.token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  assert.equal((await step({ website: 'https://pizza.example/' })).status, 403, 'rep mode only');
+  assert.equal((await step({ website: 'https://pizza.example/' })).status, 403, 'a rep preview needs rep mode');
   let answer = await (await step({ rep, website: 'https://pizza.example/' })).json();
   assert.deepEqual([answer.stage, answer.total], ['planned', 4], 'the made-up address is dropped');
   for (let i = 0; i < 5 && answer.stage !== 'finished'; i++) answer = await (await step({ rep })).json();
@@ -546,13 +546,43 @@ test('full site (rep only): every page in their menu is planned, read a few at a
     assert.doesNotMatch(page, /evil\.example|Footer text/, 'only links from the page; not their footer');
     assert.match(page, /class="mm-dd"><a href="p-religious-school\.html"/, 'Learn is a dropdown');
     assert.match(page, /<nav class="mm-sitemap"[\s\S]*p-high-holy-days\.html/, 'every page in the footer');
-    assert.doesNotMatch(page, /Choose this site/, 'not for sale');
+    assert.match(page, /Choose this site: \$449</, '$299 + 3 extra pages at $50 (owner, Dec 8, 2026)');
     assert.doesNotMatch(page, /Log in</, 'no sign-in links');
     assert.doesNotMatch(page, /class="pb-img"/, 'their own pages start plain');
     const top = /<nav[\s\S]*?<\/nav>/.exec(page)?.[0] || '';
     assert.match(top, /About Us<\/a><span class="mm-dd-pop"><span class="mm-dd-list"><a href="about\.html">About<\/a><a (aria-current="page" )?href="p-membership\.html">/, `${key}: About sits in their About Us dropdown`);
   }
   assert.equal((await f.get(`/api/website-preview/view/${out.token}/d/bistro/p-gift-shop.html`)).status, 410, 'no page for one that could not be read');
+  const handoff = await (await f.get(`/api/website-preview/handoff/${out.token}`)).json();
+  assert.deepEqual([handoff.extra_pages, handoff.extra_page_cents], [3, 5000], 'the Start page charges the extra pages');
+  // Checkout: $299 + 3 x $50 on the Your Website line.
+  let stripeBody = '';
+  const before = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    if (String(input?.url || input).startsWith('https://api.stripe.com')) { stripeBody = String(init?.body || ''); return Response.json({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/cs_test_1' }); }
+    return before(input, init);
+  };
+  f.env.STRIPE_SECRET_KEY_TEST ||= 'sk_test_placeholder';
+  const { readFileSync } = await import('node:fs');
+  f.env.DB.raw.exec(readFileSync(new URL('./migrations/0041_site_files.sql', import.meta.url), 'utf8'));
+  const paid = await f.call('/api/create-checkout-test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: [{ key: 'SITE_FILES', qty: 1 }], site_choice: { token: out.token, design: 'bistro' }, customer: { name: 'Test Buyer', business: 'Sample Shul', email: 'buyer@pizza.example' } }) });
+  const paidOut = await paid.json();
+  assert.equal(paidOut.ok, true, JSON.stringify(paidOut));
+  const line = new URLSearchParams(stripeBody);
+  assert.equal(line.get('line_items[0][price_data][unit_amount]'), '44900');
+  assert.match(line.get('line_items[0][price_data][product_data][name]'), /full site \(\+3 extra pages at \$50\)/);
+});
+
+test('full site for every visitor (owner, Dec 8, 2026): a public preview plans its own full site once, no rep needed', async (t) => {
+  const f = setup();
+  stubApis(t);
+  const out = await (await f.create({ request_id: await f.upload(), email: 'owner@pizza.example', business: 'Sample Pizza' })).json();
+  assert.equal(out.ok, true, JSON.stringify(out));
+  const res = await f.call(`/api/website-preview/fullsite/${out.token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+  assert.notEqual(res.status, 403, 'not refused for lacking rep mode');
+  const answer = await res.json();
+  assert.match(String(answer.error || ''), /website/i, 'with no website it asks for one');
+  assert.equal((await f.call('/api/website-preview/fullsite/' + 'a'.repeat(36), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 410, 'an unknown preview is refused');
 });
 
 test('a website that turns away plain requests (406) is read in the browser instead (Am Tikvah, Dec 5, 2026)', async (t) => {

@@ -54,6 +54,11 @@ const MENU_TYPES = MENU_FILE_TYPES; // a Word .docx, a PDF or a photo (Word adde
 const SCANNER = /bot|crawl|spider|slurp|preview|scanner|proofpoint|mimecast|barracuda|safelinks|urldefense|headless|python|curl|wget|java\/|go-http|facebookexternalhit|slackbot|whatsapp|discord|skypeuripreview|outlook-ios-linkpreview/i;
 const PAGE = /^(index|menu|services|about|gallery|contact)\.html$|^d\/[a-z]+(\/(index|menu|about|contact|p-[a-z0-9][a-z0-9-]{0,39}))?\.html$/;
 const SITE_FILES_PRICE = "$299";
+// Full site (owner, Dec 8, 2026): open to every visitor; Home, Menu, About and Contact are in the $299, and each extra
+// page rebuilt from their website is $50 ("for every extra page that it has to generate"). Charged at checkout.
+const EXTRA_PAGE_CENTS = 5000;
+const extraPageCount = (site) => Math.min(30, Array.isArray(site?.extra_pages) ? site.extra_pages.length : 0);
+const sitePrice = (site) => `$${(29900 + EXTRA_PAGE_CENTS * extraPageCount(site)) / 100}`;
 // "Customize" (owner, Nov 6, 2026; was "Make it yours"): a logo, up to MAX_PHOTOS photos and a brand colour, applied to every design.
 const MAX_PHOTOS = 6;
 const MAX_OWN_IMAGE = 5 * 1024 * 1024;
@@ -420,7 +425,7 @@ function wrapDesign(html, css, token, index, { prospect = false, site = null, co
   <p><strong>Design ${index + 1} of ${DESIGNS.length}: ${escapeHtml(d.label)}</strong><span> · ${escapeHtml(d.blurb)}. ${prospect ? `A private preview made for you by Menu-made, ends in ${PROSPECT_DAYS} days.` : `Free preview, ends in ${PREVIEW_HOURS / 24} days.`}${hasSamplePhotos(site) ? " Sample photos: add your own with Customize." : ""}</span></p>
   <a class="mm-gen-next" href="${escapeHtml(designUrl(token, next.key))}">Generate site</a>
   <button type="button" class="mm-gen-own" onclick="var d = document.getElementById('mm-own'); d.showModal ? d.showModal() : d.setAttribute('open', '')">Customize</button>
-  ${site?.extra_pages?.length ? "" : `<a class="mm-gen-pick" href="${escapeHtml(chooseUrl(token, d.key))}">Choose this site: ${SITE_FILES_PRICE}</a>`}
+  <a class="mm-gen-pick" href="${escapeHtml(chooseUrl(token, d.key))}">Choose this site: ${sitePrice(site)}</a>
   ${ownPanel(token, d.key, site || {}, copy || {})}
 </aside>
 ${photoPicker(token, d.key, site)}`;
@@ -707,7 +712,7 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
   return json({
     ok: true, kind: "site", business: site.name || "", ends_at: row.expires_at, design: DESIGNS[0].key,
     designs: DESIGNS.map((d) => ({ key: d.key, label: d.label, blurb: d.blurb, url: designUrl(token, d.key), choose_url: chooseUrl(token, d.key) })),
-    next_label: "Generate site", choose_label: `Choose this site: ${SITE_FILES_PRICE}`,
+    next_label: "Generate site", choose_label: `Choose this site: ${sitePrice(site)}`,
     note: `${["prospect", "rep"].includes(row.source) ? `A private preview made for you by Menu-made, ends in ${PROSPECT_DAYS} days.` : `Free preview: ends in ${PREVIEW_HOURS / 24} days.`}${hasSamplePhotos(site) ? " The photos are samples until you add yours." : ""}`,
     customize: {
       url: `${SITE}/api/website-preview/customize/${token}`, title: "Customize your site", submit: `Update all ${DESIGNS.length} designs`,
@@ -839,16 +844,18 @@ async function handleWebsitePreviewCustomize(request, env, token, { now = Date.n
   return new Response(null, { status: 303, headers: { Location: designUrl(token, design.key), "Cache-Control": "no-store" } });
 }
 
-// Full site (rep mode only, full-site.js): POST JSON { rep, website } -> one step at a time. Answers
+// Full site (full-site.js; rep mode Dec 5, every visitor's own preview Dec 8, 2026): POST JSON { rep?, website } -> one step at a time. Answers
 // { ok, stage: "planned" | "reading" | "finished", total, done, failed, pages: [titles done] }.
 async function handleWebsitePreviewFullSite(request, env, token, { deps = {} } = {}) {
   if (request.method === "OPTIONS") return preflight();
   const oops = (error, status = 400) => json({ ok: false, error }, status);
   const body = await request.json().catch(() => null);
-  if (!await isRep(env, body?.rep)) return oops("Full sites are for rep mode only.", 403);
   if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return oops("This preview has ended.", 410);
   const row = await env.DB.prepare(`SELECT source, status, expires_at FROM website_previews WHERE token = ?`).bind(token).first();
-  if (!row || row.source !== "rep" || row.status !== "READY" || row.expires_at <= new Date().toISOString()) return oops("This preview has ended.", 410);
+  // A visitor's own preview (its private token is the key) or a rep's; each preview is planned once (data.full), so a
+  // visitor's AI cost stays within the daily free-preview limit times MAX_PAGES pages.
+  if (!row || !["rep", "public"].includes(row.source) || row.status !== "READY" || row.expires_at <= new Date().toISOString()) return oops("This preview has ended.", 410);
+  if (row.source === "rep" && !await isRep(env, body?.rep)) return oops("Full sites for this preview are made in rep mode.", 403);
   const key = `website-previews/${token}/data.json`;
   const data = parseJsonOrNull(await (await env.ASSETS.get(key))?.text());
   if (!data?.site || !data?.copy) return oops("This preview has ended.", 410);
@@ -871,7 +878,7 @@ async function handleWebsitePreviewFullSite(request, env, token, { deps = {} } =
   data.full.finished = true;
   const { site, copy, ...rest } = data;
   data.site = finishedSite(site, data.full);
-  await storeDesigns(env, token, data.site, copy, { prospect: true, extra: { ...rest, full: data.full } });
+  await storeDesigns(env, token, data.site, copy, { prospect: row.source === "rep", extra: { ...rest, full: data.full } });
   return report("finished");
 }
 // Their website's address, made https and checked like any link (no local or private addresses).
@@ -946,7 +953,8 @@ async function handleWebsitePreviewHandoff(env, token, { now = Date.now() } = {}
   if (!/^[a-f0-9]{36}$/.test(token) || !env.DB) return json({ ok: false }, 404);
   const row = await env.DB.prepare(`SELECT email, business, status, created_at FROM website_previews WHERE token = ?`).bind(token).first();
   if (!row || row.status !== "READY" || Date.parse(row.created_at) < now - Math.max(HANDOFF_DAYS, PROSPECT_DAYS) * 86400000) return json({ ok: false }, 404);
-  return json({ ok: true, business: row.business, email: row.email || "" });
+  const data = env.ASSETS ? parseJsonOrNull(await (await env.ASSETS.get(`website-previews/${token}/data.json`))?.text()) : null;
+  return json({ ok: true, business: row.business, email: row.email || "", extra_pages: extraPageCount(data?.site), extra_page_cents: EXTRA_PAGE_CENTS });
 }
 
 // Prospect emails (owner, Nov 5, 2026): no-website businesses get a site built from their public listing (and their
@@ -1094,4 +1102,4 @@ async function runWebsitePreviewReminders(env, { now = Date.now(), force = false
   return sent;
 }
 
-export { handleWebsitePreviewFullSite, handleWebsitePreviewPhoto, movePhoto, runWebsitePreviewReminders, rebuildProspectSites, detailFields, hideNameField, designUrl, chooseUrl, wrapDesign, storeDesigns, handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewImage, applyOwnForm, MAX_PHOTOS, handleProspectSiteDemo, prefillFromPreview, offeringsFromMenu, wrapPage, fallbackCopy, PREVIEW_HOURS, PER_NETWORK_DAY };
+export { EXTRA_PAGE_CENTS, extraPageCount, handleWebsitePreviewFullSite, handleWebsitePreviewPhoto, movePhoto, runWebsitePreviewReminders, rebuildProspectSites, detailFields, hideNameField, designUrl, chooseUrl, wrapDesign, storeDesigns, handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewImage, applyOwnForm, MAX_PHOTOS, handleProspectSiteDemo, prefillFromPreview, offeringsFromMenu, wrapPage, fallbackCopy, PREVIEW_HOURS, PER_NETWORK_DAY };

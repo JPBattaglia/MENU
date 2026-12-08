@@ -105,6 +105,8 @@ let previewDocumentId = ''; // a free preview's stored menu file, reused so the 
 let lockedFieldValues = null;
 // A domain bought with the hosted site (Nov 7, 2026): { name, price_cents, renewal_cents } from /api/domains.
 let domainPick = null;
+// A full site from the site generator (Dec 8, 2026): its extra pages, $50 each, from the preview handoff.
+let siteExtra = { pages: 0, cents: 5000 };
 let domainsEnabled = false;
 let domainResults = [];
 
@@ -305,6 +307,19 @@ function render(openEmptyChoices = true) {
     if (code === HOLIDAY && planIncludes(PLUS) && holidayCents !== 0) continue;
     today += code === MENU ? (quote?.totalCents || 0) : code === HOLIDAY && holidayCents !== null ? holidayCents : (Catalog.priceOf(offer(code), interval()) || 0);
     if (code === HOLIDAY && holidayBoth) today += HOLIDAY_SECOND_CENTS;
+  }
+  if (siteExtra.pages > 0 && order.once.has('SITE_FILES')) {
+    const li = document.createElement('li');
+    li.className = 'cart-item';
+    const text = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = `Full site: ${siteExtra.pages} extra page${siteExtra.pages === 1 ? '' : 's'}`;
+    const small = document.createElement('small');
+    small.textContent = `${usd(siteExtra.cents * siteExtra.pages)} · ${usd(siteExtra.cents)} each, beyond Home, Menu, About and Contact`;
+    text.append(strong, small);
+    li.append(text);
+    els.items.append(li);
+    today += siteExtra.cents * siteExtra.pages;
   }
   if (domainPick && !domainAllowed()) domainPick = null;
   if (domainPick) {
@@ -937,6 +952,10 @@ const siteChoice = sitePreviewToken && /^[a-f0-9]{36}$/.test(sitePreviewToken) &
 if (sitePreviewToken && /^[a-f0-9]{36}$/.test(sitePreviewToken)) {
   fetch((Catalog?.API || '') + '/api/website-preview/handoff/' + sitePreviewToken).then(r => r.json()).then(data => {
     if (!data?.ok) return;
+    if (Number.isInteger(data.extra_pages) && data.extra_pages > 0) {
+      siteExtra = { pages: data.extra_pages, cents: Number.isInteger(data.extra_page_cents) ? data.extra_page_cents : 5000 };
+      render(false);
+    }
     if (!els.business.value) els.business.value = data.business || '';
     if (!els.email.value && data.email && data.email !== 'info@menu-made.com') els.email.value = data.email;
     if (!els.name.value) els.name.focus({ preventScroll: true });
