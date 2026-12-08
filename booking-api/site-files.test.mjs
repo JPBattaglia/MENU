@@ -288,7 +288,8 @@ test('logo background on websites: each design treats the logo against the colou
   assert.equal(kind(buildDesignSite(site(darkBold), COPY, 'night')['index.html']), 'badge', 'dark logo on Night Market gets a light badge');
   assert.equal(kind(buildDesignSite(site(darkBold), COPY, 'bistro')['index.html']), 'none', 'dark logo on white needs nothing');
   assert.equal(kind(buildDesignSite(site(white), COPY, 'bistro')['index.html']), 'badge', 'white logo on white gets a dark badge');
-  assert.equal(kind(buildDesignSite(site(null), COPY, 'night')['index.html']), 'halo', 'unmeasured PNG: halo');
+  assert.equal(kind(buildDesignSite(site(null), COPY, 'night')['index.html']), 'none', 'unmeasured PNG: left as is, no outline (owner, Dec 8, 2026)');
+  assert.doesNotMatch(buildDesignSite(site(darkBold), COPY, 'bistro')['styles.css'], /drop-shadow/, 'no shadow or outline on logos');
   assert.equal(kind(buildDesignSite({ ...site(null), logo: { path: 'img/logo.jpg' } }, COPY, 'bistro')['index.html']), 'boxed', 'unmeasured JPEG: border');
   assert.equal(kind(buildDesignSite(site(darkBold, 'dark'), COPY, 'bistro')['index.html']), 'badge', 'buyer chose a dark badge');
   const none = buildDesignSite(site(darkBold, 'none'), COPY, 'night')['menu.html'];

@@ -63,10 +63,10 @@ async function loadLogoDataUri(asset, env) {
 // "t=<has see-through parts 0|1>;l=<average luminance 0-1>;c=<ink coverage of its outline box 0-1>;b=<solid box 0|1>".
 // Per design, the logo then gets one treatment against the header behind it:
 //   none   it already stands out (contrast >= 4.5)
-//   halo   a soft glow following the logo's own shape (contrast 3 to 4.5), light behind a dark logo, dark behind a light one
-//   badge  a rounded plate in a tone of the design (contrast under 3, or a fine-lined logo)
+//   badge  a rounded plate in a tone of the design (contrast under 4.5, or a fine-lined logo); no shadow
+//          (the soft "halo" glow for contrast 3 to 4.5 was dropped Dec 8, 2026: no shadows or outlines on logos)
 //   boxed  a logo with its own solid background: rounded corners, a highlight-colour border
-// mode (Customize "Logo background"): auto | none | light | dark | accent. Unmeasured logos: JPEG = boxed, else halo.
+// mode (Customize "Logo background"): auto | none | light | dark | accent. Unmeasured logos: JPEG = boxed, else none.
 // The measurement and mode stay in the page (data-logo) so Menu Care updates keep the same treatment.
 const LOGO_MODES = ["auto", "none", "light", "dark", "accent"];
 
@@ -89,7 +89,9 @@ function logoTreatment({ info, mode, isJpeg, headerBg, theme, accent }) {
   if (pick === "light") return { kind: "badge", plate: light };
   if (pick === "dark") return { kind: "badge", plate: dark };
   if (pick === "accent") return { kind: "badge", plate: accent };
-  if (!info) return isJpeg ? { kind: "boxed" } : { kind: "halo", glow: bgDark ? "#ffffff" : "#000000" };
+  // No shadows or outlines around logos on any site or menu (owner, Dec 5 and Dec 8, 2026): the old "halo" (a thin
+  // drop-shadow outline) is gone. An unmeasured logo is left as is; a measured one with weak contrast gets a plate.
+  if (!info) return isJpeg ? { kind: "boxed" } : { kind: "none" };
   if (info.b === 1) return { kind: "boxed" };
   const l = info.l ?? 0.5;
   const bgL = luminance(headerBg);
@@ -101,7 +103,7 @@ function logoTreatment({ info, mode, isJpeg, headerBg, theme, accent }) {
     const pl = luminance(plate);
     return (Math.max(pl, bgL) + 0.05) / (Math.min(pl, bgL) + 0.05) < 1.4 ? { kind: "none" } : { kind: "badge", plate };
   }
-  return { kind: "halo", glow: l < 0.4 ? "#ffffff" : "#000000" };
+  return { kind: "badge", plate: l < 0.4 ? light : dark };
 }
 
 function logoImgHtml({ logoDataUri, alt, logo, theme, primary, accent }) {
@@ -237,9 +239,8 @@ ${styleMeta(theme)}
   header img { display: block; max-height: 84px; max-width: 70%; margin: 0 auto 14px; object-fit: contain; }
   h1.name-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
   header:has(h1.name-hidden) img { max-height: 120px; }
-  header img.logo-halo { filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 7px color-mix(in srgb, var(--glow) 70%, transparent)); }
-  header img.logo-badge { box-sizing: content-box; padding: 12px 18px; border-radius: 16px; background: var(--plate); box-shadow: 0 3px 12px rgba(0,0,0,.18); }
-  header img.logo-boxed { border-radius: 10px; border: 2px solid var(--accent); box-shadow: 0 3px 12px rgba(0,0,0,.18); }
+  header img.logo-badge { box-sizing: content-box; padding: 12px 18px; border-radius: 16px; background: var(--plate); }
+  header img.logo-boxed { border-radius: 10px; border: 2px solid var(--accent); }
   h1 { margin: 0; font: 600 clamp(28px, 7vw, 44px)/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .5px; }
   header p { margin: 8px 0 0; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; opacity: .85; }
   .jump { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; background: rgba(251, 248, 243, .96); border-bottom: 1px solid var(--rule); scrollbar-width: none; }

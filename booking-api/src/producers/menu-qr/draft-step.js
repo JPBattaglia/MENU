@@ -93,7 +93,7 @@ async function runGenerateMenuDraftStep(targetStep, env) {
   const orderLogo = await loadLogoDataUri(getInputValue(preparedPayload.inputs, "logo"), env).catch(() => null);
   const logoDataUri = orderLogo || choice?.logoDataUri || null;
   // The preview's logo comes with its measurement and the buyer's "Logo background" choice; a logo given with the
-  // order is unmeasured (design.js: a JPEG gets a border, anything else a soft halo).
+  // order is unmeasured (design.js: a JPEG gets a border, anything else is left as is).
   const logo = orderLogo ? null : choice?.logoDataUri ? { info: choice.custom?.logo_info || null, mode: choice.custom?.logo_bg || "auto" } : null;
   const draftHtml = source.menu ? buildDesignedMenuHtml({
     // The name as the buyer set it in the preview's Customize, and whether their logo already shows it.
