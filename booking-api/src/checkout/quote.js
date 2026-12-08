@@ -52,6 +52,11 @@ function quoteMenuPackage(menuPages) {
 
 // autoTax: the session has Stripe automatic tax on (a taxed item is in the cart). Stripe then requires a tax behavior on
 // EVERY line item, so untaxed items are sent inline and marked non-taxable (txcd_00000000) instead of being skipped.
+// Your Website as a full site (Dec 8, 2026): the extra pages ride on the same line, so the name says how many.
+const siteName = (item) => {
+  const n = Number(item.extraMetadata?.extra_pages || 0);
+  return n > 0 ? `${item.offerName}, full site (+${n} extra page${n === 1 ? "" : "s"} at $50)` : item.offerName;
+};
 function appendCheckoutLineItem(params, item, index, environment, { autoTax = false } = {}) {
   const prefix = `line_items[${index}]`;
   if (item.menuPackage || item.inlinePrice || environment === "sandbox" || autoTax) {
@@ -60,9 +65,9 @@ function appendCheckoutLineItem(params, item, index, environment, { autoTax = fa
     params.append(`${prefix}[price_data][product_data][name]`, item.menuPackage
       ? `${item.offerName} — ${item.menuPackage.menu_pages} menu pages, setup`
       : item.ninoDesign ? `Nino Battaglia design: ${item.offerName}${item.extraMetadata?.design_pages ? ` (${item.extraMetadata.design_pages} pages)` : ""}`
-      : item.domain ? `${item.offerName} + ${item.domain.name} domain (first year)`
+      : item.domain ? `${siteName(item)} + ${item.domain.name} domain (first year)`
       : item.holiday ? `${item.offerName}: ${OCCASION_NAMES[item.holiday.occasion]}`
-      : item.offerName);
+      : siteName(item));
     if (item.taxCode) {
       params.append(`${prefix}[price_data][tax_behavior]`, "exclusive");
       params.append(`${prefix}[price_data][product_data][tax_code]`, item.taxCode);

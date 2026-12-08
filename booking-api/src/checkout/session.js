@@ -8,6 +8,7 @@ import { buildSubscriptionCart, appendSubscriptionParams } from "../subscription
 import { pausedForSale, pausedMessage } from "../lib/switches.js";
 import { domainForCheckout } from "../producers/website/domain-purchase.js";
 import { handleCheckoutCompleted } from "./webhook.js";
+import { EXTRA_PAGE_CENTS, extraPageCount } from "../marketing/website-preview.js";
 
 
 // One checkout for both environments. "sandbox" uses the Stripe test key and inline prices;
@@ -78,6 +79,16 @@ async function createCheckout(request, env, environment) {
       const choice = await siteChoice(env, data?.site_choice);
       if (!choice) return jsonResponse({ ok: false, error: "Choose your design in the site generator first: menu-made.com/website-design.html" }, 400);
       siteItem.extraMetadata = { ...(siteItem.extraMetadata || {}), site_preview: choice.token, site_design: choice.design };
+      // A full site (owner, Dec 8, 2026): each page beyond Home, Menu, About and Contact is $50, on the same line.
+      const stored = env.ASSETS ? await env.ASSETS.get(`website-previews/${choice.token}/data.json`).catch(() => null) : null;
+      let previewData = null;
+      try { previewData = stored ? JSON.parse(await stored.text()) : null; } catch { previewData = null; }
+      const extraPages = extraPageCount(previewData?.site);
+      if (extraPages > 0) {
+        siteItem.priceCents += extraPages * EXTRA_PAGE_CENTS;
+        siteItem.inlinePrice = true;
+        siteItem.extraMetadata.extra_pages = extraPages;
+      }
       // A domain bought with the hosted site (Nov 7, 2026): checked live now, priced at cost + $5, charged on the same line.
       if (data?.domain) {
         const domain = await domainForCheckout(env, data.domain, { plan: cart.plan });

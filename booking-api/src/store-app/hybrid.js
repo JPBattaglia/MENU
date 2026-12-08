@@ -20,7 +20,7 @@ import { queuePush } from "../producers/guest-app/engage.js";
 const TTL = 300;
 const MM = "https://menu-made.com";
 // Bumped whenever tools/howto-videos re-records the how-to videos, so phones fetch the new files.
-const HOWTO_VIDEO_VERSION = "202612051";
+const HOWTO_VIDEO_VERSION = "202612081";
 const NINO = "https://ninobattaglia.com";
 // Nino's shop API (NinoSite commerce-api): rewards card, ideas board and the last week's new designs (fans.mjs).
 const NINO_API = "https://nino-printful-commerce-api.ijpbattaglia.workers.dev";
@@ -178,7 +178,7 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
         buttons: [
           { label: "Generate site", text: "Shows your website in the next of twelve designs. Tap it as often as you like." },
           { label: "Customize", text: "Adds your logo, photos, colour, hours and links to every design." },
-          { label: "Choose this site", text: "Orders the design on screen: $299 for the whole site as files you own. Hosting is optional." }
+          { label: "Choose this site", text: "Orders the design on screen: $299 for the whole site as files you own, plus $50 for each extra page of a full site. Hosting is optional." }
         ] }
     ],
     // In season (owner, Nov 11, 2026: "add holiday addition to the menu app"): the Holiday menu generator, for the
