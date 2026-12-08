@@ -3,7 +3,7 @@
 // from what we can read, never invented: their menu (uploaded, or the menu file on their site), their current website's
 // text, or their public listing (prospects with no website). It can't stand in for the product: every page carries a
 // "Preview, not live" watermark and a bar, it can't be printed, it's noindex, and it ends (public: PREVIEW_HOURS,
-// no open limit (owner, Nov 7, 2026); prospect emails: PROSPECT_DAYS). "Choose this site" opens Your Website checkout with the business and
+// no open limit (owner, Nov 7, 2026); prospect emails and rep previews: PROSPECT_DAYS, so a rep can send the link on, Dec 8, 2026). "Choose this site" opens Your Website checkout with the business and
 // email filled in and the chosen design attached (site_choice).
 //
 //   POST /api/website-preview/create   { request_id, email, business, website?, phone?, address?, hours?, rep?, tracking? }
@@ -593,7 +593,7 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
   const token = newToken();
   const tracking = body?.tracking && typeof body.tracking === "object" ? body.tracking : {};
   await env.DB.prepare(`INSERT INTO website_previews (token, source, request_id, email, business, ip_hash, campaign, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'BUILDING', ?, ?)`)
-    .bind(token, rep ? "rep" : "public", requestId || null, email, business, ipHash, rep ? "rep" : sandbox ? "sandbox" : oneLine(tracking.campaign, 100) || null, t, hoursFromNow(PREVIEW_HOURS, now)).run();
+    .bind(token, rep ? "rep" : "public", requestId || null, email, business, ipHash, rep ? "rep" : sandbox ? "sandbox" : oneLine(tracking.campaign, 100) || null, t, hoursFromNow(rep ? PROSPECT_DAYS * 24 : PREVIEW_HOURS, now)).run();
   const started = Date.now();
   const scope = { entityType: "WEBSITE_PREVIEW", entityId: token };
   let built;
@@ -628,7 +628,7 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
       look
     };
     if (noMenu || !read ? !site && !facts.offerings && !facts.phone && !facts.address : !facts.offerings) throw new Error(noMenu || !read ? "nothing could be read from the website" : "no menu items could be read");
-    built = await buildAndStore(env, token, business, facts, { scope, deps });
+    built = await buildAndStore(env, token, business, facts, { scope, prospect: Boolean(rep), deps });
     await env.DB.prepare(`UPDATE website_previews SET status = 'READY', page_count = ?, facts_json = ? WHERE token = ?`).bind(built.pages, factsJson(built.site), token).run();
   } catch (error) {
     const reason = (error instanceof Error ? error.message : String(error)).slice(0, 300);
@@ -646,11 +646,11 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
       eyebrow: "YOUR WEBSITE",
       heading: `Here's ${business} as a website`,
       paragraphs: [
-        `Open it on your phone: <a href="${escapeHtml(url)}">see your website preview</a>. It's only a preview and ends in ${PREVIEW_HOURS / 24} days.`,
+        `Open it on your phone: <a href="${escapeHtml(url)}">see your website preview</a>. It's only a preview and ends in ${rep ? PROSPECT_DAYS : PREVIEW_HOURS / 24} days.`,
         `Tap <strong>Generate site</strong> to see it in the next of ${DESIGNS.length} designs. When one feels right, tap <strong>Choose this site</strong>: ${SITE_FILES_PRICE} for the whole site as files you own, or add Website Care and we host it for you.`
       ]
     }),
-    text: `Your website preview: ${url}\nIt ends in ${PREVIEW_HOURS / 24} days.\nTap Generate site to see the next of ${DESIGNS.length} designs, then Choose this site (${SITE_FILES_PRICE}) on the one you want.`,
+    text: `Your website preview: ${url}\nIt ends in ${rep ? PROSPECT_DAYS : PREVIEW_HOURS / 24} days.\nTap Generate site to see the next of ${DESIGNS.length} designs, then Choose this site (${SITE_FILES_PRICE}) on the one you want.`,
     idempotencyKey: `website-preview/${token}`, purpose: "WEBSITE_PREVIEW", templateKey: "website_preview_v1"
   }).catch((error) => console.error("Website preview email failed:", error instanceof Error ? error.message : String(error)));
   return json({ ok: true, url, token, seconds, pages: built.pages, ...(rep ? { start: url } : {}) });
@@ -696,7 +696,7 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
   if (request.method === "OPTIONS") return preflight();
   const gone = () => json({ ok: false, ended: true, error: `This preview has ended. Free previews last ${PREVIEW_HOURS / 24} days.` }, 410);
   if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return gone();
-  const row = await env.DB.prepare(`SELECT status, expires_at FROM website_previews WHERE token = ?`).bind(token).first();
+  const row = await env.DB.prepare(`SELECT source, status, expires_at FROM website_previews WHERE token = ?`).bind(token).first();
   if (!row || row.status !== "READY" || row.expires_at <= new Date(now).toISOString()) return gone();
   const data = parseJsonOrNull(await (await env.ASSETS.get(`website-previews/${token}/data.json`))?.text());
   if (!data?.site || !data?.copy) return gone();
@@ -708,7 +708,7 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
     ok: true, kind: "site", business: site.name || "", ends_at: row.expires_at, design: DESIGNS[0].key,
     designs: DESIGNS.map((d) => ({ key: d.key, label: d.label, blurb: d.blurb, url: designUrl(token, d.key), choose_url: chooseUrl(token, d.key) })),
     next_label: "Generate site", choose_label: `Choose this site: ${SITE_FILES_PRICE}`,
-    note: `Free preview: ends in ${PREVIEW_HOURS / 24} days.${hasSamplePhotos(site) ? " The photos are samples until you add yours." : ""}`,
+    note: `${["prospect", "rep"].includes(row.source) ? `A private preview made for you by Menu-made, ends in ${PROSPECT_DAYS} days.` : `Free preview: ends in ${PREVIEW_HOURS / 24} days.`}${hasSamplePhotos(site) ? " The photos are samples until you add yours." : ""}`,
     customize: {
       url: `${SITE}/api/website-preview/customize/${token}`, title: "Customize your site", submit: `Update all ${DESIGNS.length} designs`,
       busy: `Updating all ${DESIGNS.length} designs. This can take up to a minute; keep the app open.`, left: Math.max(0, MAX_CUSTOMIZE - Number(data.customized || 0)),
@@ -834,7 +834,7 @@ async function handleWebsitePreviewCustomize(request, env, token, { now = Date.n
   const site = { ...data.site };
   const applied = await applyOwnForm(env, token, site, form);
   if (applied.error) return oops(applied.error);
-  await storeDesigns(env, token, site, data.copy, { prospect: row.source === "prospect", extra: { customized: Number(data.customized || 0) + 1 } });
+  await storeDesigns(env, token, site, data.copy, { prospect: row.source === "prospect" || row.source === "rep", extra: { customized: Number(data.customized || 0) + 1 } });
   if (app) return json({ ok: true, design: design.key });
   return new Response(null, { status: 303, headers: { Location: designUrl(token, design.key), "Cache-Control": "no-store" } });
 }
@@ -871,7 +871,7 @@ async function handleWebsitePreviewFullSite(request, env, token, { deps = {} } =
   data.full.finished = true;
   const { site, copy, ...rest } = data;
   data.site = finishedSite(site, data.full);
-  await storeDesigns(env, token, data.site, copy, { extra: { ...rest, full: data.full } });
+  await storeDesigns(env, token, data.site, copy, { prospect: true, extra: { ...rest, full: data.full } });
   return report("finished");
 }
 // Their website's address, made https and checked like any link (no local or private addresses).
@@ -919,7 +919,7 @@ async function handleWebsitePreviewPhoto(request, env, token, { now = Date.now()
       site.photo_spots = movePhoto(site, spot, value);
     }
   }
-  await storeDesigns(env, token, site, data.copy, { prospect: row.source === "prospect", extra: { customized: Number(data.customized || 0), spot_changes: Number(data.spot_changes || 0) + 1 } });
+  await storeDesigns(env, token, site, data.copy, { prospect: row.source === "prospect" || row.source === "rep", extra: { customized: Number(data.customized || 0), spot_changes: Number(data.spot_changes || 0) + 1 } });
   return json({ ok: true, design: (DESIGNS.find((d) => d.key === body?.design) || DESIGNS[0]).key });
 }
 // The new photo_spots after putting `value` in `spot`: any other spot showing that photo gets the one `spot` had.
