@@ -117,7 +117,7 @@ function composePage(body, file, hasMenu) {
 }
 
 // Logo legibility (owner, Nov 7, 2026: the menu Customize's "Logo background", on websites too). The design's main
-// logos get a treatment against the colour behind them (design.logoBg): none, a halo, a badge in a tone of the
+// logos get a treatment against the colour behind them (design.logoBg): none, a badge in a tone of the
 // design, or a border for a logo with its own box (menu-qr/design.js logoTreatment). The page-band and footer
 // logos sit on a plate: white by default (dark for a light logo), or the buyer's choice.
 function decorateLogos(html, d, out, brand) {
@@ -208,7 +208,7 @@ const PARTS_CSS = (brand) => `.page-band{position:relative;display:flex;align-it
 .mm-events-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.mm-events-go,.mm-events-call{display:inline-block;padding:13px 24px;border-radius:8px;font-weight:700;text-decoration:none}.mm-events-go{background:${brand};color:${inkOn(brand)}}.mm-events-call{color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
 .foot-social{display:flex;justify-content:center;margin:0 0 14px}
 .foot-logo{display:block;height:72px;width:auto;max-width:240px;object-fit:contain;margin:0 auto 12px;background:var(--plate,#fff);border-radius:12px;padding:8px}
-.logo-halo{filter:drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 1px var(--glow))}
+
 .logo-badge{box-sizing:content-box;padding:8px 12px;border-radius:14px;background:var(--plate)}img.logo.logo-badge{max-width:calc(100% - 24px)}
 .logo-boxed{border-radius:10px;border:2px solid ${brand}}
 .mm-dd{position:relative;display:inline-flex;align-items:center}.mm-dd>a::after{content:"";display:inline-block;width:5px;height:5px;margin-left:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-3px) rotate(45deg);opacity:.7}

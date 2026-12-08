@@ -335,7 +335,7 @@ test('the line under the name and the design structure survive a Menu Care updat
   assert.equal(parseMenuHtml(buildDesignedMenuHtml({ businessName: 'Cafe', menu: { sections: [{ name: 'Mains', items: [{ name: 'Soup', price: '8' }] }] }, logoDataUri: null })).subtitle, 'Menu');
 });
 
-test('logo legibility: each design picks none, halo, badge or border from the logo and the header behind it', () => {
+test('logo legibility: each design picks none, badge or border from the logo and the header behind it (no shadows, Dec 8, 2026)', () => {
   const menu = { sections: [{ name: 'Mains', items: [{ name: 'Soup', price: '8' }] }] };
   const png = 'data:image/png;base64,iVBORw0KGgo=';
   const page = (key, info, mode = 'auto', uri = png) => buildDesignedMenuHtml({ businessName: 'Cafe', menu, logoDataUri: uri, style: MENU_DESIGNS.find((d) => d.key === key).style,
@@ -351,7 +351,8 @@ test('logo legibility: each design picks none, halo, badge or border from the lo
   assert.equal(kind(page('fine', darkThin)), 'none');
   assert.equal(kind(page('bistro', { t: 0, l: 0.9, c: 1, b: 1 })), 'boxed', 'a logo with its own box gets a border');
   assert.equal(kind(page('bistro', null, 'auto', 'data:image/jpeg;base64,/9j/')), 'boxed', 'an unmeasured JPEG is a box');
-  assert.equal(kind(page('bistro', null)), 'halo', 'an unmeasured PNG gets a halo');
+  assert.equal(kind(page('bistro', null)), 'none', 'an unmeasured PNG is left as is: no halo (owner, Dec 8, 2026)');
+  assert.doesNotMatch(page('bistro', darkBold), /drop-shadow|box-shadow: 0 3px 12px/, 'no shadow on any logo');
   assert.equal(kind(page('modern', darkBold, 'dark')), 'badge', 'the buyer can choose a badge');
   assert.equal(kind(page('bistro', darkBold, 'none')), 'none', '...or none');
   const live = parseMenuHtml(page('bistro', darkBold, 'light'));
