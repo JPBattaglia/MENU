@@ -149,6 +149,28 @@ function siteMap(d) {
   return `<nav class="mm-sitemap" aria-label="All pages">${col(d.name, core)}${d.pageGroups.map((g) => col(g.label, g.pages.map((p) => [`p-${p.slug}.html`, p.title]))).join("")}</nav>`;
 }
 
+// "Edit text" (owner, Dec 8, 2026: "let there be a edit text button on all the areas that have text", "that way we're
+// not crowding the customize window"). The designs' own short wording (labels, small lines, buttons) can be changed per
+// design: site.texts[design][default] = their words. An element whose whole text is one of these is changed on every
+// page of that design, on the preview and the bought site; on the preview it also carries data-t, so the "Edit text"
+// button of its area lists it. Section headings are edited through site.headings (every design) instead.
+const LITERALS = ["We’d love to hear from you", "We’d love to see you", "Find us", "Hours", "Call", "Call us", "Come by", "Contact",
+  "Welcome", "Holler", "Say hello", "Visit us", "Where", "Come on in", "Address", "Reach us", "Where we are", "Location", "Est. here",
+  "Get in touch", "Hours and directions", "Our story", "Welcome in", "Contact us", "Contact and events", "Hours, directions and events",
+  "Join us", "Private events", "The list", "The menu", "What we offer", "COME ON IN", "Throw a party", "Plan an event", "Send us a message",
+  "See the menu", "See our menu"];
+const LIT_SET = new Set(LITERALS.map((t) => esc(t)));
+function applyTexts(html, texts, mark) {
+  const own = texts && typeof texts === "object" ? texts : {};
+  return html.replace(/<(?!h2\b)([a-z][a-z0-9]*)\b((?:\s[^<>]*)?)>([^<>]+)<\/\1>/g, (m, tag, attrs, inner) => {
+    // Navigation links (plain <a> to a page) keep the page's name.
+    if (!LIT_SET.has(inner) || /\sdata-t=/.test(attrs) || (tag === "a" && !/\sclass=/.test(attrs))) return m;
+    const def = inner.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+    const mine = typeof own[def] === "string" && own[def].trim() ? esc(own[def].trim()) : inner;
+    return `<${tag}${mark ? ` data-t="lit:${inner}"` : ""}${attrs}>${mine}</${tag}>`;
+  });
+}
+
 function buildDesignSite(site, copy, key, { formAction = "", spotMarks = false } = {}) {
   const design = designFor(key);
   if (!design) throw new Error(`Unknown design ${key}`);
@@ -181,6 +203,7 @@ function buildDesignSite(site, copy, key, { formAction = "", spotMarks = false }
     let html = page({ ...d, pageTitle: title }, { fonts: design.fonts, body, theme: out.theme });
     // The skip link needs a target on every page: without the hero, the page's own section.
     if (!/\sid="main"/.test(html)) html = html.replace('<a class="skip" href="#main">', `<a class="skip" href="#${{ "menu.html": "menu", "about.html": "about", "contact.html": "visit" }[file] || "page"}">`);
+    html = applyTexts(html, site.texts?.[key], spotMarks);
     files[file] = decorateLogos(html, d, out, brand);
   }
   const ddBg = /^#[0-9a-f]{6}$/i.test(out.theme || "") ? out.theme : "#ffffff";
@@ -256,4 +279,4 @@ function socialCss(key, brand) {
   return base + own;
 }
 
-export { DESIGNS, DESIGN_KEYS, PAGES, buildDesignSite, composePage, designFor, designForStyle };
+export { LITERALS, DESIGNS, DESIGN_KEYS, PAGES, buildDesignSite, composePage, designFor, designForStyle };

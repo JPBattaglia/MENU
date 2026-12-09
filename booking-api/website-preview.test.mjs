@@ -456,7 +456,7 @@ test('no menu: a bar is built from its website with private events up front, no 
   assert.equal(calls.menu, 0, 'no menu read');
   for (const key of ['bistro', 'studio', 'farmhouse', 'lounge', 'neon']) {
     const home = await (await f.get(`/api/website-preview/view/${out.token}/d/${key}/index.html`)).text();
-    assert.equal((home.match(/<h3>Private events<\/h3>/g) || []).length, 1, `${key}: one private events block on Home`);
+    assert.equal((home.match(/<h3[^>]*>Private events<\/h3>/g) || []).length, 1, `${key}: one private events block on Home`);
     assert.doesNotMatch(home, /href="menu\.html"/, `${key}: no menu link`);
     const contact = await (await f.get(`/api/website-preview/view/${out.token}/d/${key}/contact.html`)).text();
     assert.match(contact, /Private events/, `${key}: private events on Contact`);
@@ -630,4 +630,28 @@ test('social icons show once per page, in the footer on every page; no Follow li
       assert.doesNotMatch(html, />Follow</, `${key} ${file}: no Follow line`);
     }
   }
+});
+
+test('edit text (owner, Dec 8, 2026): each area of the preview has an Edit text button; the words change every design, the small wording only this one', async (t) => {
+  const f = setup();
+  stubApis(t);
+  const out = await (await f.create({ request_id: await f.upload(), email: 'owner@pizza.example', business: 'Sample Pizza' })).json();
+  assert.equal(out.ok, true, JSON.stringify(out));
+  const view = async (key, page = 'index.html') => (await f.get(`/api/website-preview/view/${out.token}/d/${key}/${page}`)).text();
+  const neon = await view('neon');
+  assert.match(neon, /id="mm-txt"/, 'the editor is on the page');
+  assert.match(neon, /data-t="lit:See the menu"/, 'small wording is marked');
+  const post = (body) => f.call(`/api/website-preview/text/${out.token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await (await post({ design: 'neon', fields: { tagline: 'Fresh <cakes> daily', 'head:about': 'Our story', 'lit:See the menu': 'See our cakes', 'lit:Not a label': 'x', drink_note: false } })).json();
+  assert.equal(res.ok, true, JSON.stringify(res));
+  const after = await view('neon');
+  assert.match(after, /Fresh &lt;cakes&gt; daily/, 'the line under the name, escaped');
+  assert.match(after, /data-t="lit:See the menu"[^>]*>See our cakes</, 'this design\'s button wording');
+  assert.match(await view('neon', 'about.html'), /<h2>Our story<\/h2>/, 'the About heading');
+  const lounge = await view('lounge');
+  assert.match(lounge, /Fresh &lt;cakes&gt; daily/, 'the business\'s words reach every design');
+  assert.doesNotMatch(lounge, /See our cakes/, 'small wording stays in its own design');
+  assert.doesNotMatch(after.replace(/<dialog[\s\S]*?<\/dialog>/g, '').replace(/<script>[\s\S]*?<\/script>/g, ''), /Please drink responsibly/, 'the drink note is off');
+  assert.equal((await (await post({ design: 'neon', fields: { name: '  ' } })).json()).ok, false, 'the name can\'t be blank');
+  assert.equal((await (await post({ design: 'nope', fields: { tagline: 'x' } })).json()).ok, false, 'an unknown design is refused');
 });

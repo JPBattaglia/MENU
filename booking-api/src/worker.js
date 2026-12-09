@@ -6,7 +6,7 @@ import { handleSiteForm } from "./producers/site-files/site-form.js";
 import { handleDomainLookup } from "./producers/website/registrar.js";
 import { handleDomainTestBuy, runDomainPurchases } from "./producers/website/domain-purchase.js";
 import { handleDomainRenewDone, handleDomainRenewPay, runDomainRenewals } from "./producers/website/domain-renewal.js";
-import { handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewFullSite, handleWebsitePreviewPhoto, handleWebsitePreviewImage, handleProspectSiteDemo, runWebsitePreviewReminders, rebuildProspectSites } from "./marketing/website-preview.js";
+import { handleWebsitePreviewText, handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewFullSite, handleWebsitePreviewPhoto, handleWebsitePreviewImage, handleProspectSiteDemo, runWebsitePreviewReminders, rebuildProspectSites } from "./marketing/website-preview.js";
 import { handleOrderCancel } from "./account/cancel.js";
 import { handleBuyerRevision } from "./approvals/buyer-revision.js";
 import { handleApprovalRequest, handleBatchApprovalRequest, handleApprovalPreview } from "./approvals/approvals.js";
@@ -184,6 +184,8 @@ var worker_default = {
     if (ownSite && (request.method === "POST" || request.method === "OPTIONS")) return handleWebsitePreviewCustomize(request, env, ownSite[1]);
     const fullSite = url.pathname.match(/^\/api\/website-preview\/fullsite\/([a-f0-9]{36})$/);
     if (fullSite && (request.method === "POST" || request.method === "OPTIONS")) return handleWebsitePreviewFullSite(request, env, fullSite[1]);
+    const siteText = url.pathname.match(/^\/api\/website-preview\/text\/([a-f0-9]{36})$/);
+    if (siteText && (request.method === "POST" || request.method === "OPTIONS")) return handleWebsitePreviewText(request, env, siteText[1]);
     const sitePhoto = url.pathname.match(/^\/api\/website-preview\/photo\/([a-f0-9]{36})$/);
     if (sitePhoto && (request.method === "POST" || request.method === "OPTIONS")) return handleWebsitePreviewPhoto(request, env, sitePhoto[1]);
     // The Menu-made app's generator screens read what to draw from these (marketing/framed.js).
