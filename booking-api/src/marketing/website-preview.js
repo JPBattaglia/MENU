@@ -198,6 +198,11 @@ const labelsFor = (site) => (site?.kind === "services" ? GENERAL_LABELS : ORDER_
 // Private events on or off for every design (templates/common.js siteData): their choice, else on only with no menu.
 const eventsOn = (site) => (typeof site.events === "boolean" ? site.events : site.kind !== "services" && !parseOfferings(site.offerings).length);
 const aboutText = (site, copy) => site.about_text || (copy?.about || []).join("\n\n");
+// Page headings (owner, Dec 8, 2026): some designs were written for bars ("The bar", "Pull up a stool"); their own
+// Menu, About and Contact headings replace every design's, blank keeps each design's own, and the bar designs'
+// "Please drink responsibly" footer note can be turned off.
+const HEADING_FIELDS = [["menu", "Menu heading", "e.g. Our cakes"], ["about", "About heading", "e.g. Our story"], ["visit", "Contact heading", "e.g. Visit us"]];
+const drinkNoteOn = (site) => (typeof site.drink_note === "boolean" ? site.drink_note : site.kind !== "services");
 
 function detailFields(site = {}, copy = {}) {
   const v = (x) => escapeHtml(x || "");
@@ -205,6 +210,10 @@ function detailFields(site = {}, copy = {}) {
   return `<details class="mm-own-group" name="mm-own-g"><summary>Motto and About</summary>
   ${field("motto", "Motto", site.motto || copy.tagline, 'maxlength="80"', "(the line under your name)")}
   <label>About your business <small>(blank line between paragraphs)</small><textarea name="about" rows="5" maxlength="1500">${v(aboutText(site, copy))}</textarea></label></details>
+  <details class="mm-own-group" name="mm-own-g"><summary>Page headings</summary>
+  <p class="mm-own-now">Your own headings for every design. Leave one blank to keep each design's own wording.</p>
+  ${HEADING_FIELDS.map(([key, label, eg]) => field(`head_${key}`, label, site.headings?.[key], `maxlength="40" placeholder="${eg}"`)).join("\n  ")}
+  ${site.kind === "services" ? "" : `<input type="hidden" name="drink_note" value="0"><label class="mm-own-check"><input type="checkbox" name="drink_note" value="1"${drinkNoteOn(site) ? " checked" : ""}> Show "Please drink responsibly" at the bottom (bar designs)</label>`}</details>
   <details class="mm-own-group" name="mm-own-g"><summary>Contact details</summary>
   ${field("phone", "Phone", site.phone, 'type="tel" maxlength="30"')}
   ${field("email", "Email", site.email, 'type="email" maxlength="150"', "(shown on your Contact page)")}
@@ -243,6 +252,12 @@ function applyDetails(site, form) {
   if (form.has("phone")) site.phone = oneLineText(form.get("phone"), 30);
   if (form.has("address")) site.address = oneLineText(form.get("address"), 150);
   if (form.has("hours")) site.hours = multiLineText(form.get("hours"), 400);
+  if (HEADING_FIELDS.some(([key]) => form.has(`head_${key}`))) {
+    const heads = { ...(site.headings || {}) };
+    for (const [key] of HEADING_FIELDS) if (form.has(`head_${key}`)) heads[key] = oneLineText(form.get(`head_${key}`), 40);
+    site.headings = heads;
+  }
+  if (form.has("drink_note")) site.drink_note = form.getAll("drink_note").includes("1");
   if (form.has("email")) {
     const email = oneLineText(form.get("email"), 150).toLowerCase();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That email address doesn't look right." };
@@ -729,6 +744,9 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
         { group: "Motto and About" },
         text("motto", "Motto", site.motto || copy.tagline, { hint: "The line under your name", max: 80 }),
         { name: "about", type: "textarea", label: "About your business", hint: "Blank line between paragraphs", max: 1500, value: aboutText(site, copy) },
+        { group: "Page headings" },
+        ...HEADING_FIELDS.map(([key, label, eg]) => text(`head_${key}`, label, site.headings?.[key], { hint: `Blank keeps each design's own. ${eg}`, max: 40 })),
+        ...(site.kind === "services" ? [] : [{ name: "drink_note", type: "checkbox", label: "Show \"Please drink responsibly\" at the bottom (bar designs)", value: drinkNoteOn(site), off: "0" }]),
         { group: "Contact details" },
         text("phone", "Phone", site.phone, { input: "tel", max: 30 }),
         text("email", "Email", site.email, { input: "email", hint: "Shown on your Contact page", max: 150 }),
