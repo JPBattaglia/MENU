@@ -393,8 +393,10 @@ async function websiteVideo(local) {
   await s.type('#site_email', SAMPLE.email);
   s.cap(E, 'Choose your menu: a PDF or a clear photo. Or paste a link to it.');
   await s.chooseFile('#site_file', join(SAMPLES, 'bella-luna-menu.pdf'));
+  s.cap(E, 'Already have a website? Open this, add it, and tick Full site to rebuild every page ($50 for each extra page).');
+  await s.tap('.mm-try-site summary', { after: 1600 });
   s.cap(E, 'Optional: add your phone, address and hours for the Contact page.');
-  await s.tap('.mm-try-more summary', { after: 500 });
+  await s.tap('.mm-try-more:not(.mm-try-site) summary', { after: 500 });
   await s.type('#site_phone', '(415) 555-0142');
   await s.type('#site_address', '210 Lunar Lane, San Francisco');
   await s.type('#site_hours', 'Mon-Fri: 7am-3pm');
