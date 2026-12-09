@@ -467,12 +467,37 @@ function textEditor(token, designKey, site, copy) {
   var D = ${JSON.stringify(data).replace(/</g, "\\u003c")}, PEN = ${JSON.stringify(pen)};
   var dlg = document.getElementById("mm-txt"), form = dlg.querySelector("form"), busy = dlg.querySelector(".mm-pick-busy"), err = dlg.querySelector(".mm-pick-err"), title = dlg.querySelector("h2");
   var btns = [];
+  // Each button goes where it covers no words (owner, Dec 8, 2026: "the edit text button is over the text so the text
+  // is illegible"): the area's top-left or top-right corner inside it, else on its top edge, else just above it, and
+  // never on a Change photo button or another Edit text button. Placed in page coordinates, so it scrolls with the page.
+  var WORDS = "h1,h2,h3,h4,p,li,dt,dd,small,label,blockquote,figcaption,a,span,strong,em,b,td,th";
+  function wordRects() {
+    var out = [];
+    [].forEach.call(document.querySelectorAll(WORDS), function (n) {
+      if (n.closest(".mm-gen, dialog, .mm-spot-btn")) return;
+      var own = false; for (var c = n.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.nodeValue.trim()) { own = true; break; }
+      if (!own) return;
+      var r = n.getBoundingClientRect(); if (r.width && r.height) out.push({ l: r.left + window.scrollX, t: r.top + window.scrollY, r: r.right + window.scrollX, b: r.bottom + window.scrollY });
+    });
+    return out;
+  }
+  function hits(box, list) { return list.some(function (o) { return box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t; }); }
   function place() {
+    var words = wordRects(), taken = [];
+    [].forEach.call(document.querySelectorAll(".mm-spot-btn:not(.mm-txt-btn)"), function (n) { var r = n.getBoundingClientRect(); if (r.width) taken.push({ l: r.left + window.scrollX, t: r.top + window.scrollY, r: r.right + window.scrollX, b: r.bottom + window.scrollY }); });
     btns.forEach(function (b) {
       var r = b._area.getBoundingClientRect();
       if (!r.width || !r.height) { b.style.display = "none"; return; }
       b.style.display = "";
-      b.style.top = (r.top + window.scrollY + 10) + "px"; b.style.left = (r.left + window.scrollX + 10) + "px";
+      var w = b.offsetWidth, h = b.offsetHeight, L = r.left + window.scrollX, R = r.right + window.scrollX, T = r.top + window.scrollY;
+      var spots = [[L + 10, T + 10], [R - w - 10, T + 10], [L + 10, T - h / 2], [R - w - 10, T - h / 2], [L + 10, T - h - 6], [R - w - 10, T - h - 6]];
+      var pick = spots[2];
+      for (var i = 0; i < spots.length; i++) {
+        var x = Math.max(4, spots[i][0]), y = Math.max(4, spots[i][1]), box = { l: x - 4, t: y - 4, r: x + w + 4, b: y + h + 4 };
+        if (!hits(box, words) && !hits(box, taken)) { pick = [x, y]; break; }
+      }
+      b.style.left = pick[0] + "px"; b.style.top = pick[1] + "px";
+      taken.push({ l: pick[0], t: pick[1], r: pick[0] + w, b: pick[1] + h });
     });
   }
   function close() { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
