@@ -15,6 +15,7 @@
 import { logoBgSelect, logoMeasureScript } from "./logo-measure.js";
 import { sandboxPass } from "../lib/owner-sandbox.js";
 import { frameAware, wantsJson, preflight } from "./framed.js";
+import { watermarkLogo, LOGO_PLACEHOLDER } from "./logo-watermark.js";
 import { LOGO_MODES, parseLogoInfo } from "../producers/menu-qr/design.js";
 import { nowIso, parseJsonOrNull } from "../lib/http.js";
 import { bytesToBase64 } from "../lib/util.js";
@@ -1130,14 +1131,26 @@ function movePhoto(site, spot, value) {
 }
 
 // The logo and photos added with "Customize", served beside each design's pages (img/<name> from any page).
-async function handleWebsitePreviewImage(env, token, file, { now = Date.now() } = {}) {
+async function handleWebsitePreviewImage(env, token, file, { now = Date.now(), deps = {} } = {}) {
   const m = IMG.exec(file);
   if (!/^[a-f0-9]{36}$/.test(token) || !m || !env.DB || !env.ASSETS) return new Response("Not found", { status: 404 });
   const row = await env.DB.prepare(`SELECT status, expires_at FROM website_previews WHERE token = ?`).bind(token).first();
   if (!row || row.status !== "READY" || row.expires_at <= new Date(now).toISOString()) return new Response("Not found", { status: 404 });
   const object = await env.ASSETS.get(`website-previews/${token}/img/${file}`);
   if (!object) return new Response("Not found", { status: 404 });
-  return new Response(object.body, { status: 200, headers: { "Content-Type": IMG_MIME[m[2]], "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" } });
+  const headers = { "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" };
+  // The logo is a paid item (owner, Dec 8, 2026): the preview only ever shows it small and stamped "PREVIEW"; the clean
+  // file stays in R2 for the site they buy. Drawn once per logo (keyed by its etag) and kept beside it.
+  if (m[1] === "logo") {
+    const key = `website-previews/${token}/img-wm/logo-${String(object.etag || object.httpEtag || "x").replace(/[^a-z0-9]/gi, "")}.png`;
+    const kept = await env.ASSETS.get(key);
+    if (kept) return new Response(kept.body, { status: 200, headers: { ...headers, "Content-Type": "image/png" } });
+    const marked = await (deps.watermark || watermarkLogo)(env, new Uint8Array(await object.arrayBuffer()), IMG_MIME[m[2]]);
+    if (!marked) return new Response(LOGO_PLACEHOLDER, { status: 200, headers: { ...headers, "Cache-Control": "no-store", "Content-Type": "image/svg+xml" } });
+    await env.ASSETS.put(key, marked, { httpMetadata: { contentType: "image/png" } });
+    return new Response(marked, { status: 200, headers: { ...headers, "Content-Type": "image/png" } });
+  }
+  return new Response(object.body, { status: 200, headers: { ...headers, "Content-Type": IMG_MIME[m[2]] } });
 }
 
 async function handleWebsitePreviewHandoff(env, token, { now = Date.now() } = {}) {

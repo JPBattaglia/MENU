@@ -115,8 +115,21 @@ test('Make it yours: a logo, photos and a brand colour rebuild all nine designs,
   const all = (await Promise.all(['index', 'menu', 'about', 'contact'].map(async (p) => (await f.get(`/api/website-preview/view/${out.token}/d/farmhouse/${p}.html`)).text()))).join('');
   assert.ok(all.includes('img/photo-1.jpg'), 'photos appear in the design');
   assert.ok(all.toLowerCase().includes('#b22222'), 'the brand colour is used');
+  // The logo is a paid item (owner, Dec 8, 2026): the preview never serves the clean file. With no browser to stamp it,
+  // a placeholder; with one, a small PNG marked PREVIEW, drawn once and kept.
   const img = await f.get(`/api/website-preview/view/${out.token}/d/farmhouse/img/logo.png`);
-  assert.equal(img.status, 200); assert.equal(img.headers.get('Content-Type'), 'image/png');
+  assert.equal(img.status, 200); assert.equal(img.headers.get('Content-Type'), 'image/svg+xml');
+  assert.match(await img.text(), /Your logo/, 'a placeholder, not their logo');
+  const STAMPED = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(200).fill(7)]);
+  let drawn = 0, sent = '';
+  f.env.BROWSER = { quickAction: async (kind, opts) => { drawn++; sent = opts.html; assert.equal(kind, 'screenshot'); return new Response(STAMPED); } };
+  const marked = await f.get(`/api/website-preview/view/${out.token}/d/farmhouse/img/logo.png`);
+  assert.equal(marked.headers.get('Content-Type'), 'image/png');
+  assert.deepEqual(new Uint8Array(await marked.arrayBuffer()), STAMPED, 'the stamped copy, not the upload');
+  assert.match(sent, />PREVIEW</, 'stamped PREVIEW'); assert.match(sent, /max-width:260px/, 'drawn small');
+  await f.get(`/api/website-preview/view/${out.token}/d/farmhouse/img/logo.png`);
+  assert.equal(drawn, 1, 'drawn once per logo');
+  delete f.env.BROWSER;
   assert.equal((await f.get(`/api/website-preview/view/${out.token}/d/farmhouse/img/data.json`)).status, 404, 'only the images are served');
   const data = JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text());
   assert.equal(data.site.photos.length, 2); assert.equal(data.site.brand, '#b22222'); assert.equal(data.customized, 1);
