@@ -308,19 +308,21 @@ const NAV_SCROLL = "overflow-x:auto;white-space:nowrap;scrollbar-width:none;-web
 
 // 10. Noren (owner, Dec 2, 2026: "I need one that has a more eastern or asian theme"; replaces Studio, whose key it
 // keeps so saved choices still resolve). Rice paper, sumi ink and vermilion; the navigation hangs as noren curtain
-// panels, a brush ring and a red seal frame the hero, a wave band divides, menu sections carry vertical titles.
+// panels (Dec 8, 2026: the owner didn't like the hanging cloth tabs; now an ink-on-paper row with vermilion diamonds
+// between the items and a brush stroke under the current page, "keep it Asian"), a brush ring and a red seal frame the hero, a wave band divides, menu sections carry vertical titles.
 const studio = {
-  key: "studio", label: "Noren", blurb: "East Asian feel: rice paper, ink and vermilion, curtain tabs, seal stamp", defaultBrand: "#b8342a",
+  key: "studio", label: "Noren", blurb: "East Asian feel: rice paper, ink and vermilion, brush-stroke menu, ink ring", defaultBrand: "#b8342a",
   fonts: "family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700",
   render(d, brandIn) {
     const b = brandOr(brandIn, this.defaultBrand), paper = "#f3ede2", ink = "#1c1b1f", sub = "#5b554c", acc = textOn(b, paper, ink), on = inkOn(b);
-    const cloth = textOn(b, "#ffffff", "#8f2a22") === b ? b : mix(b, "#000000", .35), clothInk = inkOn(cloth);
     const mincho = "'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',Georgia,serif";
     const css = `body{background:${paper};color:${ink};font:17px/1.75 'Zen Kaku Gothic New',system-ui,sans-serif;background-image:radial-gradient(#0000000a 1px,transparent 1.2px),radial-gradient(#ffffff80 1px,transparent 1.2px);background-size:7px 7px,11px 11px;background-position:0 0,3px 5px}
-header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:0 clamp(16px,4vw,48px);border-top:6px solid ${ink}}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 clamp(16px,4vw,48px);border-top:6px solid ${ink};border-bottom:1px solid ${ink}33;box-shadow:0 3px 0 ${paper},0 4px 0 ${ink}1f}
 .brand{display:flex;align-items:center;gap:12px;padding:18px 0;font:800 24px/1.1 ${mincho};letter-spacing:.06em;color:${ink};text-decoration:none;min-width:0}.brand .logo{height:52px;width:auto;max-width:170px;object-fit:contain}
-.noren{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.noren a{position:relative;display:flex;align-items:flex-start;justify-content:center;min-width:86px;padding:16px 14px 30px;background:${cloth};color:${clothInk};text-decoration:none;font:700 15px/1.2 ${mincho};letter-spacing:.14em;border-radius:0 0 4px 4px;box-shadow:inset 0 10px 0 ${mix(cloth, "#000000", .25)};transition:padding .2s}
-.noren a:after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:14px;background:${paper};opacity:.7}.noren a:hover,.noren a[aria-current]{padding-bottom:40px}
+.noren{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none}.noren a{position:relative;display:flex;align-items:center;gap:10px;padding:22px 16px;color:${ink};text-decoration:none;font:700 16px/1.2 ${mincho};letter-spacing:.16em;white-space:nowrap}
+.noren a+a:before{content:"";position:absolute;left:-3px;top:50%;width:6px;height:6px;margin-top:-3px;background:${b};transform:rotate(45deg);opacity:.75}
+.noren a:after{content:"";position:absolute;left:14px;right:14px;bottom:12px;height:7px;background:${b};border-radius:60% 40% 55% 45%/70% 50% 60% 40%;transform:scaleX(0) skewX(-12deg);transform-origin:left;transition:transform .25s ease;opacity:.9}
+.noren a:hover:after,.noren a[aria-current]:after{transform:scaleX(1) skewX(-12deg)}.noren a[aria-current]{color:${acc}}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,72px);align-items:center;max-width:1180px;margin:0 auto;padding:clamp(40px,7vw,96px) clamp(16px,4vw,48px)}
 .kicker{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:${acc};font-weight:700;letter-spacing:.24em;font-size:13px;text-transform:uppercase}.kicker:before{content:"";width:34px;height:2px;background:currentColor}.kicker i{font-style:normal;color:${sub};letter-spacing:.2em}
 .hero h1{font:800 clamp(38px,5.2vw,68px)/1.12 ${mincho};letter-spacing:.02em;margin:16px 0 20px;text-wrap:balance}.hero p.lead{font-size:clamp(17px,1.9vw,20px);color:${sub};max-width:40ch;margin:0 0 28px}
@@ -339,7 +341,7 @@ main{max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,48px) 1px}h2{font:8
 .hours{display:grid;grid-template-columns:auto 1fr;gap:6px 22px}.hours .wide{grid-column:1/3}.visit a{color:${ink}}
 footer{background:${ink};color:#d8d2c6;text-align:center;padding:30px 20px;font-size:14px;letter-spacing:.1em}footer b{color:#fff;font:700 18px ${mincho};letter-spacing:.14em;display:block;margin-bottom:4px}
 @media(max-width:820px){.hero{grid-template-columns:1fr}.ring{max-width:340px}.about{grid-template-columns:1fr}.about .stamp{justify-self:start}.visit>div+div{border-left:0;border-top:1.5px solid ${ink}}}
-@media(max-width:680px){header.top{flex-direction:column;gap:0}.brand{padding:14px 0 10px}.noren{width:100%}.noren a{flex:1;min-width:0;padding:12px 4px 24px;letter-spacing:.04em;font-size:14px}.msec{grid-template-columns:1fr}.msec h3{writing-mode:horizontal-tb;justify-self:start;border-left:0;border-bottom:3px solid ${b};padding:0 0 6px}}`;
+@media(max-width:680px){header.top{flex-direction:column;align-items:stretch;gap:0}.brand{padding:14px 0 6px}.noren{width:100%;border-top:1px solid ${ink}1f;justify-content:space-between}.noren a{padding:14px 8px 18px;letter-spacing:.08em;font-size:15px}.noren a:after{left:8px;right:8px;bottom:8px;height:5px}.noren a+a:before{display:none}.msec{grid-template-columns:1fr}.msec h3{writing-mode:horizontal-tb;justify-self:start;border-left:0;border-bottom:3px solid ${b};padding:0 0 6px}}`;
     const initial = esc(String(d.name).trim().charAt(0).toUpperCase());
     // Overhaul (owner, Dec 8, 2026: "Why does this template have the same logo and text twice on top of each other? This
     // is my least favorite template and it needs an overhaul"): the logo and name live in the header only; the hero
