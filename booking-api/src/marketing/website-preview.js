@@ -15,7 +15,7 @@
 import { logoBgSelect, logoMeasureScript } from "./logo-measure.js";
 import { sandboxPass } from "../lib/owner-sandbox.js";
 import { frameAware, wantsJson, preflight } from "./framed.js";
-import { watermarkLogo, LOGO_PLACEHOLDER } from "./logo-watermark.js";
+import { STAMP_VERSION, watermarkLogo, LOGO_PLACEHOLDER } from "./logo-watermark.js";
 import { LOGO_MODES, parseLogoInfo } from "../producers/menu-qr/design.js";
 import { nowIso, parseJsonOrNull } from "../lib/http.js";
 import { bytesToBase64 } from "../lib/util.js";
@@ -1142,7 +1142,7 @@ async function handleWebsitePreviewImage(env, token, file, { now = Date.now(), d
   // The logo is a paid item (owner, Dec 8, 2026): the preview only ever shows it small and stamped "PREVIEW"; the clean
   // file stays in R2 for the site they buy. Drawn once per logo (keyed by its etag) and kept beside it.
   if (m[1] === "logo") {
-    const key = `website-previews/${token}/img-wm/logo-${String(object.etag || object.httpEtag || "x").replace(/[^a-z0-9]/gi, "")}.png`;
+    const key = `website-previews/${token}/img-wm/logo-v${STAMP_VERSION}-${String(object.etag || object.httpEtag || "x").replace(/[^a-z0-9]/gi, "")}.png`;
     const kept = await env.ASSETS.get(key);
     if (kept) return new Response(kept.body, { status: 200, headers: { ...headers, "Content-Type": "image/png" } });
     const marked = await (deps.watermark || watermarkLogo)(env, new Uint8Array(await object.arrayBuffer()), IMG_MIME[m[2]]);

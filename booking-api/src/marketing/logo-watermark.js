@@ -3,7 +3,9 @@
 // logo small (at most 260 x 160) with "PREVIEW" across it, drawn by a real browser (Cloudflare Browser Run, the
 // BROWSER binding, as in producers/menu-qr/browser-pdf.js) into one flat PNG, so saving the image from the preview
 // gives only that. The clean file stays in R2 for the site they buy. Drawn once per logo and kept beside it.
+// Small words (owner, Dec 8, 2026: "make the watermark PREVIEW words smaller so they can still see the logo").
 //   watermarkLogo(env, bytes, mime) -> Uint8Array (PNG) | null
+const STAMP_VERSION = 2;     // part of the kept copy's name: a new stamp draws every logo again
 const TIMEOUT_MS = 20000;
 const WIDTH = 260, HEIGHT = 160;
 
@@ -13,13 +15,13 @@ function watermarkHtml(bytes, mime) {
   const src = `data:${mime};base64,${btoa(bin)}`;
   const word = (x, y) => `<text x="${x}" y="${y}" transform="rotate(-24 ${x} ${y})">PREVIEW</text>`;
   const words = [];
-  for (let y = -40; y < HEIGHT + 80; y += 46) for (let x = -60; x < WIDTH + 80; x += 130) words.push(word(x + ((y / 46) % 2 ? 65 : 0), y));
+  for (let y = -20; y < HEIGHT + 40; y += 30) for (let x = -40; x < WIDTH + 60; x += 86) words.push(word(x + ((y / 30) % 2 ? 43 : 0), y));
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;padding:0;background:transparent}
 #w{position:relative;display:inline-block;line-height:0}
 #w img{display:block;max-width:${WIDTH}px;max-height:${HEIGHT}px;width:auto;height:auto}
 #w svg{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:url("${src}") center/100% 100% no-repeat;mask:url("${src}") center/100% 100% no-repeat}
-#w text{font:800 22px/1 Arial,Helvetica,sans-serif;letter-spacing:2px;fill:#ffffff;fill-opacity:.62;stroke:#0b2733;stroke-opacity:.55;stroke-width:1.2px;paint-order:stroke}
+#w text{font:700 11px/1 Arial,Helvetica,sans-serif;letter-spacing:1px;fill:#ffffff;fill-opacity:.55;stroke:#0b2733;stroke-opacity:.4;stroke-width:.8px;paint-order:stroke}
 </style></head><body><div id="w"><img src="${src}" alt=""><svg viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${words.join("")}</svg></div></body></html>`;
 }
 
@@ -49,4 +51,4 @@ async function watermarkLogo(env, bytes, mime) {
 // When the browser can't draw it, the preview shows this instead of the clean logo: a plain box saying so.
 const LOGO_PLACEHOLDER = `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="120" viewBox="0 0 260 120"><rect x="1" y="1" width="258" height="118" rx="14" fill="#f2f5f7" stroke="#9fb3bf" stroke-width="2" stroke-dasharray="6 5"/><text x="130" y="56" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#33505e">Your logo</text><text x="130" y="80" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" fill="#5b7380">shown on the live site</text></svg>`;
 
-export { watermarkLogo, watermarkHtml, LOGO_PLACEHOLDER };
+export { STAMP_VERSION, watermarkLogo, watermarkHtml, LOGO_PLACEHOLDER };
