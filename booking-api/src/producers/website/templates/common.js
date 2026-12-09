@@ -23,6 +23,12 @@ function mix(hex, other, amount) {
 }
 const brandOr = (brand, fallback) => (hexOk(brand) ? String(brand).trim().toLowerCase() : fallback);
 
+// Their own section headings from Customize (owner, Dec 8, 2026); blank = the design's own.
+const HEAD_KEYS = ["menu", "about", "visit"];
+const siteHeads = (site) => Object.fromEntries(HEAD_KEYS.map((k) => [k, String(site.headings?.[k] || "").replace(/\s+/g, " ").trim().slice(0, 40)]));
+// A design's heading: theirs when they set one, else the design's (`def` is already HTML).
+const head = (d, key, def) => (d.heads?.[key] ? esc(d.heads[key]) : def);
+
 // Everything a template needs, worked out once.
 function siteData(site, copy) {
   const sections = parseOfferings(site.offerings);
@@ -44,7 +50,11 @@ function siteData(site, copy) {
     // A business that isn't food or drink (general mode) never gets events by default: no menu is normal for it.
     events: typeof site.events === "boolean" ? site.events : !services && !sections.length,
     eventsUrl: /^https:\/\//.test(String(site.events_url || "")) ? site.events_url : "",
-    logo: site.logo || null, logoMode: site.logo_bg || "auto", hideName: site.hide_name === true, ...arrangePhotos(site), ...extraPages(site), menuLabel: services ? (/^[\p{L}][\p{L}\p{N} &'-]{0,23}$/u.test(site.offer_label || "") ? site.offer_label : "Services") : "Menu", services
+    logo: site.logo || null, logoMode: site.logo_bg || "auto", hideName: site.hide_name === true, ...arrangePhotos(site), ...extraPages(site), menuLabel: services ? (/^[\p{L}][\p{L}\p{N} &'-]{0,23}$/u.test(site.offer_label || "") ? site.offer_label : "Services") : "Menu", services,
+    // Editable headings (owner, Dec 8, 2026: "make the parts that have text like 'the bar' and 'Pull up a Stool'
+    // editable because if not then certain templates are limited to bars"): their own Menu, About and Contact
+    // headings replace every design's, and the "Please drink responsibly" footer note is theirs to turn off.
+    heads: siteHeads(site), drinkNote: typeof site.drink_note === "boolean" ? site.drink_note : !services
   };
 }
 
@@ -187,4 +197,4 @@ section[id]{scroll-margin-top:84px}
 dl{margin:0}dt{font-weight:700}dd{margin:0}.c-line{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 12px}.c-label{font-weight:700;min-width:72px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}`;
 
-export { BASE_CSS, SOCIAL_ICONS, SPOTS, spotPhotos, aboutHtml, brandOr, callBtn, contactLines, esc, hoursList, inkOn, item, logoImg, menuBtn, mix, nameEl, nameHidden, nav, orderBtn, page, photo, shownName, siteData, socialIcons, textOn };
+export { BASE_CSS, HEAD_KEYS, head, SOCIAL_ICONS, SPOTS, spotPhotos, aboutHtml, brandOr, callBtn, contactLines, esc, hoursList, inkOn, item, logoImg, menuBtn, mix, nameEl, nameHidden, nav, orderBtn, page, photo, shownName, siteData, socialIcons, textOn };

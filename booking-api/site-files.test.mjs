@@ -309,3 +309,18 @@ test('a bought domain: the ready email opens the site on that domain, menu-made.
   assert.match(mail.html, /Open it now on menu-made\.com/);
   assert.match(mail.text, /Your site: https:\/\/olivakitchen\.com\//);
 });
+
+test('page headings (owner, Dec 8, 2026): their own Menu, About and Contact headings replace every design\'s, and the drink note can go', () => {
+  const own = { ...SITE, headings: { menu: 'Our cakes', about: 'Since <1914>', visit: 'Come see us' }, drink_note: false };
+  for (const d of DESIGNS) {
+    const files = buildDesignSite(own, COPY, d.key);
+    assert.match(files['menu.html'], /<h2[^>]*>Our cakes<\/h2>/, `${d.key}: menu heading`);
+    assert.match(files['about.html'], /<h2[^>]*>Since &lt;1914&gt;<\/h2>/, `${d.key}: about heading, escaped`);
+    assert.match(files['contact.html'], /<h2[^>]*>Come see us<\/h2>/, `${d.key}: contact heading`);
+    for (const f of Object.values(files)) assert.ok(!/The bar|Pull up a stool|Our bar|Please drink responsibly/.test(f), `${d.key}: no bar wording left`);
+  }
+  // Blank keeps each design's own wording, and the note stays on for food and drink by default.
+  const taproom = buildDesignSite(SITE, COPY, 'taproom');
+  assert.match(taproom['about.html'], /<h2[^>]*>The bar<\/h2>/);
+  assert.ok(taproom['index.html'].includes('Please drink responsibly'));
+});
