@@ -61,7 +61,7 @@
     full.className = 'mm-full-opt';
     full.innerHTML = rep
       ? '<input type="checkbox" id="site_full"> Full site: rebuild every page in their website\'s menu (a few minutes; about 2 to 4 cents of AI a page)'
-      : '<input type="checkbox" id="site_full"> Full site: rebuild every page of my current website too <small>(takes a few minutes; Home, Menu, About and Contact are included, each extra page is $50)</small>';
+      : '<input type="checkbox" id="site_full"><span>Full site: rebuild every page of my current website too <small>(takes a few minutes; Home, Menu, About and Contact are included, each extra page is $50)</small></span>';
     currentInput.after(full);
   }
   const generalMode = () => Boolean(rep) && $('site_kind')?.value === 'services';
