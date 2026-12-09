@@ -22,7 +22,7 @@ import { brandedEmailHtml, escapeHtml, sendTransactionalEmail } from "../lib/ema
 import { MENU_FILE_TYPES, menuFileBlock, readMenuWithClaude } from "../producers/menu-qr/claude-reader.js";
 import { extractReadableText } from "../producers/menu-qr/inputs.js";
 import { buildSite, parseOfferings } from "../producers/website/build.js";
-import { DESIGNS, buildDesignSite } from "../producers/website/templates/index.js";
+import { DESIGNS, LITERALS, buildDesignSite } from "../producers/website/templates/index.js";
 import { SPOTS, spotPhotos } from "../producers/website/templates/common.js";
 import { sniffImage } from "../producers/website/intake.js";
 import { hexOk } from "../producers/website/styles.js";
@@ -198,10 +198,10 @@ const labelsFor = (site) => (site?.kind === "services" ? GENERAL_LABELS : ORDER_
 // Private events on or off for every design (templates/common.js siteData): their choice, else on only with no menu.
 const eventsOn = (site) => (typeof site.events === "boolean" ? site.events : site.kind !== "services" && !parseOfferings(site.offerings).length);
 const aboutText = (site, copy) => site.about_text || (copy?.about || []).join("\n\n");
-// Page headings (owner, Dec 8, 2026): some designs were written for bars ("The bar", "Pull up a stool"); their own
-// Menu, About and Contact headings replace every design's, blank keeps each design's own, and the bar designs'
-// "Please drink responsibly" footer note can be turned off.
-const HEADING_FIELDS = [["menu", "Menu heading", "e.g. Our cakes"], ["about", "About heading", "e.g. Our story"], ["visit", "Contact heading", "e.g. Visit us"]];
+// Section headings and the "Please drink responsibly" footer note (owner, Dec 8, 2026): some designs were written for
+// bars ("The bar", "Pull up a stool"). Changed with the preview's "Edit text" buttons, not in Customize (owner: "that
+// way we're not crowding the customize window"); a heading set there replaces that heading in every design.
+const HEADING_KEYS = ["menu", "about", "visit"];
 const drinkNoteOn = (site) => (typeof site.drink_note === "boolean" ? site.drink_note : site.kind !== "services");
 
 function detailFields(site = {}, copy = {}) {
@@ -210,10 +210,6 @@ function detailFields(site = {}, copy = {}) {
   return `<details class="mm-own-group" name="mm-own-g"><summary>Motto and About</summary>
   ${field("motto", "Motto", site.motto || copy.tagline, 'maxlength="80"', "(the line under your name)")}
   <label>About your business <small>(blank line between paragraphs)</small><textarea name="about" rows="5" maxlength="1500">${v(aboutText(site, copy))}</textarea></label></details>
-  <details class="mm-own-group" name="mm-own-g"><summary>Page headings</summary>
-  <p class="mm-own-now">Your own headings for every design. Leave one blank to keep each design's own wording.</p>
-  ${HEADING_FIELDS.map(([key, label, eg]) => field(`head_${key}`, label, site.headings?.[key], `maxlength="40" placeholder="${eg}"`)).join("\n  ")}
-  ${site.kind === "services" ? "" : `<input type="hidden" name="drink_note" value="0"><label class="mm-own-check"><input type="checkbox" name="drink_note" value="1"${drinkNoteOn(site) ? " checked" : ""}> Show "Please drink responsibly" at the bottom (bar designs)</label>`}</details>
   <details class="mm-own-group" name="mm-own-g"><summary>Contact details</summary>
   ${field("phone", "Phone", site.phone, 'type="tel" maxlength="30"')}
   ${field("email", "Email", site.email, 'type="email" maxlength="150"', "(shown on your Contact page)")}
@@ -252,9 +248,9 @@ function applyDetails(site, form) {
   if (form.has("phone")) site.phone = oneLineText(form.get("phone"), 30);
   if (form.has("address")) site.address = oneLineText(form.get("address"), 150);
   if (form.has("hours")) site.hours = multiLineText(form.get("hours"), 400);
-  if (HEADING_FIELDS.some(([key]) => form.has(`head_${key}`))) {
+  if (HEADING_KEYS.some((key) => form.has(`head_${key}`))) {
     const heads = { ...(site.headings || {}) };
-    for (const [key] of HEADING_FIELDS) if (form.has(`head_${key}`)) heads[key] = oneLineText(form.get(`head_${key}`), 40);
+    for (const key of HEADING_KEYS) if (form.has(`head_${key}`)) heads[key] = oneLineText(form.get(`head_${key}`), 40);
     site.headings = heads;
   }
   if (form.has("drink_note")) site.drink_note = form.getAll("drink_note").includes("1");
@@ -432,6 +428,157 @@ function photoPicker(token, designKey, site) {
 })();</script>`;
 }
 
+// "Edit text" (owner, Dec 8, 2026: "similar to the change photo buttons over each pic, let there be a edit text button on
+// all the areas that have text"). On the preview only: a button on each area (the top of Home, the menu, About,
+// Contact, the header and the footer) opens that area's words: the business's own (name, line under the name, intro,
+// About, menu items, contact details, the section heading, which change every design) and this design's own small
+// wording marked data-t (labels, buttons, small lines; templates/index.js LITERALS), which change this design only.
+const TEXT_AREAS = [
+  ["[data-hero]", "Top of your Home page", ["name", "tagline", "intro"]],
+  ["header", "Top bar", []],
+  ["#menu", "Your menu", ["head:menu", "offerings"]],
+  ["#about", "About", ["head:about", "about"]],
+  ["#visit", "Contact", ["head:visit", "phone", "address", "hours", "email"]],
+  ["footer", "Bottom of the page", ["drink_note"]]
+];
+const TEXT_MAX = { name: 80, tagline: 80, intro: 400, about: 1500, offerings: 8000, head: 40, lit: 60, phone: 30, address: 150, hours: 400, email: 150 };
+const MAX_TEXT_CHANGES = 100;     // "Edit text" saves per preview (each rebuilds the 12 designs)
+function textEditor(token, designKey, site, copy) {
+  if (!site || !copy) return "";
+  const services = site.kind === "services";
+  const fields = {
+    name: { label: "Business name", value: site.name || "", max: TEXT_MAX.name },
+    tagline: { label: "Line under your name", value: site.motto || copy.tagline || "", max: TEXT_MAX.tagline },
+    intro: { label: "Short intro", value: site.intro_text || copy.intro || "", max: TEXT_MAX.intro, rows: 3 },
+    about: { label: "About your business", hint: "Blank line between paragraphs. Every design.", value: aboutText(site, copy), max: TEXT_MAX.about, rows: 7 },
+    offerings: { label: services ? "What you offer" : "Menu items", hint: "A section name on its own line starting with #, then one item per line: Name | description | $price", value: site.offerings || "", max: TEXT_MAX.offerings, rows: 12 },
+    phone: { label: "Phone", value: site.phone || "", max: TEXT_MAX.phone },
+    address: { label: "Address", value: site.address || "", max: TEXT_MAX.address },
+    hours: { label: "Hours", hint: "One line per day or group, like Mon-Fri: 8am-3pm", value: site.hours || "", max: TEXT_MAX.hours, rows: 4 },
+    email: { label: "Email", hint: "Shown on your Contact page", value: site.email || "", max: TEXT_MAX.email },
+    ...Object.fromEntries(HEADING_KEYS.map((k) => [`head:${k}`, { label: "Section heading", hint: "Every design. Blank keeps each design's own.", value: site.headings?.[k] || "", max: TEXT_MAX.head }])),
+    ...(services ? {} : { drink_note: { label: "Show \"Please drink responsibly\" (bar designs)", check: true, value: drinkNoteOn(site) } })
+  };
+  const data = { url: `${SITE}/api/website-preview/text/${token}`, design: designKey, areas: TEXT_AREAS, fields, lit: site.texts?.[designKey] || {}, max: TEXT_MAX.lit };
+  const pen = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>`;
+  return `<dialog class="mm-pick mm-txt" id="mm-txt" aria-labelledby="mm-txt-h"><div class="mm-pick-head"><h2 id="mm-txt-h">Edit text</h2><button type="button" class="mm-pick-x" aria-label="Close">×</button></div>
+<form class="mm-txt-form" novalidate></form><div class="mm-pick-busy" role="status" aria-live="polite" hidden><span class="mm-spin" aria-hidden="true"></span><p><strong>Updating all ${DESIGNS.length} designs…</strong></p></div><p class="mm-pick-err" role="alert" hidden></p></dialog>
+<script>(function () {
+  var D = ${JSON.stringify(data).replace(/</g, "\\u003c")}, PEN = ${JSON.stringify(pen)};
+  var dlg = document.getElementById("mm-txt"), form = dlg.querySelector("form"), busy = dlg.querySelector(".mm-pick-busy"), err = dlg.querySelector(".mm-pick-err"), title = dlg.querySelector("h2");
+  var btns = [];
+  function place() {
+    btns.forEach(function (b) {
+      var r = b._area.getBoundingClientRect();
+      if (!r.width || !r.height) { b.style.display = "none"; return; }
+      b.style.display = "";
+      b.style.top = (r.top + window.scrollY + 10) + "px"; b.style.left = (r.left + window.scrollX + 10) + "px";
+    });
+  }
+  function close() { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
+  dlg.querySelector(".mm-pick-x").onclick = close;
+  function row(key, f, current) {
+    var lab = document.createElement("label"); lab.className = f.check ? "mm-own-check" : "";
+    if (f.check) {
+      var c = document.createElement("input"); c.type = "checkbox"; c.name = key; c.checked = !!f.value; lab.appendChild(c); lab.appendChild(document.createTextNode(" " + f.label)); return lab;
+    }
+    lab.appendChild(document.createTextNode(f.label));
+    if (f.hint) { var sm = document.createElement("small"); sm.textContent = " (" + f.hint + ")"; lab.appendChild(sm); }
+    var i = document.createElement(f.rows ? "textarea" : "input"); i.name = key; i.value = f.value || ""; i.maxLength = f.max || 200;
+    if (f.rows) i.rows = f.rows; if (current) i.placeholder = current;
+    lab.appendChild(i); return lab;
+  }
+  function open(area, el) {
+    title.textContent = "Edit text: " + area[1];
+    form.innerHTML = ""; form.hidden = false; busy.hidden = true; err.hidden = true;
+    area[2].forEach(function (key) {
+      var f = D.fields[key]; if (!f) return;
+      var current = "";
+      if (key.indexOf("head:") === 0) { var h = el.querySelector("h2"); if (!h) return; current = h.textContent.trim(); }
+      form.appendChild(row(key, f, current));
+    });
+    var seen = {};
+    [].forEach.call(el.querySelectorAll("[data-t^='lit:']"), function (n) {
+      var def = n.getAttribute("data-t").slice(4), t = document.createElement("textarea"); t.innerHTML = def; def = t.value;
+      if (seen[def]) return; seen[def] = 1;
+      form.appendChild(row("lit:" + def, { label: "\u201c" + def + "\u201d", hint: "This design only. Blank puts back the original.", value: D.lit[def] || "", max: D.max }, n.textContent.trim()));
+    });
+    if (!form.children.length) return;
+    var go = document.createElement("button"); go.type = "submit"; go.textContent = "Save in all ${DESIGNS.length} designs"; form.appendChild(go);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  form.onsubmit = function (e) {
+    e.preventDefault();
+    var out = {};
+    [].forEach.call(form.elements, function (i) { if (!i.name) return; out[i.name] = i.type === "checkbox" ? i.checked : i.value; });
+    form.hidden = true; busy.hidden = false; err.hidden = true;
+    fetch(D.url, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ design: D.design, fields: out }) })
+      .then(function (r) { return r.json(); })
+      .then(function (a) { if (!a.ok) throw new Error(a.error || "That didn't work."); location.reload(); })
+      .catch(function (x) { busy.hidden = true; form.hidden = false; err.textContent = x.message || "That didn't work. Try again."; err.hidden = false; });
+  };
+  function start() {
+    D.areas.forEach(function (area) {
+      [].forEach.call(document.querySelectorAll(area[0]), function (el) {
+        if (el.closest(".mm-gen, dialog")) return;
+        if (area[0] === "header" && el.closest("[data-hero]")) return;
+        var has = area[2].some(function (k) { return k.indexOf("head:") === 0 ? !!el.querySelector("h2") : !!D.fields[k]; }) || el.querySelector("[data-t^='lit:']");
+        if (!has) return;
+        var b = document.createElement("button"); b.type = "button"; b.className = "mm-spot-btn mm-txt-btn"; b.innerHTML = PEN + "<span>Edit text</span>"; b._area = el;
+        b.onclick = function () { open(area, el); };
+        document.body.appendChild(b); btns.push(b);
+      });
+    });
+    place(); window.addEventListener("load", place); window.addEventListener("resize", place);
+    if (window.ResizeObserver) new ResizeObserver(place).observe(document.body);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();</script>`;
+}
+
+// "Edit text": POST JSON { design, fields: { key: value } } -> the business's words (every design) and this design's
+// own small wording, then rebuilds the designs and answers { ok }.
+async function handleWebsitePreviewText(request, env, token, { now = Date.now() } = {}) {
+  if (request.method === "OPTIONS") return preflight();
+  const oops = (error, status = 400) => json({ ok: false, error }, status);
+  if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return oops("This preview has ended.", 410);
+  const row = await env.DB.prepare(`SELECT source, status, expires_at FROM website_previews WHERE token = ?`).bind(token).first();
+  if (!row || row.status !== "READY" || row.expires_at <= new Date(now).toISOString()) return oops("This preview has ended.", 410);
+  const data = parseJsonOrNull(await (await env.ASSETS.get(`website-previews/${token}/data.json`))?.text());
+  if (!data?.site || !data?.copy) return oops("This preview has ended.", 410);
+  if (Number(data.text_changes || 0) >= MAX_TEXT_CHANGES) return oops("This preview has had as many text changes as a preview allows.");
+  const body = await request.json().catch(() => null);
+  const design = DESIGNS.find((d) => d.key === body?.design);
+  const f = body?.fields && typeof body.fields === "object" ? body.fields : null;
+  if (!design || !f) return oops("Nothing to save.");
+  const has = (k) => Object.prototype.hasOwnProperty.call(f, k);
+  const site = { ...data.site, headings: { ...(data.site.headings || {}) }, texts: { ...(data.site.texts || {}) } };
+  if (has("name")) { const v = oneLineText(f.name, TEXT_MAX.name); if (!v) return oops("The business name can't be blank."); site.name = v; }
+  if (has("tagline")) site.motto = oneLineText(f.tagline, TEXT_MAX.tagline);
+  if (has("intro")) site.intro_text = multiLineText(f.intro, TEXT_MAX.intro);
+  if (has("about")) site.about_text = multiLineText(f.about, TEXT_MAX.about);
+  if (has("offerings")) site.offerings = multiLineText(f.offerings, TEXT_MAX.offerings);
+  for (const k of HEADING_KEYS) if (has(`head:${k}`)) site.headings[k] = oneLineText(f[`head:${k}`], TEXT_MAX.head);
+  if (has("drink_note")) site.drink_note = f.drink_note === true || f.drink_note === "1";
+  const contact = ["phone", "address", "hours", "email"].filter(has);
+  if (contact.length) {
+    const r = applyDetails(site, { has: (k) => contact.includes(k), get: (k) => String(f[k] ?? ""), getAll: (k) => [String(f[k] ?? "")] });
+    if (r.error) return oops(r.error);
+  }
+  const mine = { ...(site.texts[design.key] || {}) };
+  for (const k of Object.keys(f)) {
+    if (!k.startsWith("lit:")) continue;
+    const def = k.slice(4);
+    if (!LITERALS.includes(def)) continue;
+    const v = oneLineText(f[k], TEXT_MAX.lit);
+    if (v && v !== def) mine[def] = v; else delete mine[def];
+  }
+  site.texts[design.key] = mine;
+  const { site: _s, copy: _c, ...rest } = data;
+  await storeDesigns(env, token, site, data.copy, { prospect: row.source === "prospect" || row.source === "rep", extra: { ...rest, text_changes: Number(data.text_changes || 0) + 1 } });
+  return json({ ok: true, design: design.key });
+}
+
 function wrapDesign(html, css, token, index, { prospect = false, site = null, copy = null } = {}) {
   const d = DESIGNS[index];
   const next = DESIGNS[(index + 1) % DESIGNS.length];
@@ -443,7 +590,8 @@ function wrapDesign(html, css, token, index, { prospect = false, site = null, co
   <a class="mm-gen-pick" href="${escapeHtml(chooseUrl(token, d.key))}">Choose this site: ${sitePrice(site)}</a>
   ${ownPanel(token, d.key, site || {}, copy || {})}
 </aside>
-${photoPicker(token, d.key, site)}`;
+${photoPicker(token, d.key, site)}
+${textEditor(token, d.key, site, copy)}`;
   const style = `<style>${css}
   body { padding-bottom: 170px; }
   body::after { content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; background-image: url("data:image/svg+xml,${mark}"); }
@@ -473,6 +621,9 @@ ${photoPicker(token, d.key, site)}`;
   .mm-pick-grid .mm-pick-rm { position: absolute; right: 6px; bottom: 6px; aspect-ratio: auto; padding: 5px 9px; border: 0; border-radius: 999px; background: #071f2ce6; color: #fff; font: 700 12px/1.2 system-ui, sans-serif; cursor: pointer; } .mm-pick-grid .mm-pick-rm[data-sure] { background: #b3261e; }
   .mm-pick-up { display: grid; place-content: center; gap: 4px; aspect-ratio: 4/3; padding: 10px; border: 2px dashed #00a7b5; border-radius: 10px; text-align: center; cursor: pointer; color: #e8f6f7; } .mm-pick-up input { position: absolute; width: 1px; height: 1px; opacity: 0; } .mm-pick-up span { font: 700 15px system-ui, sans-serif; } .mm-pick-up small { font-size: 12px; opacity: .8; } .mm-pick-up:focus-within { outline: 2px solid #00d6e6; outline-offset: 2px; }
   .mm-pick-busy { display: grid; justify-items: center; gap: 10px; padding: 24px 8px 8px; text-align: center; } .mm-pick-busy[hidden], .mm-pick-grid[hidden] { display: none; } .mm-pick-err { color: #ffb4a8; margin-top: 10px; }
+  .mm-txt-form { display: grid; gap: 14px; margin-top: 10px; } .mm-txt-form[hidden] { display: none; } .mm-txt-form label { display: grid; gap: 6px; font-weight: 700; } .mm-txt-form label small { font-weight: 400; opacity: .8; }
+  .mm-txt-form input:not([type=checkbox]), .mm-txt-form textarea { width: 100%; box-sizing: border-box; font: 16px/1.4 system-ui, sans-serif; padding: 10px 12px; border: 1px solid #ffffff4d; border-radius: 8px; background: #0d2a38; color: #e8f6f7; } .mm-txt-form textarea { resize: vertical; }
+  .mm-txt-form .mm-own-check { display: flex; gap: 8px; align-items: center; font-weight: 400; } .mm-txt-form button[type=submit] { padding: 12px 18px; border: 0; border-radius: 8px; background: #00a7b5; color: #fff; font: 700 15px/1.2 system-ui, sans-serif; cursor: pointer; }
   @media (max-width: 600px) { .mm-spot-btn { padding: 7px 10px; font-size: 12px; } .mm-pick-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 600px) { .mm-gen p span { display: none; } .mm-gen a, .mm-gen-own { padding: 10px 13px; font-size: 14px; } }
   @media print { body > * { display: none !important; } body::before { content: "This is a preview from menu-made.com and can't be printed."; display: block; padding: 40px; font: 18px system-ui, sans-serif; } }
@@ -744,9 +895,6 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
         { group: "Motto and About" },
         text("motto", "Motto", site.motto || copy.tagline, { hint: "The line under your name", max: 80 }),
         { name: "about", type: "textarea", label: "About your business", hint: "Blank line between paragraphs", max: 1500, value: aboutText(site, copy) },
-        { group: "Page headings" },
-        ...HEADING_FIELDS.map(([key, label, eg]) => text(`head_${key}`, label, site.headings?.[key], { hint: `Blank keeps each design's own. ${eg}`, max: 40 })),
-        ...(site.kind === "services" ? [] : [{ name: "drink_note", type: "checkbox", label: "Show \"Please drink responsibly\" at the bottom (bar designs)", value: drinkNoteOn(site), off: "0" }]),
         { group: "Contact details" },
         text("phone", "Phone", site.phone, { input: "tel", max: 30 }),
         text("email", "Email", site.email, { input: "email", hint: "Shown on your Contact page", max: 150 }),
@@ -1120,4 +1268,4 @@ async function runWebsitePreviewReminders(env, { now = Date.now(), force = false
   return sent;
 }
 
-export { EXTRA_PAGE_CENTS, extraPageCount, handleWebsitePreviewFullSite, handleWebsitePreviewPhoto, movePhoto, runWebsitePreviewReminders, rebuildProspectSites, detailFields, hideNameField, designUrl, chooseUrl, wrapDesign, storeDesigns, handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewImage, applyOwnForm, MAX_PHOTOS, handleProspectSiteDemo, prefillFromPreview, offeringsFromMenu, wrapPage, fallbackCopy, PREVIEW_HOURS, PER_NETWORK_DAY };
+export { handleWebsitePreviewText, EXTRA_PAGE_CENTS, extraPageCount, handleWebsitePreviewFullSite, handleWebsitePreviewPhoto, movePhoto, runWebsitePreviewReminders, rebuildProspectSites, detailFields, hideNameField, designUrl, chooseUrl, wrapDesign, storeDesigns, handleWebsitePreviewCreate, handleWebsitePreviewView, handleWebsitePreviewState, handleWebsitePreviewHandoff, handleWebsitePreviewCustomize, handleWebsitePreviewImage, applyOwnForm, MAX_PHOTOS, handleProspectSiteDemo, prefillFromPreview, offeringsFromMenu, wrapPage, fallbackCopy, PREVIEW_HOURS, PER_NETWORK_DAY };
