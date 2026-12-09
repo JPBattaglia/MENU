@@ -496,3 +496,10 @@ body.hy-xmas .hy-design-grid img { border: 2px solid #f0c75e; }
 .hy-howto-frame.is-filling { position: fixed; inset: 0; z-index: 1000; border: 0; border-radius: 0; display: flex; align-items: center; justify-content: center; }
 .hy-howto-frame.is-filling video { width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; }
 .hy-howto-frame:fullscreen video { width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; }
+/* Already have a website? (mirrors MENU #417): the website generator's own dropdown with the Full site box. */
+.hy-more { margin-top: 14px; border: 1px solid var(--hy-card-line); border-radius: var(--hy-btn-radius); padding: 12px 14px; }
+.hy-more summary { font-weight: 700; cursor: pointer; }
+.hy-more .hy-full-opt { margin-top: 12px; align-items: flex-start; font-weight: 600; }
+.hy-more .hy-full-opt small { display: block; font-weight: 400; margin-top: 2px; }
+.hy-full-note { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 3; background: var(--hy-bg, #012f34); color: var(--hy-ink); border: 1px solid var(--hy-card-line); border-radius: 14px; padding: 12px 14px; box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+.hy-full-note p { margin: 0 0 10px; }

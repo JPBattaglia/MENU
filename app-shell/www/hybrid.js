@@ -202,6 +202,31 @@
     return p && /^[a-f0-9]{36}$/.test(p.token || "") && Date.now() - (p.at || 0) < 72 * 3600000 ? p : null;
   }
   function remember(kind, token, business) { var all = t.store.get("previews") || {}; if (token) all[kind] = { token: token, at: Date.now(), business: business || "" }; else delete all[kind]; t.store.set("previews", all); }
+  // Full site (mirrors the site's site-preview.js, MENU #415, Dec 8, 2026): one short request per step (plan, then a
+  // few pages at a time) until every page of their current website is built; then the designs, with what it costs.
+  function fullSite(g, token, business, website) {
+    function studioWith(note) { gen = { kind: g.key, step: "studio", state: null, index: 0, error: "", token: token, note: note }; if (current === "preview") show("preview"); }
+    if (!website) { studioWith("Your 4-page site is ready. For the full site, add your current website under \"Already have a website?\" next time."); return; }
+    var url = g.create_url.replace(/\/create$/, "/fullsite/") + token, step = null, tries = 0;
+    function progress(line) { gen = { kind: g.key, step: "busy", business: business, line: line, error: "" }; if (current === "preview") show("preview"); }
+    function next() {
+      progress(step ? "Building the full site: " + (step.done + step.failed.length) + " of " + step.total + " pages read…" : "Building the full site: reading your website's menu…");
+      fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ website: website }) }).then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (a) { return { r: r, a: a }; });
+      }, function () { return { r: null, a: null }; }).then(function (out) {
+        var a = out.a;
+        if (!a || !a.ok) {
+          if (++tries < 3 && (!out.r || out.r.status >= 500)) { setTimeout(next, 3000); return; }
+          studioWith(((a && a.error) || "The full site stopped partway.") + " Here is the 4-page version."); return;
+        }
+        tries = 0; step = a;
+        if (a.stage !== "finished") { next(); return; }
+        var n = a.done, missed = a.failed.length ? " " + a.failed.length + " page" + (a.failed.length === 1 ? "" : "s") + " couldn't be read: " + a.failed.join(", ") + "." : "";
+        studioWith("Full site ready: " + n + " of your pages plus Home, About and Contact." + missed + " When you choose your design: $299 plus $50 for each of the " + n + " extra page" + (n === 1 ? "" : "s") + ", $" + (299 + 50 * n) + " in all.");
+      });
+    }
+    next();
+  }
   // The wait while a menu is read or designs are rebuilt: the app's gear, turning, with what is happening now.
   function busyScreen(lines, wait) {
     var box = el("div", "hy-busy"); box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite");
@@ -430,6 +455,19 @@
     // Or a link to the menu (Nov 19, 2026): the worker finds it on the page (a photo in it, a PDF, the home page's
     // Menu link) and sends it back as a file. Only when this data offers the address (older data has no link_url).
     var link = data.link_url ? field("hy-link", "Or paste a link to your menu (your menu page or home page)", "url", "", { inputmode: "url", autocomplete: "url", maxlength: "2000", placeholder: "https://yourplace.com/menu" }) : null;
+    // Already have a website? (mirrors MENU #415/#417, Dec 8, 2026): its own dropdown with their current website and
+    // the Full site box, which rebuilds every page of it too in all the designs ($50 for each page beyond Home, Menu,
+    // About and Contact, added at checkout).
+    var currentField = null, full = null;
+    if (g.key === "site") {
+      var more = el("details", "hy-more"); more.appendChild(el("summary", null, "Already have a website? Rebuild it, every page (optional)"));
+      var holder = form; form = more;
+      currentField = field("hy-current", "Your current website, if you have one (we use its logo, photos, hours and links)", "text", me.website, { inputmode: "url", autocomplete: "url", maxlength: "300", placeholder: "www.yourplace.com" });
+      var fullRow = el("label", "hy-check hy-full-opt"); full = el("input"); full.type = "checkbox"; full.id = "hy-full"; fullRow.appendChild(full);
+      var fullText = el("span", null, "Full site: rebuild every page of my current website too "); fullText.appendChild(el("small", "hy-muted", "(takes a few minutes; Home, Menu, About and Contact are included, each extra page is $50)")); fullRow.appendChild(fullText);
+      more.appendChild(fullRow);
+      form = holder; form.appendChild(more);
+    }
     var go = button(g.start, "hy-btn hy-btn-big"); go.type = "submit"; form.appendChild(go);
     var status = el("div", "hy-status" + (gen.error ? " is-error" : ""), gen.error || ""); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite"); form.appendChild(status);
     function say(text) { status.textContent = text || ""; status.className = "hy-status is-error"; }
@@ -454,7 +492,8 @@
         if (/\.doc$/i.test(cn)) { say("That is an older Word file (.doc). In Word, choose Save As and pick Word Document (.docx) or PDF, then try again."); return; }
         if (!(isPdf || isWord || /^image\/(png|jpeg|webp)$/.test(chosen.type)) || !chosen.size || chosen.size > (isPdf ? 20 : 5) * 1024 * 1024) { say("Previews work from a Word document (.docx) or a photo (PNG, JPEG or WebP) up to 5 MB, or a PDF up to 20 MB."); return; }
       }
-      t.store.set("me", { business: b, email: e, city: c });
+      var currentSite = currentField ? currentField.value.trim() : "";
+      t.store.set("me", { business: b, email: e, city: c, website: currentSite || me.website || "" });
       // The wait takes the whole screen: the gear turning and what is happening now. It stays if the buyer looks at
       // another tab and comes back.
       gen.step = "busy"; gen.business = b; gen.error = "";
@@ -489,11 +528,15 @@
           if (!r.ok || !j || j.ok !== true) throw new Error(r.status === 429 ? "Too many tries. Please wait an hour and try again." : "Your menu couldn't be sent. Please try again.");
         });
       }).then(function () {
-        return fetch(g.create_url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: withoutMenu ? undefined : requestId, no_menu: withoutMenu || undefined, email: e, business: b, city: c, website: g.key === "site" ? siteOf(linkText) : undefined, tracking: { campaign: "app" }, occasion: occasions.length ? gen.occasion : undefined }) })
+        return fetch(g.create_url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: withoutMenu ? undefined : requestId, no_menu: withoutMenu || undefined, email: e, business: b, city: c, website: g.key === "site" ? currentSite || siteOf(linkText) : undefined, tracking: { campaign: "app" }, occasion: occasions.length ? gen.occasion : undefined }) })
           .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { r: r, j: j || {} }; }); });
       }).then(function (out) {
         var j = out.j, token = j.token || (/\/(?:view)\/([a-f0-9]{36})/.exec(j.url || j.start || "") || [])[1];
-        if ((out.r.ok && j.ok && token) || (j.used && token)) { remember(g.key, token, b); gen = { kind: g.key, step: "studio", state: null, index: 0, error: "", token: token }; if (current === "preview") show("preview"); return; }
+        if ((out.r.ok && j.ok && token) || (j.used && token)) {
+          remember(g.key, token, b);
+          if (full && full.checked && !j.used) { fullSite(g, token, b, currentSite || siteOf(linkText)); return; }
+          gen = { kind: g.key, step: "studio", state: null, index: 0, error: "", token: token }; if (current === "preview") show("preview"); return;
+        }
         fail(j.error || "Something went wrong making your preview. Please try again.");
       }).catch(function (err) { fail(err && err.message && !/fetch|network|load failed/i.test(err.message) ? err.message : "You need a connection to make a preview."); });
     });
@@ -552,7 +595,14 @@
       frame.setAttribute("referrerpolicy", "no-referrer");
       frame.addEventListener("load", function () { if (wait.parentNode) wait.parentNode.removeChild(wait); });
       frame.src = d.url + (d.url.indexOf("?") < 0 ? "?" : "&") + "v=" + (gen.rev || 0);
-      wrap.appendChild(frame); stage.appendChild(wrap);
+      wrap.appendChild(frame);
+      // What the full site came to (or why it stopped), once, over the first design.
+      if (gen.note) {
+        var note = el("div", "hy-full-note"); note.setAttribute("role", "status"); note.appendChild(el("p", null, gen.note));
+        note.appendChild(button("OK", "hy-btn hy-btn-ghost", function () { gen.note = ""; if (note.parentNode) note.parentNode.removeChild(note); }));
+        wrap.appendChild(note);
+      }
+      stage.appendChild(wrap);
       var label = el("p", "hy-design"); label.appendChild(el("strong", null, "Design " + (gen.index % st.designs.length + 1) + " of " + st.designs.length + ": " + d.label)); label.appendChild(el("span", "hy-muted", " · " + d.blurb));
       stage.appendChild(toolbar(label, function (tools) {
         var two = el("div", "hy-tools-row");
@@ -794,7 +844,7 @@
       if (!g) { gen = { kind: null, step: "choose" }; chooser(s); return; }
       if (inSeason(g)) document.body.classList.add("hy-xmas");
       if (gen.step === "studio" && gen.token) { studio(s, g); return; }
-      if (gen.step === "busy") { s.appendChild(header(g.title, gen.business || "")); s.appendChild(busyScreen(g.busy || ["Working…"], g.wait)); return; }
+      if (gen.step === "busy") { s.appendChild(header(g.title, gen.business || "")); s.appendChild(busyScreen(gen.line ? [gen.line] : g.busy || ["Working…"], gen.line ? "A few minutes: every page of your website is read and rebuilt in each design." : g.wait)); return; }
       genForm(s, g); gen.error = "";
     },
     plans: function (s) {
