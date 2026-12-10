@@ -169,13 +169,13 @@ def head(title, description, path, body_class, extra=""):
   <div class="container header-inner">
     <div class="brand">
       <a class="gear-link" href="index.html" aria-label="Home">
-        <img src="MENU=.png" class="brand-mark" alt="Menu-Made gear">
+        <img src="MENU-gear-192.png" class="brand-mark" alt="Menu-Made gear">
       </a>
       <a class="word-link" href="about.html" aria-label="About">
         <img src="MENU1.png" class="brand-word" alt="Menu-Made">
       </a>
     </div>
-    <button class="gear-burger" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open navigation menu" hidden><img src="MENU=.png" alt="" aria-hidden="true"></button>
+    <button class="gear-burger" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open navigation menu" hidden><img src="MENU-gear-192.png" alt="" aria-hidden="true"></button>
     {nav_html(path)}
   </div>
 </header>
