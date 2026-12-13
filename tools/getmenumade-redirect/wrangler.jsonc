@@ -1,0 +1,12 @@
+// Redirect-only worker for getmenumade.com (Cloudflare registrar, same account as menu-made.com).
+// Deployed by .github/workflows/getmenumade-redirect.yml. custom_domain makes Cloudflare create the DNS record.
+{
+  "name": "getmenumade-redirect",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-27",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "getmenumade.com", "custom_domain": true },
+    { "pattern": "www.getmenumade.com", "custom_domain": true }
+  ]
+}
