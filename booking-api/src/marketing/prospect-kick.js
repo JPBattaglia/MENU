@@ -19,10 +19,11 @@
 import { dispatchRefused } from "../lib/dispatch-alert.js";
 
 const REPO = "https://api.github.com/repos/JPBattaglia/MENU/actions/workflows";
-// ALL prospect runs stopped Dec 14, 2026 (owner: "stop prospect runs. I told you before to stop all marketing").
-// Both workflows (prospects.yml, prospect-drafts.yml) are disabled on GitHub too. Do not add slots back unless the
-// owner asks.
-const SLOTS = [];
+// Dec 14, 2026 (owner): prospect OUTREACH stays off (the reply sync, prospect-drafts.yml, is disabled), but the Monday
+// Bay Area search stays on because it feeds the Walk-in Routes page ("I WANT THE WALK IN ROUTES TO FUNCTION CORRECTLY").
+const SLOTS = [
+  { key: "prospects", days: [1], at: [5, 23], workflow: "prospects.yml", inputs: null, label: "the weekly Bay Area prospect search (walk-in routes)" }
+];
 const LATE_LIMIT_MINUTES = 6 * 60;
 const RETRY_MINUTES = 15;
 
