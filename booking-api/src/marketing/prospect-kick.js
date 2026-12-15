@@ -19,10 +19,10 @@
 import { dispatchRefused } from "../lib/dispatch-alert.js";
 
 const REPO = "https://api.github.com/repos/JPBattaglia/MENU/actions/workflows";
-const SLOTS = [
-  { key: "prospects", days: [1], at: [5, 23], workflow: "prospects.yml", inputs: null, label: "the weekly Bay Area prospect search (walk-in routes)" },
-  { key: "drafts", days: [1, 2, 3, 4, 5], at: [7, 37], workflow: "prospect-drafts.yml", inputs: null, label: "the prospect reply sync" }
-];
+// ALL prospect runs stopped Dec 14, 2026 (owner: "stop prospect runs. I told you before to stop all marketing").
+// Both workflows (prospects.yml, prospect-drafts.yml) are disabled on GitHub too. Do not add slots back unless the
+// owner asks.
+const SLOTS = [];
 const LATE_LIMIT_MINUTES = 6 * 60;
 const RETRY_MINUTES = 15;
 
