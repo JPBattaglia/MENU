@@ -96,6 +96,38 @@ test('a shared system that stopped passing makes it red', async () => {
   assert.deepEqual(map.gaps, [{ code: 'ACCOUNT_SIGNIN', name: 'Customer accounts', status: 'STALE' }]);
 });
 
+test('weekly self-tests (SELFTEST_SCHEDULE "on"): a Monday pass stays fresh all week, a missed Monday shows on Tuesday', async () => {
+  const f = setup({ offers: [['MENU_CARE', 1]] });
+  const weekly = { ...f.env, SELFTEST_SCHEDULE: 'on' };
+  const put = (kind, at) => f.DB.raw.prepare(`INSERT INTO self_tests (id, kind, status, created_at, updated_at, finished_at) VALUES (?, ?, 'PASSED', ?, ?, ?)`).run(crypto.randomUUID(), kind, at, at, at);
+  const daily = ['SITE_CHECK', 'D1_USAGE'];
+  for (const [, kind] of cov.SYSTEMS) if (!daily.includes(kind)) put(kind, '2026-12-14T15:15:00.000Z');
+  put('MENU_CARE_EDIT', '2026-12-14T21:30:00.000Z');
+  // The 22:00 UTC check every day from that Monday to the next one, with the two daily GitHub checks passing.
+  for (let day = 14; day <= 21; day++) {
+    for (const kind of daily) put(kind, `2026-12-${day}T13:00:00.000Z`);
+    const map = await cov.buildCoverage(weekly, Date.parse(`2026-12-${day}T22:00:00.000Z`));
+    assert.deepEqual(map.gaps, [], `Dec ${day}`);
+  }
+  for (const kind of daily) put(kind, '2026-12-22T13:00:00.000Z');
+  const missed = await cov.buildCoverage(weekly, Date.parse('2026-12-22T22:00:00.000Z'));
+  assert.ok(missed.gaps.some((g) => g.code === 'MENU_CARE') && missed.gaps.every((g) => g.status === 'STALE'), 'no self-test ran on Monday Dec 21');
+  // On the daily schedule the same Monday pass is stale by Wednesday.
+  const wednesday = Date.parse('2026-12-16T22:00:00.000Z');
+  assert.ok((await cov.buildCoverage({ ...f.env, SELFTEST_SCHEDULE: 'daily' }, wednesday)).gaps.some((g) => g.code === 'MENU_CARE'));
+});
+
+test('weekly self-tests: the website checks and database usage, which run every day, still go stale after 36 hours', async () => {
+  const f = setup({ offers: [['MENU_CARE', 1]] });
+  allSystemsPass(f);
+  f.pass('MENU_CARE_EDIT', 100);
+  f.DB.raw.exec(`DELETE FROM self_tests WHERE kind IN ('SITE_CHECK', 'D1_USAGE')`);
+  f.pass('SITE_CHECK', 40);
+  f.pass('D1_USAGE', 40);
+  const map = await cov.buildCoverage({ ...f.env, SELFTEST_SCHEDULE: 'on' }, NOW);
+  assert.deepEqual(map.gaps.map((g) => g.code).sort(), ['D1_USAGE', 'SITE_CHECK']);
+});
+
 test('owner page: emailed 7-day link, no token to remember; admin token gives JSON; nothing without either', async () => {
   const f = setup();
   allSystemsPass(f);
