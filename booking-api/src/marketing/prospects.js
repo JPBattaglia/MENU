@@ -177,6 +177,8 @@ async function handleProspectRelease(request, env) {
 //   POST /api/system/prospects/lookup  { id: "sf/...", name, address, opened_on }  (prospects.yml OIDC)
 //        -> { ok, website, email, phone, cached? }
 const LOOKUP_MODEL = "claude-haiku-5-5";
+// Owner, Dec 14, 2026: one web search per business (was 3) to cut the weekly cost; searches were ~90% of it.
+const LOOKUP_MAX_SEARCHES = 1;
 const LOOKUP_CAP_TOKENS = 6_000_000; // ~26k tokens a lookup (Nov 8 live run): ~230 a month, a few cents each
 const LOOKUP_SCHEMA = { type: "object", properties: {
   website: { type: "string", description: "The business's own website (https URL), or an empty string" },
@@ -198,8 +200,8 @@ async function handleProspectLookup(request, env, { deps = {} } = {}) {
     const result = await generate(env, {
       purpose: "prospect_lookup", model: LOOKUP_MODEL, maxTokens: 1500, capTokens: LOOKUP_CAP_TOKENS,
       scope: { entityType: "SYSTEM", entityId: "prospect-lookups" },
-      serverTools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3, user_location: { type: "approximate", city: "San Francisco", region: "California", country: "US", timezone: "America/Los_Angeles" } }],
-      system: "You find public contact details for a small food or drink business. Use web search. Only report a value you saw on a page clearly about this exact business at this address (its own site, its Google, Yelp or Instagram listing). Never guess or build an email address; leave a field empty when unsure. Ordering or delivery platforms (DoorDash, Uber Eats, Grubhub, Toast, Square ordering pages) are not the business's website.",
+      serverTools: [{ type: "web_search_20250305", name: "web_search", max_uses: LOOKUP_MAX_SEARCHES, user_location: { type: "approximate", city: "San Francisco", region: "California", country: "US", timezone: "America/Los_Angeles" } }],
+      system: "You find public contact details for a small food or drink business. Use web search (you get one search, so search the business name and address together). Only report a value you saw on a page clearly about this exact business at this address (its own site, its Google, Yelp or Instagram listing). Never guess or build an email address; leave a field empty when unsure. Ordering or delivery platforms (DoorDash, Uber Eats, Grubhub, Toast, Square ordering pages) are not the business's website.",
       prompt: `Business: ${row.name}\nAddress: ${address}, San Francisco, CA\nIt registered this location with the city recently${row.opened_on ? ` (${row.opened_on})` : ""}, so it may be new or not yet listed everywhere.\nFind its own website, a public contact email and its phone number.`,
       schema: LOOKUP_SCHEMA
     }, deps);

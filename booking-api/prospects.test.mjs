@@ -202,6 +202,7 @@ test('a new opening is looked up on the web once, then served from the database'
   let out = await (await ask(body)).json();
   assert.deepEqual(out, { ok: true, website: 'https://freshnoodle.example/', email: 'hello@freshnoodle.example', phone: '(415) 555-0100' });
   assert.equal(sent.tools[0].type, 'web_search_20250305', 'web search is offered before the result is recorded');
+  assert.equal(sent.tools[0].max_uses, 1, 'one web search per business (owner, Dec 14, 2026)');
   assert.equal(sent.tools.at(-1).name, 'record_output');
   out = await (await ask(body)).json();
   assert.equal(out.cached, true); assert.equal(calls, 1, 'no second web lookup');
