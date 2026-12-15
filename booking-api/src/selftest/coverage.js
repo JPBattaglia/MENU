@@ -7,13 +7,14 @@
 //   GET  /api/system/coverage        with Authorization: Bearer <ADMIN_API_TOKEN>: the map as JSON
 //   POST /api/system/coverage        with t and run=1: "Run every self-test now" (stage 12 task 3, the full run)
 //
-// Stage 12 task 3: every self-test already runs daily on its own slot (15:00-20:40 UTC). Once a day at 22:00 UTC,
+// Stage 12 task 3: every self-test runs on its own slot (15:00-21:30 UTC), Mondays or daily (SELFTEST_SCHEDULE,
+// daily-clock.js). Once a day at 22:00 UTC,
 // after the last slot, the map is checked; only when something failed or went stale does the owner get ONE email
 // with what failed, the likely cause, and a link to this page. A green day sends nothing. (The plan said a GitHub
 // Actions schedule; the worker's own clock does the same with no extra secret.)
 //
-// A row is OK when every one of its self-tests passed within FRESH_HOURS. Otherwise: NO_TEST (nothing listed for the
-// offer), NEVER_PASSED, or STALE (last pass too old, which is what happens to a self-test that isn't scheduled daily).
+// A row is OK when every one of its self-tests passed within its fresh window (freshHours below). Otherwise: NO_TEST
+// (nothing listed for the offer), NEVER_PASSED, or STALE (last pass too old: the self-test failed or stopped running).
 // The map is "green" only when every public offer and every shared system is OK; hidden offers waiting to launch are
 // listed but don't count until they go public; other hidden offers aren't listed.
 import { ownerEmailAddress, publicBaseUrl } from "../lib/config.js";
@@ -25,8 +26,14 @@ import { githubTokenItem, lastDayLine, operationsNeedingOwner } from "../admin/h
 
 const LINK_KIND = "system-coverage";
 const LINK_TTL_DAYS = 7;
-// Self-tests run daily again (owner, Nov 19, 2026), so a pass counts as fresh for 36 hours.
+// How long a pass counts as fresh. It follows SELFTEST_SCHEDULE, so switching the schedule can't turn the daily check red
+// by itself: 36 hours when the self-tests run daily, 8 days when they run Mondays only ("on", owner, Dec 14, 2026). A
+// Monday run that never happened shows as stale on Tuesday. SITE_CHECK and D1_USAGE come from GitHub Actions every day
+// whatever the schedule, so they always keep 36 hours.
 const FRESH_HOURS = 36;
+const WEEKLY_FRESH_HOURS = 8 * 24;
+const EXTERNAL_KINDS = new Set(["SITE_CHECK", "D1_USAGE"]);
+const freshHours = (env, kind) => (env?.SELFTEST_SCHEDULE === "on" && !EXTERNAL_KINDS.has(kind) ? WEEKLY_FRESH_HOURS : FRESH_HOURS);
 const REPORT_HOUR_UTC = 22;
 const SCHEDULED_MODES = new Set(["on", "daily"]);
 
@@ -102,13 +109,13 @@ async function lastResults(env, kinds) {
   return out;
 }
 
-function judge(tests, results, now) {
+function judge(env, tests, results, now) {
   if (!tests.length) return "NO_TEST";
   let status = "OK";
   for (const { kind } of tests) {
     const r = results.get(kind);
     if (!r?.lastPass) return "NEVER_PASSED";
-    if (now - Date.parse(r.lastPass) > FRESH_HOURS * 3600000) status = "STALE";
+    if (now - Date.parse(r.lastPass) > freshHours(env, kind) * 3600000) status = "STALE";
   }
   return status;
 }
@@ -122,22 +129,22 @@ async function buildCoverage(env, now = Date.now()) {
   // (e.g. Accessibility Upgrade, Oct 2026) isn't part of the business any more.
   const rows = offers.filter((o) => o.is_public || OFFER_TESTS[o.code]).map((o) => {
     const tests = detail(OFFER_TESTS[o.code] || []);
-    return { type: "offer", code: o.code, name: o.name, public: Boolean(o.is_public), status: judge(tests, results, now), tests };
+    return { type: "offer", code: o.code, name: o.name, public: Boolean(o.is_public), status: judge(env, tests, results, now), tests };
   });
   const systems = SYSTEMS.map(([name, kind, covers]) => {
     const tests = detail([[kind, covers]]);
-    return { type: "system", code: kind, name, public: true, status: judge(tests, results, now), tests };
+    return { type: "system", code: kind, name, public: true, status: judge(env, tests, results, now), tests };
   });
   const counted = [...rows, ...systems].filter((r) => r.public);
   const gaps = counted.filter((r) => r.status !== "OK");
-  return { ok: gaps.length === 0, fresh_hours: FRESH_HOURS, generated_at: new Date(now).toISOString(), offers: rows, systems,
+  return { ok: gaps.length === 0, fresh_hours: freshHours(env), generated_at: new Date(now).toISOString(), offers: rows, systems,
     elsewhere: ELSEWHERE.map(([name, how]) => ({ name, how })), gaps: gaps.map((r) => ({ code: r.code, name: r.name, status: r.status })) };
 }
 
 // ---------- the full run ----------
 
 // SITE_CHECK (daily) and D1_USAGE (hourly) are reported by GitHub Actions, not run by the worker, so the full run doesn't queue them.
-const ALL_KINDS = () => [...new Set([...Object.values(OFFER_TESTS).flat().map(([k]) => k), ...SYSTEMS.map(([, k]) => k)])].filter((k) => k !== "SITE_CHECK" && k !== "D1_USAGE");
+const ALL_KINDS = () => [...new Set([...Object.values(OFFER_TESTS).flat().map(([k]) => k), ...SYSTEMS.map(([, k]) => k)])].filter((k) => !EXTERNAL_KINDS.has(k));
 
 // Start every self-test that isn't already waiting or running. Returns the kinds started.
 async function startFullRun(env, by = "owner-full-run") {
@@ -213,6 +220,8 @@ async function dailyCoverageReport(env, now = Date.now(), { force = false } = {}
 
 // ---------- owner page ----------
 
+const windowText = (h) => (h > 48 ? `${Math.round(h / 24)} days` : `${h} hours`);
+
 const LABEL = { OK: "OK", STALE: "Stale", NEVER_PASSED: "Never passed", NO_TEST: "No self-test" };
 const COLOR = { OK: "#1a6b3a", STALE: "#9a5b00", NEVER_PASSED: "#b42318", NO_TEST: "#b42318" };
 const ago = (iso, now) => {
@@ -228,11 +237,11 @@ function coveragePage(map, token = "", notice = "", now = Date.parse(map.generat
 <td style="${cell}">${r.tests.length ? r.tests.map((t) => `${escapeHtml(t.kind)}: passed ${ago(t.lastPass, now)}${t.lastError ? `<br><small style="color:#b42318">last run failed: ${escapeHtml(t.lastError)}</small>` : ""}<br><small>${escapeHtml(t.covers)}</small>`).join("<br>") : "none"}</td></tr>`;
   const table = (rows) => `<table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="${cell}">Item</th><th style="${cell}">Status</th><th style="${cell}">Self-tests</th></tr>${rows.map(row).join("")}</table>`;
   const summary = map.ok
-    ? `<p style="color:#1a6b3a"><strong>Everything on sale has a self-test that passed in the last ${map.fresh_hours} hours.</strong></p>`
+    ? `<p style="color:#1a6b3a"><strong>Everything on sale has a self-test that passed in the last ${windowText(map.fresh_hours)}.</strong></p>`
     : `<p style="color:#b42318"><strong>${map.gaps.length} item${map.gaps.length === 1 ? " needs" : "s need"} attention:</strong> ${map.gaps.map((g) => `${escapeHtml(g.name)} (${LABEL[g.status].toLowerCase()})`).join(", ")}.</p>`;
   const runForm = token ? `<form method="post" action="/api/system/coverage"><input type="hidden" name="t" value="${escapeHtml(token)}"><input type="hidden" name="run" value="1"><button type="submit">Run every self-test now</button> <small>Results arrive over the next hour; you'll only get an email if something fails.</small></form>` : "";
   return simplePage(200, "System coverage", `${notice}${summary}${runForm}
-<p><small>Stale means the self-test hasn't passed in the last ${map.fresh_hours} hours, usually because it isn't on a daily schedule yet. Checked ${escapeHtml(map.generated_at.slice(0, 16).replace("T", " "))} UTC.</small></p>
+<p><small>Stale means the self-test hasn't passed in the last ${windowText(map.fresh_hours)} (36 hours for the website checks and database usage, which run every day). Checked ${escapeHtml(map.generated_at.slice(0, 16).replace("T", " "))} UTC.</small></p>
 <h2 style="font-size:18px">What's for sale</h2>${table(map.offers)}
 <h2 style="font-size:18px">Shared systems</h2>${table(map.systems)}
 <h2 style="font-size:18px">Checked elsewhere</h2>${map.elsewhere.map((e) => `<p><strong>${escapeHtml(e.name)}</strong>: ${escapeHtml(e.how)}</p>`).join("")}`);
