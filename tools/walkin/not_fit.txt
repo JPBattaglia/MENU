@@ -1,0 +1,39 @@
+# id|name|why it is not a prospect. Judged by eye, Dec 16, 2026 (owner: "make sure these are viable prospects"). Add a line to leave a place out for good.
+node/11717162358|The Rotunda|department store restaurant
+node/5752120935|Ippudo (一風堂)|international chain
+node/6314144275|Wise Sons Bagel & Bakery|multi-location group
+node/3317123885|La Boulangerie|chain
+node/9657150226|Wise Sons|multi-location group
+node/9236174364|Teakwood by Burma Love|restaurant group
+node/2247590960|Tartine Bakery|multi-location bakery group
+node/5105748115|Mensho Ramen|international chain
+node/2429468220|Capital One 360 Café|bank café
+node/3790823060|Woods Cole Valley|multi-location brewery
+node/4202554089|Wise Sons|multi-location group
+node/331675911|Tony's Coal Fired Pizza & Slice House|restaurant group with its own sites
+node/3008209423|La Boulangerie de San Francisco|chain
+node/8014831223|Rare Tea|chain
+node/366086641|Blondie's Pizza|multi-location
+node/13958618210|Popbar|franchise
+node/8121733052|RareTea|chain
+node/3509555873|Great Notion Brewing|out-of-state brewery chain
+node/2301289884|Wise Sons|multi-location group
+node/2630772942|The Cheese Steak Shop|chain
+node/1080701039|Yoshi's Oakland|large music venue
+node/2627594114|Mr. Pickle's Sandwich Shop|franchise
+node/9258477741|La Boulangerie de San Francisco|chain
+node/984659510|Golden Gate Yacht Club|private club
+way/267242909|Bottom of the Hill|music venue
+way/260241908|1015 Folsom|nightclub
+node/3455075359|SPiN SF|national chain
+way/267038710|Tartine|multi-location bakery group
+node/1612642891|Delancey Street Restaurant|run by a foundation
+node/6064189082|Woods Island Club|multi-location brewery
+node/1564470250|Ironwoods|golf course restaurant
+node/1769223515|Burma Superstar|restaurant group
+node/984659529|St. Francis Yacht Club|private club
+node/430531275|Burma Superstar|restaurant group
+way/1414702214|Hillstone|national chain (you marked it not a fit)
+node/4482438889|The Bird|multi-location
+node/1428535776|The Bird|multi-location
+sf/1436370-11-261|The Bird|multi-location

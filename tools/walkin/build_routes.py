@@ -3,7 +3,7 @@
 
 Builds routes.json for the "Walk-in Routes" artifact from the Bay Area prospects in the private database.
 
-  python3 build_routes.py ROWS.txt PREVIOUS_routes.json OUT_routes.json CHECKS.json
+  python3 build_routes.py ROWS.txt PREVIOUS_routes.json OUT_routes.json CHECKS.json [OPEN.json]
 
 ROWS.txt: one prospect per line, "id|name|kind|address|city|[gap,gap]|status2|score|website" (the D1 query in README.md).
 PREVIOUS_routes.json: the routes.json currently published (or a missing path for a first build).
@@ -15,7 +15,12 @@ the rest stay in the scattered list.
 
 CHECKS.json (check_sites.py) decides what is wrong with each website (owner, Dec 15, 2026: the finder's own flags were
 often wrong). A place whose site turned out fine is left out. A place whose site couldn't be checked goes to the
-"unsure" list with no problem stated, never on a route. Coordinates come from OpenStreetMap (api.openstreetmap.org, then Nominatim).
+"unsure" list with no problem stated, never on a route.
+
+OPEN.json (open_check.py) and not_fit.txt decide whether a place is a prospect at all (owner, Dec 16, 2026: "make sure these
+are viable prospects"). Left out: places in not_fit.txt (chains, corporate and club dining rooms), places sharing one website
+with two or more others (a chain), and places the city register shows as ended whose website is also gone. A place whose only
+problem is a missing or dead website is listed only when the register shows it open; otherwise it goes to "unsure". Coordinates come from OpenStreetMap (api.openstreetmap.org, then Nominatim).
 """
 import collections, json, math, re, sys, time, urllib.parse, urllib.request
 
@@ -74,7 +79,7 @@ def plain(why):
 def stop(p):
     s = dict(id=p['id'], n=p['name'], k=p['kind'], a=p['addr'], c=p['city'], g=p['gaps'], s=p['st'], ll=[round(p['ll'][0], 5), round(p['ll'][1], 5)])
     if p.get('web', '').startswith(('http://', 'https://')): s['w'] = p['web']
-    for k, v in (('y', p.get('why')), ('m', p.get('menu')), ('t', p.get('at'))):
+    for k, v in (('y', p.get('why')), ('m', p.get('menu')), ('t', p.get('at')), ('o', p.get('note'))):
         if v: s[k] = v
     return s
 
@@ -117,7 +122,24 @@ def describe(r):
 MAIN = {'taken', 'hacked', 'down', 'no_website', 'social', 'pdf', 'img', 'nomenu', 'nomob'}   # worth a visit on their own
 
 
-def main(rows_path, prev_path, out_path, checks_path):
+DEAD = {'taken', 'down', 'no_website', 'social'}          # problems that could also just mean the place has closed
+SHARED = re.compile(r'(facebook|instagram|yelp|google|linktr|square\.site|toasttab|doordash|ubereats|grubhub|order\.online|wixsite|weebly)', re.I)
+
+
+def host(u):
+    return urllib.parse.urlparse(u or '').netloc.lower().replace('www.', '')
+
+
+def main(rows_path, prev_path, out_path, checks_path, open_path=None):
+    try: opens = json.load(open(open_path, encoding='utf-8')) if open_path else {}
+    except (OSError, ValueError): opens = {}
+    not_fit = {}
+    try:
+        for line in open(__file__.rsplit('/', 1)[0] + '/not_fit.txt', encoding='utf-8'):
+            p = line.rstrip('\n').split('|')
+            if len(p) >= 2 and not line.startswith('#'): not_fit[p[0]] = p[-1]
+    except OSError: pass
+    skipped = collections.Counter()
     checks = json.load(open(checks_path, encoding='utf-8'))
     unsure, fine = [], 0
     rows = []
@@ -132,6 +154,7 @@ def main(rows_path, prev_path, out_path, checks_path):
     known.update({s['id']: tuple(s['ll']) for s in prev['scattered'] + prev.get('unsure', [])})
     coords = geocode(rows, known)
 
+    hosts = collections.Counter(host(r[8]) for r in rows if len(r) > 8 and r[8].strip() and not SHARED.search(r[8]))
     current, seen = {}, set()
     for r in rows:
         if r[0] not in coords: continue
@@ -143,11 +166,25 @@ def main(rows_path, prev_path, out_path, checks_path):
         web = r[8].strip() if len(r) > 8 else ''
         if web and not re.match(r'https?://', web, re.I): web = 'https://' + web
         c = checks.get(r[0]) or dict(v='unsure', g=[], why='not checked yet')
-        gaps = c['g']
+        gaps, why, o, note = c['g'], plain(c.get('why', '')), opens.get(r[0]) or {}, None
         if c['v'] == 'ok' and not MAIN & set(gaps):
             fine += 1; continue
-        (unsure.append if c['v'] != 'ok' else lambda p: current.__setitem__(p['id'], p))(dict(id=r[0], name=r[1], kind=r[2].replace('_', ' '), addr=r[3], city=r[4], gaps=gaps, st=r[6], ll=ll, w=sum(W.get(g, 0) for g in gaps), web=web,
-            why=plain(c.get('why', '')), menu=c.get('menu') if {'pdf', 'img'} & set(gaps) else None, at=c.get('at')))
+        if r[0] in not_fit or (web and hosts[host(web)] >= 3):
+            skipped['not a fit (chain, corporate or club)'] += 1; continue
+        sure = c['v'] == 'ok'
+        only_dead = not (MAIN - DEAD) & set(gaps)
+        if sure and o.get('st') == 'closed':
+            if only_dead:
+                skipped['closed for good (city register)'] += 1; continue
+            sure, gaps = False, []
+            why = 'the city register shows this business ended here' + (f" on {o['end']}" if o.get('end') else '') + (f"; {o['now']} is registered there now" if o.get('now') else '')
+        elif sure and only_dead and o.get('st') != 'open':
+            sure, gaps = False, []
+            why = why + '; could not confirm the place itself is still open'
+        elif sure and o.get('st') == 'open':
+            note = 'on the city business register as open' + (f", checked {o['at']}" if o.get('at') else '')
+        (current.__setitem__ if sure else lambda k, p: unsure.append(p))(r[0], dict(id=r[0], name=r[1], kind=r[2].replace('_', ' '), addr=r[3], city=r[4], gaps=gaps if sure else [], st=r[6], ll=ll, w=sum(W.get(g, 0) for g in gaps), web=web,
+            why=why, menu=c.get('menu') if sure and {'pdf', 'img'} & set(gaps) else None, at=c.get('at'), note=note))
 
     # 1. Existing routes: same numbers and order; refresh each stop's details, drop the ones no longer current.
     routes, placed = [], set()
@@ -181,9 +218,9 @@ def main(rows_path, prev_path, out_path, checks_path):
     json.dump(out, open(out_path, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     old_ids = set(known)
     print(f"{len(routes)} routes ({len(new_routes)} new), {sum(len(r['stops']) for r in routes)} stops, "
-          f"{len(out['scattered'])} scattered, {len(out['unsure'])} unsure, {fine} left out because their site is fine; {len([i for i in current if i not in old_ids])} places new since last build, "
+          f"{len(out['scattered'])} scattered, {len(out['unsure'])} unsure, {fine} left out because their site is fine, {dict(skipped)} also left out; {len([i for i in current if i not in old_ids])} places new since last build, "
           f"{len([i for i in old_ids if i not in current])} dropped; {len(rows) - len(coords.keys() & {r[0] for r in rows})} without coordinates")
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:6])

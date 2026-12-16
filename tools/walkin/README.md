@@ -2,13 +2,13 @@
 
 Owner, Dec 2, 2026: prospect outreach email stopped (tools/prospects/send.mjs). The weekly prospect finder's
 Bay Area results feed the "Walk-in Routes" artifact instead: https://claude.ai/artifact/TD7kiYMkbrjTXvzsQDuzyX
-(page + `routes.json` + `checks.json`; visit marks live in the artifact's `visits` database collection, keyed by prospect id with
+(page + `routes.json` + `checks.json` + `open.json`; visit marks live in the artifact's `visits` database collection, keyed by prospect id with
 `/` replaced by `_`, and survive republishes). A weekly Claude scheduled task refreshes it.
 
 ## Weekly refresh
 
 1. Read the published page and data: Artifact `read` on the URL above (saves the page HTML), and `read` with
-   `path: "routes.json"` (the previous routes) and `path: "checks.json"` (the previous website checks).
+   `path: "routes.json"` (the previous routes) `path: "checks.json"` (the previous website checks) and `path: "open.json"` (the previous open-or-closed lookups).
 2. Pull the prospects with the Cloudflare D1 connector (database `menu-made-db`, id
    `1387bcdc-e462-41ce-bc6b-5cc1b0a47ad0`). Run this with OFFSET 0, 360, 720, … until a page comes back empty:
 
@@ -22,8 +22,14 @@ Bay Area results feed the "Walk-in Routes" artifact instead: https://claude.ai/a
    so this opens every site as a phone would and decides what is wrong with it. It names a problem only when it saw one:
    a photo of a menu counts only if menu text can be read in the picture, and "no menu" only after the site's own pages were
    looked through. Anything unclear is `unsure`, with no claim. Entries with `"hand": 1` were settled by eye.
-5. `python3 build_routes.py rows.txt <previous routes.json> routes.json checks.json`. Existing routes keep their numbers;
-   new places become new routes after the last number, or join the scattered list. Places whose site is fine are left out;
-   `unsure` ones go to the page's "Couldn't confirm" list. A route left with fewer than 4 stops is dissolved.
-6. Republish the page HTML unchanged with the new `routes.json` and `checks.json`. Leave `capabilities` out so the database
-   stays as it is.
+5. `python3 open_check.py rows.txt open.json` (start from the published `open.json`). Owner, Dec 16, 2026: "make sure these
+   are viable prospects". It looks each San Francisco and Berkeley address up in the city's public business register and
+   says whether a business of that name is registered there as open, has ended (San Francisco only), or can't be told.
+6. `python3 build_routes.py rows.txt <previous routes.json> routes.json checks.json open.json`. Existing routes keep their
+   numbers; new places become new routes after the last number, or join the scattered list. Left out: places whose site is
+   fine, places in `not_fit.txt` (chains, corporate and club dining rooms, judged by eye; add a line to drop one for good),
+   places sharing a website with two or more others, and places the register shows as ended whose website is gone too.
+   `unsure` ones, and places with only a dead or missing website that the register doesn't show as open, go to the page's
+   "Couldn't confirm" list. A route left with fewer than 4 stops is dissolved.
+7. Republish the page HTML unchanged with the new `routes.json`, `checks.json` and `open.json`. Leave `capabilities` out so
+   the database stays as it is.
