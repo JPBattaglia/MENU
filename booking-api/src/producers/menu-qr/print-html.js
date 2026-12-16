@@ -14,10 +14,13 @@ function parts(pageHtml) {
   const html = String(pageHtml || "");
   const head = pick(html, /<head>[\s\S]*?<\/head>/);
   const header = pick(html, /<header>[\s\S]*?<\/header>/);
-  const content = pick(html, /<section class="menu-content"[\s\S]*<\/section>(?=\s*(?:<p class="notes">|<\/main>))/);
+  // After the dishes come the diet mark key, the allergen chart and the notes, each only when the menu has it. Until
+  // Dec 15, 2026 a key or chart here made this return null, so menus with diet marks printed in the plain layout.
+  const content = pick(html, /<section class="menu-content"[\s\S]*<\/section>(?=\s*(?:<p class="(?:tag-key|notes)">|<details class="allergen-chart">|<\/main>))/);
+  const key = pick(html, /<p class="tag-key">[\s\S]*?<\/p>/);
   const notes = pick(html, /<p class="notes">[\s\S]*?<\/p>/);
   if (!head || !header || !content) return null;
-  return { head, header, content, notes };
+  return { head, header, content, key, notes };
 }
 
 // Shared by every layout: exact colours on paper, no section links, nothing split awkwardly.
@@ -33,12 +36,13 @@ const BASE = `
   .scan b { color: var(--primary); }
   .scan small, .by { color: var(--muted); }
   .by { font-size: 7pt; letter-spacing: .04em; }
+  .tag-key { break-inside: avoid; }
   header h1 { overflow-wrap: anywhere; }`;
 
 const link = (qrUrl) => escapeHtml2(String(qrUrl || "").replace(/^https?:\/\//, ""));
 
 // Letter pages: the menu page as it is, in two columns, with the QR code at the end.
-function printPage({ head, header, content, notes }, qrSvg, qrUrl) {
+function printPage({ head, header, content, key, notes }, qrSvg, qrUrl) {
   // A design with a ruled frame keeps it, close to the paper's edge; the page's own side margins are not added twice.
   const framed = /outline-offset: 5px/.test(head);
   const box = framed
@@ -63,6 +67,9 @@ ${head.replace("</head>", `<style>${BASE}
   ul { grid-template-columns: 1fr !important; gap: .6em; }
   .desc { font-size: .88em !important; margin-top: .15em; }
   .scan .notes { margin: 0 0 6px; padding: .7em .9em; font-size: .88em; text-align: left; }
+  .scan .tag-key { margin: 0 0 8px; gap: 3px 10px; font-size: 9.5px; }
+  .scan .tag-key abbr { font-size: 8px; min-width: 16px; padding: 0 4px; }
+  .scan .tag-key .key-note { font-size: 9px; }
   .scan .left { flex: 1; min-width: 0; margin-right: 0.3in; text-align: left; }
   .scan { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule); text-align: right; }
   .scan svg { width: 0.95in; height: 0.95in; flex: none; }
@@ -97,7 +104,7 @@ ${head.replace("</head>", `<style>${BASE}
   ${header}
   <main>
     ${content}
-    <div class="scan"><div class="left">${notes}<span class="by">Menu by MENU-MADE</span></div><div><b>${qrSvg ? "Scan for our menu online" : "See our menu online"}</b><small>${link(qrUrl)}</small></div>${qrSvg}</div>
+    <div class="scan"><div class="left">${key}${notes}<span class="by">Menu by MENU-MADE</span></div><div><b>${qrSvg ? "Scan for our menu online" : "See our menu online"}</b><small>${link(qrUrl)}</small></div>${qrSvg}</div>
   </main>
   </div>
   <script>
@@ -234,9 +241,9 @@ ${head.replace("</head>", `<style>${BASE}
 </html>`;
 }
 
-// Tri-fold: outside = flap (notes) | back (QR code) | cover (the page header); inside = the menu in three panels.
+// Tri-fold: outside = flap (notes and the diet mark key) | back (QR code) | cover (the page header); inside = the menu in three panels.
 // The type is the largest that fits the three panels; the script finds it in the browser, where the real fonts are.
-function triFold({ head, header, content, notes }, qrSvg, qrUrl) {
+function triFold({ head, header, content, key, notes }, qrSvg, qrUrl) {
   // The chalkboard's wooden frame belongs to each side of the sheet, not to the scrolling page.
   const frame = /border: 16px ridge/.test(head) ? `
   .sheet { border: 14px ridge #74492a; box-shadow: inset 0 0 0 3px #3a2414, inset 0 0 70px rgba(0,0,0,.55); }
@@ -254,6 +261,9 @@ ${head.replace("</head>", `<style>${BASE}
   .cover h1 { font-size: 30px !important; }
   .flap p { margin: 0; font-size: 13px; line-height: 1.5; font-style: italic; color: var(--ink); }
   .flap p::before, .flap p::after { content: ""; display: block; width: 60px; height: 1.5px; margin: 16px auto; background: var(--accent); }
+  .flap .tag-key { justify-content: center; gap: 5px 12px; margin-top: 8px; font-size: 11px; font-style: normal; color: var(--muted); }
+  .flap .tag-key::before, .flap .tag-key::after { display: none; }
+  .flap .tag-key .key-note { font-size: 10.5px; }
   .back .scan { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: auto 0; }
   .back .scan svg { width: 1.7in; height: 1.7in; }
   .back .scan b { font-size: 14px; }
@@ -276,7 +286,7 @@ ${head.replace("</head>", `<style>${BASE}
 </style></head>`)}
 <body>
   <div class="sheet outside">
-    <div class="panel flap">${note ? `<p>${note}</p>` : ""}</div>
+    <div class="panel flap">${note ? `<p>${note}</p>` : ""}${key}</div>
     <div class="panel back"><div class="scan">${qrSvg}<b>${qrSvg ? "Scan for our menu online" : "See our menu online"}</b><small>${link(qrUrl)}</small></div><span class="by">Menu by MENU-MADE</span></div>
     <div class="panel cover">${header}</div>
   </div>
