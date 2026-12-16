@@ -94,4 +94,25 @@ const pacificToday = (now = new Date()) => now.toLocaleDateString("en-CA", { tim
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const showDate = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
 
-export { MARKS, MARK_CODES, ALLERGENS, splitMarks, markItems, markLabel, normalizeTags, tagItem, tagMenu, checkedDate, pacificToday, showDate };
+// The allergy filter bar and allergen chart (design.js). Like the language bar (translate.js), every colour is the menu's
+// own: the page colour behind, the highlight colour for borders and ticked chips, the main colour for the words. Text on
+// a ticked chip is the page colour, since a dark design's highlight is light. long-prices.js adds the same rules to
+// pages saved before Dec 16, 2026, so each rule here also undoes the old white, rounded box.
+const FILTER_CSS = `.mmf { margin: 0; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--accent); border-radius: 0; background: var(--paper); text-align: center; }
+  .mmf-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 0 0 8px; }
+  .mmf-head { flex-basis: 100%; color: var(--primary); font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+  .mmf-box { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .mmf-chip { padding: 5px 11px; border: 1px solid var(--accent); border-radius: 999px; background: var(--paper); color: var(--primary); font-size: 13px; line-height: 1.2; font-weight: 600; cursor: pointer; user-select: none; }
+  .mmf-box:checked + .mmf-chip { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+  .mmf-box:focus-visible + .mmf-chip { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .allergen-check { max-width: 720px; margin: 4px auto 0; color: var(--muted); font-size: 12px; line-height: 1.4; }`;
+const CHART_CSS = `.allergen-chart { margin-top: 24px; }
+  .allergen-chart summary { cursor: pointer; color: var(--primary); font-weight: 700; }
+  .chart-wrap { overflow-x: auto; margin-top: 10px; }
+  .allergen-chart table { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--paper); color: var(--ink); }
+  .allergen-chart th, .allergen-chart td { padding: 5px 6px; border: 1px solid var(--rule); text-align: center; }
+  .allergen-chart tbody th { text-align: left; font-weight: 600; }
+  .allergen-chart .chart-sec th { background: color-mix(in srgb, var(--paper) 92%, var(--ink)); color: var(--primary); text-transform: uppercase; letter-spacing: .5px; font-size: 12px; }
+  .allergen-chart td { color: var(--primary); }`;
+
+export { FILTER_CSS, CHART_CSS, MARKS, MARK_CODES, ALLERGENS, splitMarks, markItems, markLabel, normalizeTags, tagItem, tagMenu, checkedDate, pacificToday, showDate };

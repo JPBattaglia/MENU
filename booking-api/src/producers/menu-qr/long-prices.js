@@ -1,3 +1,5 @@
+import { CHART_CSS, FILTER_CSS } from "./dietary.js";
+
 // Size prices (Nov 21, 2026). A price like "SINGLE $3.50 / DOUBLE $3.75 / TRIPLE $4.00" was kept on one line
 // (.price is nowrap), so on a phone the row ran off the screen and the whole menu slid sideways (My Happy Donut's
 // drinks, owner: "It can move to the left"). Each "/"-separated price now sits on its own line, right-aligned, and
@@ -13,8 +15,20 @@ const fixCutCents = (text) => text.replace(/(\$\d+)\.(?=\s*$)/, "$1.00");
 const OLD_DARK_BAR = ".jump { background: rgba(0,0,0,.35); border-bottom-color: var(--rule); }";
 const NEW_DARK_BAR = ".jump { background: color-mix(in srgb, var(--paper) 96%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom-color: var(--rule); }";
 
+// Allergy filter (owner, Dec 16, 2026: "at the very top similar to the language selection ... has to match the theme").
+// Pages saved before then have it inside <main> as a white box; served, it moves above the header with the new styles.
+// The language bar is added right after <body>, before this runs or later, so the filter always lands under it.
+const OLD_FILTER = /(<main>\s*)(<div class="mmf"[\s\S]*?<\/div>)\s*(?=<section class="menu-content")/;
+function filterOnTop(html) {
+  const box = OLD_FILTER.exec(html)?.[2];
+  if (!box || !html.includes("<header>") || !html.includes("</head>")) return html;
+  return html.replace(OLD_FILTER, "$1").replace("<header>", () => `${box}\n  <header>`)
+    .replace("</head>", () => `<style id="mm-filter-top">${FILTER_CSS}\n  ${CHART_CSS}\n  @media print { .mmf-row, .mmf-box { display: none; } }</style></head>`);
+}
+
 function stackSizePrices(html) {
   if (typeof html !== "string") return html;
+  html = filterOnTop(html);
   if (html.includes(OLD_DARK_BAR)) html = html.split(OLD_DARK_BAR).join(NEW_DARK_BAR);
   html = html.replace(/<span class="price">([^<]*\$\d+\.)\s*<\/span>/g, (m, text) => `<span class="price">${fixCutCents(text)}</span>`);
   if (html.includes('id="mm-size-prices"')) return html;

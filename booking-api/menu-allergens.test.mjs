@@ -7,6 +7,7 @@ const { splitMarks, tagMenu, normalizeTags, checkedDate, pacificToday, showDate,
 const { buildDesignedMenuHtml, assertMenuRendered } = await import('./src/producers/menu-qr/design.js');
 const { parseMenuHtml, cleanMenu, diffMenus, describeDiff, checkChange } = await import('./src/producers/menu-care/menu-edit.js');
 const { pageStrings, translateMenuHtml } = await import('./src/producers/menu-qr/translate.js');
+const { stackSizePrices } = await import('./src/producers/menu-qr/long-prices.js');
 
 const MENU = {
   sections: [
@@ -112,4 +113,28 @@ test('translated menus translate the filter and check line, and the chart follow
   assert.match(es, /<span class="chart-item">Satay de pollo<\/span>/);
   assert.match(es, /<span class="key-label">Ocultar platos con<\/span>/);
   assert.match(es, /<span class="key-label">Cacahuetes<\/span>/);
+});
+
+// Owner, Dec 16, 2026: the filter belongs at the very top, under the language selection, in the menu's own colours.
+test('the filter is above the header, under the language bar, in the colours of the design', () => {
+  const html = page({ ...MENU, allergens_checked: '2026-12-01' });
+  assert.match(html, /<body>\s*<div class="mmf"[\s\S]*?<\/div>\s*<header>/);
+  assert.equal(html.split('class="mmf"').length, 2, 'once');
+  const es = translateMenuHtml(html, { lang: 'es', chosen: ['es'], row: { strings: { es: {} } }, hostedUrl: 'https://menu-made.com/m/leaf' });
+  assert.match(es, /<body>\s*<nav class="mm-langs"[\s\S]*?<\/nav>\s*<div class="mmf"/);
+  assert.doesNotMatch(html, /\.(mmf|mmf-chip|allergen-chart table) \{[^}]*#fff/, 'no fixed white box on a dark design');
+  assert.match(html, /\.mmf-chip \{[^}]*border: 1px solid var\(--accent\)[^}]*background: var\(--paper\); color: var\(--primary\)/);
+});
+
+test('a page saved with the filter inside the menu gets it moved up when served', () => {
+  const now = page({ ...MENU, allergens_checked: '2026-12-01' });
+  const box = /<div class="mmf"[\s\S]*?<\/div>/.exec(now)[0];
+  const old = now.replace(box, '').replace(/<main>\s*/, () => `<main>\n    ${box}\n    `);
+  const served = stackSizePrices(old);
+  assert.match(served, /<body>\s*<div class="mmf"[\s\S]*?<\/div>\s*<header>/);
+  assert.equal(served.split('class="mmf"').length, 2, 'moved, not copied');
+  assert.match(served, /<style id="mm-filter-top">\.mmf \{/);
+  assert.equal(stackSizePrices(served), served, 'running twice changes nothing');
+  assert.equal(stackSizePrices(now), now, 'a new page is left alone');
+  assert.deepEqual(parseMenuHtml(served).menu, parseMenuHtml(now).menu);
 });
