@@ -559,7 +559,18 @@ async function handlePreviewView(request, env, token, { now = Date.now(), design
   const counted = request.method === "GET" && agent && !SCANNER.test(agent);
   // The generator's pages; a preview made before the generator has its one page.
   const key = design || (menuDesignFor(row.design) ? row.design : designsFor(row.occasion)[0].key);
-  const object = await env.ASSETS.get(`menu-previews/${token}/${key}.html`) || (design ? null : await env.ASSETS.get(`menu-previews/${token}.html`));
+  let object = await env.ASSETS.get(`menu-previews/${token}/${key}.html`) || (design ? null : await env.ASSETS.get(`menu-previews/${token}.html`));
+  // A design added after this preview was made (Dec 15, 2026: 9 to 12) has no stored page yet: make them all now from
+  // data.json (no AI read).
+  if (!object && design && designsFor(row.occasion).some((d) => d.key === design)) {
+    try {
+      const data = parseJsonOrNull(await (await env.ASSETS.get(`menu-previews/${token}/data.json`))?.text());
+      if (data?.menu) {
+        await storeMenuDesigns(env, token, data);
+        object = await env.ASSETS.get(`menu-previews/${token}/${key}.html`);
+      }
+    } catch { /* ended, as before */ }
+  }
   if (!object) return gone();
   if (counted) {
     const t = new Date(now).toISOString();
@@ -575,7 +586,9 @@ async function handlePreviewView(request, env, token, { now = Date.now(), design
   // Pages are stored when a preview is made or customized, so previews made before the Customize window's diet and
   // allergen marks (Nov 18, 2026) still hold the old window. On their next open every design is rebuilt once from
   // data.json (no AI read), then served; on any failure the stored page is served as it was.
-  if (page.includes('id="mm-items"') && !page.includes("mm-it-marks")) {
+  // The same when designs were added since: the stored pages say "Design 1 of 9" and skip the new ones.
+  const storedCount = Number(/Design \d+ of (\d+)/.exec(page)?.[1] || 0);
+  if ((page.includes('id="mm-items"') && !page.includes("mm-it-marks")) || (storedCount && storedCount !== designsFor(row.occasion).length)) {
     try {
       const data = parseJsonOrNull(await (await env.ASSETS.get(`menu-previews/${token}/data.json`))?.text());
       if (data?.menu) {

@@ -321,9 +321,9 @@ async function menuVideo(local) {
   await s.goto(href);
   await s.wait(1200);
   await s.scrollBy(520, { ms: 1400 }); await s.wait(500); await s.scrollBy(-520, { ms: 900 });
-  s.cap(E, 'Tap Generate menu to see the next design. There are 9 to choose from.');
+  s.cap(E, 'Tap Generate menu to see the next design. There are 12 to choose from.');
   for (let i = 0; i < 3; i++) { await s.tap('.mm-gen-next', { after: 0 }); await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1700); }
-  s.cap(E, 'Customize adds your logo and colour. All 9 designs update.');
+  s.cap(E, 'Customize adds your logo and colour. All 12 designs update.');
   await s.tap('.mm-gen-own', { after: 700 });
   await s.chooseFile('#mm-own input[name=logo]', join(SAMPLES, 'bella-luna-logo.png'));
   await s.tap('#mm-own input[name=use_brand]', { after: 300 });
@@ -338,7 +338,7 @@ async function menuVideo(local) {
   await s.wait(500);
   await s.tap(s.page.locator('#mm-items .mm-it-row').nth(1).locator('.mm-it-mark input').first(), { after: 300 });
   await s.wait(700);
-  s.cap(E, 'Tap Update all 9 designs. Your changes show in every design.');
+  s.cap(E, 'Tap Update all 12 designs. Your changes show in every design.');
   await s.tap('#mm-own button[type=submit]', { after: 0 });
   await s.page.waitForURL(/menu-preview\/view/, { timeout: 30000 }).catch(() => {});
   await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1800);

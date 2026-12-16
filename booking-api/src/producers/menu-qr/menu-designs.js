@@ -26,6 +26,14 @@ const MENU_DESIGNS = [
     style: { paper: "#faf7f1", text: "#1b1b1b", heading: "#1b1b1b", accent: "#9a7b45", item: "#1b1b1b", price: "#5a4a2e", title_font: "elegant-serif", heading_font: "elegant-serif", body_font: "elegant-serif", heading_case: "upper", item_case: "upper", heading_align: "center", divider: "ornament", item_layout: "centered", header: "minimal", nav: "links", section: "rule", frame: "line" } },
   { key: "night", label: "Night Market", blurb: "Neon glow on navy, pill headings, grid cards",
     style: { paper: "#11162b", text: "#e9ecf5", heading: "#ffb000", accent: "#ff4f9a", item: "#ffffff", price: "#ffb000", title_font: "condensed-sans", heading_font: "condensed-sans", body_font: "modern-sans", heading_case: "upper", item_case: "upper", heading_align: "left", divider: "none", item_layout: "grid", header: "hero", nav: "tabs", section: "fill", texture: "grid" } },
+  // Owner, Dec 15, 2026: "12 templates for the menus like there are for websites". Three more, each with its own header,
+  // headings and item layout.
+  { key: "noren", label: "Noren", blurb: "Indigo curtain, red seals, prices in their own column",
+    style: { paper: "#f5f1e6", text: "#22262e", heading: "#25406b", accent: "#c23b2a", item: "#22262e", price: "#b03424", title_font: "modern-sans", heading_font: "modern-sans", body_font: "modern-sans", heading_case: "title", item_case: "as-printed", heading_align: "left", divider: "none", item_layout: "slip", header: "noren", nav: "tabs", section: "seal" } },
+  { key: "corner", label: "Corner Café", blurb: "Striped teal awning, script name, coral details",
+    style: { paper: "#fff6ef", text: "#2d2a28", heading: "#14655f", accent: "#e0694a", item: "#2d2a28", price: "#14655f", title_font: "script", heading_font: "rounded-sans", body_font: "rounded-sans", heading_case: "title", item_case: "as-printed", heading_align: "center", divider: "none", item_layout: "stacked", header: "awning", nav: "chips", section: "bracket" } },
+  { key: "gazette", label: "Gazette", blurb: "Newspaper front page, typewriter text, ruled columns",
+    style: { paper: "#ecebe4", text: "#1c1c1a", heading: "#1c1c1a", accent: "#8c2f25", item: "#1c1c1a", price: "#8c2f25", title_font: "slab", heading_font: "typewriter", body_font: "typewriter", heading_case: "upper", item_case: "as-printed", heading_align: "left", divider: "none", item_layout: "columns", header: "masthead", nav: "links", section: "kicker" } },
   // Last since Nov 10, 2026 (owner: "the first menu template needs to be the Classic not the plain Your printed menu").
   { key: "yours", label: "Your printed menu", blurb: "The colours and type of the menu you sent" }
 ];

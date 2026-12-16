@@ -22,12 +22,12 @@ const FONTS = {
 };
 const CASES = { upper: "uppercase", title: "capitalize", "as-printed": "none" };
 const DIVIDERS = ["line", "double", "dotted", "ornament", "star", "none"];
-const LAYOUTS = ["stacked", "inline", "cards", "grid", "centered", "board", "badge"];
+const LAYOUTS = ["stacked", "inline", "cards", "grid", "centered", "board", "badge", "columns", "slip"];
 // Structure (menu generator designs, Nov 7, 2026: "all the menus look too similar"). CSS only, over the same page, so
 // every design keeps the markup Menu Care edits. The reader never sets these: a customer's own menu keeps the defaults.
-const HEADERS = ["plain", "band", "arch", "hero", "frame", "split", "ticket", "minimal"];
+const HEADERS = ["plain", "band", "arch", "hero", "frame", "split", "ticket", "minimal", "noren", "awning", "masthead"];
 const NAVS = ["pills", "tabs", "links", "chips", "bar"];
-const SECTIONS = ["rule", "banner", "label", "fill", "side", "numbered", "short"];
+const SECTIONS = ["rule", "banner", "label", "fill", "side", "numbered", "short", "seal", "bracket", "kicker"];
 const TEXTURES = ["none", "dots", "lines", "chalk", "grid", "snow", "stars", "bubbles", "confetti", "snowflakes"];
 // Holiday decorations (Holiday Menu, owner, Nov 10, 2026): drawn in CSS and inline SVG data (the hosted menu's security
 // policy allows data: images, nothing from outside), in fixed holiday colours.
@@ -145,7 +145,14 @@ function structureCss(s) {
     frame: `header { padding: 34px 20px 22px; } h1 { display: inline-block; padding: 16px 28px 14px; border: 4px double var(--accent); } header p { margin-top: 14px; }`,
     split: `header { text-align: left; max-width: 760px; margin: 0 auto; padding: 30px 22px 20px; border-bottom: 4px solid var(--primary); display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: center; } header:not(:has(img)) { display: block; } header img { grid-row: span 2; margin: 0; max-height: 72px; max-width: 46vw; } h1 { font-size: clamp(38px, 11vw, 64px); line-height: 1; letter-spacing: -.02em; font-weight: 800; } header p { margin-top: 6px; letter-spacing: .2em; } header p::before, header p::after { display: none; } header:has(h1.name-hidden) { display: block; text-align: center; } header:has(h1.name-hidden) img { margin: 0 auto 10px; }`,
     ticket: `header { position: relative; background: var(--primary); padding: 34px 20px 46px; ${onPrimary} header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: repeating-conic-gradient(var(--primary) 0 25%, var(--paper) 0 50%) 0 0 / 16px 16px; }`,
-    minimal: `header { padding: 72px 20px 34px; } h1 { font-weight: 400; font-size: clamp(26px, 7.5vw, 40px); letter-spacing: .22em; text-transform: uppercase; } header p { margin-top: 14px; letter-spacing: .5em; font-size: 11px; }`
+    minimal: `header { padding: 72px 20px 34px; } h1 { font-weight: 400; font-size: clamp(26px, 7.5vw, 40px); letter-spacing: .22em; text-transform: uppercase; } header p { margin-top: 14px; letter-spacing: .5em; font-size: 11px; }`,
+    // Dec 15, 2026 (owner: "12 templates for the menus like there are for websites"): a split cloth curtain, a striped
+    // shop awning, and a newspaper's front-page title between rules.
+    // The curtain's slits and the awning are header background, with an empty block holding their space, so the name
+    // stays clear of them in the print layouts too (those set their own header padding).
+    noren: `header { background: repeating-linear-gradient(90deg, transparent 0 calc(20% - 5px), var(--paper) calc(20% - 5px) 20%) 0 100% / calc(100% + 5px) 34px no-repeat, var(--primary); padding: 40px 20px 18px; color: var(--paper); } h1 { color: var(--paper); letter-spacing: .08em; } header p { color: var(--paper); opacity: .9; } header p::before, header p::after { background: var(--paper); } header::after { content: ""; display: block; flex: none; height: 44px; }`,
+    awning: `header { background: radial-gradient(circle at 50% 0, var(--primary) 0 15.5px, transparent 16px) 0 38px / 64px 16px repeat-x, radial-gradient(circle at 50% 0, color-mix(in srgb, var(--primary) 16%, var(--paper)) 0 15.5px, transparent 16px) 32px 38px / 64px 16px repeat-x, repeating-linear-gradient(90deg, var(--primary) 0 32px, color-mix(in srgb, var(--primary) 16%, var(--paper)) 32px 64px) 16px 0 / 64px 38px repeat-x, var(--paper); padding: 22px 20px 20px; } header::before { content: ""; display: block; flex: none; height: 54px; } h1 { font-size: clamp(40px, 12vw, 66px); }`,
+    masthead: `header { width: 100%; max-width: 900px; margin: 0 auto; padding: 26px 20px 0; } h1 { border-top: 5px solid var(--primary); padding: 16px 0 12px; font-size: clamp(38px, 11.5vw, 72px); line-height: 1; letter-spacing: -.02em; } header p { margin: 0; padding: 7px 0; border-top: 1px solid var(--primary); border-bottom: 3px double var(--primary); color: var(--ink); letter-spacing: .3em; font-size: 12px; } header p::before, header p::after { display: none; }`
   }[s.header];
   // Centred when the sections fit; scrolls sideways when they don't (auto margins, unlike justify-content: center,
   // never push the first section off screen).
@@ -164,7 +171,10 @@ function structureCss(s) {
     fill: `h2 { ${reset} display: table; margin: 0 ${s.align === "left" ? "0" : "auto"} 14px; padding: 8px 18px; border-radius: 999px; background: var(--primary); color: var(--paper); font-size: 18px; }`,
     side: `h2 { ${reset} text-align: left; border-left: 6px solid var(--accent); padding: 4px 0 4px 14px; }`,
     numbered: `.menu-content { counter-reset: mm-section; } h2 { counter-increment: mm-section; text-align: left; display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--rule); padding-bottom: 10px; } h2::before { content: counter(mm-section, decimal-leading-zero); font-size: 1.9em; line-height: 1; font-weight: 800; color: var(--accent); letter-spacing: 0; }`,
-    short: `h2 { ${reset} } h2::after { content: ""; display: block; width: 46px; height: 3px; margin: 10px ${s.align === "left" ? "0" : "auto"} 0; background: var(--accent); }`
+    short: `h2 { ${reset} } h2::after { content: ""; display: block; width: 46px; height: 3px; margin: 10px ${s.align === "left" ? "0" : "auto"} 0; background: var(--accent); }`,
+    seal: `h2 { ${reset} display: flex; align-items: center; gap: 12px; text-align: left; } h2::before { content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); } h2::after { content: ""; flex: 1; height: 1px; background: var(--primary); opacity: .45; }`,
+    bracket: `h2 { ${reset} display: flex; align-items: center; justify-content: center; gap: 14px; } h2::before, h2::after { content: ""; flex: 1; min-width: 14px; height: 7px; border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); }`,
+    kicker: `h2 { ${reset} text-align: left; border-top: 3px solid var(--primary); padding-top: 9px; margin-bottom: 6px; }`
   }[s.section];
   const card = `background: color-mix(in srgb, var(--paper) ${s.dark ? "88%" : "93%"}, var(--ink)); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px;`;
   const items = {
@@ -174,7 +184,11 @@ function structureCss(s) {
     grid: `main { max-width: 900px; } ul { display: grid; gap: 12px; } @media (min-width: 600px) { ul { grid-template-columns: 1fr 1fr; } } li, li:last-child { ${card} border-radius: 6px; border-top: 4px solid var(--accent); } .row { align-items: flex-start; } .leader { visibility: hidden; }`,
     centered: `li { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 16px 0; border-bottom: 0; } .row { display: contents; } .leader { display: none; } .item { order: 0; } .desc { order: 1; max-width: 32em; margin-top: 4px; font-style: italic; } .price { order: 2; margin-top: 6px; font-weight: 500; letter-spacing: .06em; }`,
     board: `li { padding: 14px 0; border-bottom: 2px dashed var(--rule); } .row { align-items: center; } .item { font-size: 1.18em; } .price { font-size: 1.4em; font-weight: 800; } .leader { visibility: hidden; }`,
-    badge: `.leader { visibility: hidden; } .row { align-items: center; } .price { background: var(--price); color: var(--paper); border-radius: 999px; padding: 3px 11px; font-size: .92em; }`
+    badge: `.leader { visibility: hidden; } .row { align-items: center; } .price { background: var(--price); color: var(--paper); border-radius: 999px; padding: 3px 11px; font-size: .92em; }`,
+    // Two newspaper columns with a rule between them (one column on a phone).
+    columns: `main { max-width: 900px; } li { padding: 10px 0; break-inside: avoid; } .desc { font-size: 14.5px; } @media (min-width: 600px) { ul { column-count: 2; column-gap: 36px; column-rule: 1px solid var(--rule); } }`,
+    // The price stands in its own column on the left, the dish and its description beside it.
+    slip: `.menu-section li { padding-left: calc(3.9em + 12px); } .row { gap: 8px 12px; } .leader { display: none; } .row .item { flex: 0 1 auto; } .row .price { order: -1; flex: 0 0 3.9em; margin-left: calc(-3.9em - 12px); white-space: normal; overflow-wrap: anywhere; } .row .price.mm-sizes { order: 3; flex: 1 0 100%; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 0 16px; margin-left: 0; text-align: left; } .desc { font-size: 1em; line-height: 1.45; }`
   }[s.layout];
   const texture = {
     none: "",

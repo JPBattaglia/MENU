@@ -20,7 +20,7 @@ import { queuePush } from "../producers/guest-app/engage.js";
 const TTL = 300;
 const MM = "https://menu-made.com";
 // Bumped whenever tools/howto-videos re-records the how-to videos, so phones fetch the new files.
-const HOWTO_VIDEO_VERSION = "20261214";
+const HOWTO_VIDEO_VERSION = "20261215";
 const NINO = "https://ninobattaglia.com";
 // Nino's shop API (NinoSite commerce-api): rewards card, ideas board and the last week's new designs (fans.mjs).
 const NINO_API = "https://nino-printful-commerce-api.ijpbattaglia.workers.dev";
@@ -162,16 +162,16 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
     // A menu from a link instead of a file (Nov 19, 2026; marketing/menu-link.js).
     link_url: `${MM}/api/menu-preview/link`,
     generators: [
-      { key: "menu", title: "Menu generator", count: 9, text: "Your printed menu becomes a phone menu page with a QR code.",
+      { key: "menu", title: "Menu generator", count: 12, text: "Your printed menu becomes a phone menu page with a QR code.",
         create_url: `${MM}/api/menu-preview/create`, state_url: `${MM}/api/menu-preview/state/`, start: "Make my menu preview",
         video: howTo("menu-generator", "How to use the menu generator, step by step"),
-        busy: ["Reading your menu…", "Finding the sections, dishes and prices…", "Drawing your menu in nine designs…"], wait: "This takes about a minute. Keep the app open.",
+        busy: ["Reading your menu…", "Finding the sections, dishes and prices…", "Drawing your menu in twelve designs…"], wait: "This takes about a minute. Keep the app open.",
         buttons: [
-          { label: "Generate menu", text: "Shows your menu in the next of nine designs. Tap it as often as you like." },
+          { label: "Generate menu", text: "Shows your menu in the next of twelve designs. Tap it as often as you like." },
           { label: "Customize", text: "Adds your logo, your colour and your name the way you want it, on every design. Items, prices and diet marks lets you fix a dish, change a price or mark it vegan, gluten-free and more." },
           { label: "Make it live", text: `Orders the design on screen: ${setupLine} for your menu online with its QR code, the print menu and TV menu. Pro adds languages, the tri-fold and table tent; Max has no setup fee and we make your changes.` }
         ] },
-      { key: "site", title: "Website generator", count: 9, text: "The same menu becomes a whole website: home, menu, about and contact pages.",
+      { key: "site", title: "Website generator", count: 12, text: "The same menu becomes a whole website: home, menu, about and contact pages.",
         create_url: `${MM}/api/website-preview/create`, state_url: `${MM}/api/website-preview/state/`, start: "Build my website preview", city: true,
         video: howTo("website-generator", "How to use the website generator, step by step"),
         busy: ["Reading your menu…", "Writing your pages…", "Building your website in twelve designs…"], wait: "This takes a minute or two. Keep the app open.",
