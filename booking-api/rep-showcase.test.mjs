@@ -35,6 +35,7 @@ test('a rep preview shows every format, watermarked and not printable, with no a
   const hubHtml = await hub.text();
   for (const f of ['qr', 'tent', 'trifold', 'print', 'tv']) assert.ok(hubHtml.includes(`/showcase/${TOKEN}/classic/${f}`), `hub links ${f}`);
   assert.match(hubHtml, /Golden Dragon/);
+  assert.match(hubHtml, new RegExp(`<nav class="mm-show"[^>]*><a href="https://menu-made\\.com/api/menu-preview/view/${TOKEN}/classic">&larr; Generate menu</a>`), 'a way back to the Generate menu page');
 
   for (const f of ['qr', 'tent', 'trifold', 'print', 'tv']) {
     const res = await get(`/api/menu-preview/showcase/${TOKEN}/classic/${f}`);

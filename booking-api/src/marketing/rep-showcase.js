@@ -61,6 +61,7 @@ function onScreen(html, token, design, title, extraCss = "") {
     .replace("</body>", () => `</div></body>`);
 }
 
+// The bar's button goes back to the preview with Generate menu and Customize, in the design on screen (owner, Dec 16, 2026).
 function hubPage(token, design, business, buy) {
   const { css, bar } = chrome(token, design, business || "Your menu");
   const cards = [`<a class="card" href="${escapeHtml(`${SITE}/api/menu-preview/view/${token}/${design}`)}"><b>Phone menu</b><small>What guests see when they scan.</small></a>`,
@@ -69,7 +70,7 @@ function hubPage(token, design, business, buy) {
 <style>body{margin:0;background:#0b2532;color:#e8f6f7;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:900px;margin:0 auto;padding:22px 16px 40px}h1{margin:0 0 6px;font-size:26px}h2{margin:30px 0 6px;font-size:22px}p{margin:0 0 18px;opacity:.85}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.card{display:grid;gap:6px;padding:20px;border-radius:14px;background:#123848;color:#fff;text-decoration:none;box-shadow:inset 0 0 0 2px #00a7b555}.card b{font-size:20px}.card .pro{margin-left:6px;padding:2px 8px;border-radius:999px;background:#f2b705;color:#071f2c;font:700 12px/1.4 system-ui,sans-serif;vertical-align:middle;font-style:normal}.card small{font-size:14px;opacity:.85}.card:active{background:#00a7b5}
 .buy{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;padding:20px;border-radius:14px;background:#fff;color:#071f2c}.buy svg{width:180px;height:180px;fill:#000;background:#fff}.buy b{display:block;font-size:20px}.buy p{opacity:1;margin:6px 0 14px}.buy a{display:inline-block;padding:12px 18px;border-radius:8px;background:#00a7b5;color:#fff;font-weight:700;text-decoration:none}
 @media (max-width:560px){.buy{grid-template-columns:1fr;justify-items:center;text-align:center}}</style></head>
-<body>${bar.replace(/<a [^>]*>All formats<\/a>/, "")}<main><h1>Everything ${escapeHtml(business || "your business")} gets</h1><p>One menu, made once, in every format. Tap any of them.</p><div class="grid">${cards}</div>
+<body>${bar.replace(/<a [^>]*>All formats<\/a>/, () => `<a href="${escapeHtml(`${SITE}/api/menu-preview/view/${token}/${design}`)}">&larr; Generate menu</a>`)}<main><h1>Everything ${escapeHtml(business || "your business")} gets</h1><p>One menu, made once, in every format. Tap any of them.</p><div class="grid">${cards}</div>
 <h2>Ready to make it live?</h2>
 <div class="buy">${buy.qrSvg}<div><b>Scan with your phone to sign up</b><p>Opens checkout on your own phone, with this menu and design already attached: ${escapeHtml(buy.label)}. Your menu goes live as soon as we've checked it, usually the same day.</p><a href="${escapeHtml(buy.url)}">Check out on this tablet instead</a></div></div>
 </main></body></html>`;
