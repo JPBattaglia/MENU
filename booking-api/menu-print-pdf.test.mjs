@@ -200,6 +200,22 @@ test('print layouts are the menu page itself: its stylesheet, header and dishes,
   assert.equal(buildPrintHtml('print.pdf', { pageHtml: '<html><body><h1>Proof Cafe</h1></body></html>', qrSvg, qrUrl: HOSTED }), null, 'not a designed menu page');
 });
 
+test('a menu with diet marks prints in its own design too, with the key to the marks', async () => {
+  const { designStyle } = await import('./src/producers/menu-qr/menu-designs.js');
+  const marked = (extra = {}) => ({ sections: [{ name: 'Pizza', items: [{ name: 'Marinara', price: '$12', tags: ['VG', 'GF'] }, { name: 'Margherita', price: '$14', tags: ['V'] }] }], notes: '', ...extra });
+  for (const menu of [marked(), marked({ notes: 'Ask about allergies.' }), marked({ allergens_checked: '2026-12-01' })]) {
+    const pageHtml = buildDesignedMenuHtml({ businessName: 'Proof Cafe', menu, style: designStyle('classic', menu), logoDataUri: null });
+    for (const format of ['print.pdf', 'tri-fold.pdf', 'table-tent.pdf']) {
+      const html = buildPrintHtml(format, { pageHtml, qrSvg: '<svg></svg>', qrUrl: HOSTED });
+      assert.ok(html, `${format} is made from the menu page`);
+      if (format === 'table-tent.pdf') continue;
+      assert.match(html, /Margherita/);
+      assert.equal(html.split('<p class="tag-key">').length, 2, `${format}: the key once`);
+      assert.doesNotMatch(html, /<details class="allergen-chart">|class="mmf-box"/, `${format}: no on-screen filter or chart`);
+    }
+  }
+});
+
 test('the browser step returns a PDF or nothing: no binding, an error, a refusal or a non-PDF answer all fall back', async () => {
   const pageHtml = designed({ sections: [section('Pizza', 3)], notes: '' });
   const input = { pageHtml, qrSvg: '<svg></svg>', qrUrl: HOSTED };
