@@ -3,7 +3,7 @@
 
 Builds routes.json for the "Walk-in Routes" artifact from the Bay Area prospects in the private database.
 
-  python3 build_routes.py ROWS.txt PREVIOUS_routes.json OUT_routes.json
+  python3 build_routes.py ROWS.txt PREVIOUS_routes.json OUT_routes.json CHECKS.json
 
 ROWS.txt: one prospect per line, "id|name|kind|address|city|[gap,gap]|status2|score|website" (the D1 query in README.md).
 PREVIOUS_routes.json: the routes.json currently published (or a missing path for a first build).
@@ -11,11 +11,15 @@ PREVIOUS_routes.json: the routes.json currently published (or a missing path for
 Existing routes keep their numbers and order, so visit marks and half-walked routes stay put. Stops whose
 prospect has dropped out (opted out, bounced, problem fixed, gone) are removed from them. Places not on any
 route yet (new finds plus the old scattered list) are clustered into new walks, numbered after the last route;
-the rest stay in the scattered list. Coordinates come from OpenStreetMap (api.openstreetmap.org, then Nominatim).
+the rest stay in the scattered list.
+
+CHECKS.json (check_sites.py) decides what is wrong with each website (owner, Dec 15, 2026: the finder's own flags were
+often wrong). A place whose site turned out fine is left out. A place whose site couldn't be checked goes to the
+"unsure" list with no problem stated, never on a route. Coordinates come from OpenStreetMap (api.openstreetmap.org, then Nominatim).
 """
 import collections, json, math, re, sys, time, urllib.parse, urllib.request
 
-W = {'down': 5, 'no_website': 5, 'pdf': 4, 'img': 4, 'nomenu': 3, 'nomob': 3, 'tel': 1, 'http': 1}
+W = {'taken': 6, 'hacked': 6, 'down': 5, 'no_website': 5, 'social': 4, 'pdf': 4, 'img': 4, 'nomenu': 3, 'nomob': 3, 'tel': 1, 'http': 1}
 UA = {'User-Agent': 'MenuMadeRoutes/1.0 (+https://menu-made.com)'}
 CITY_GROUP = {'Emeryville': 'Oakland', 'Albany': 'Berkeley'}
 CITY_ORDER = {'San Francisco': 0, 'Oakland': 1, 'Berkeley': 2, 'Alameda': 3, 'Daly City': 4, 'South San Francisco': 5, 'Sausalito': 6}
@@ -61,9 +65,17 @@ def geocode(rows, known):
     return coords
 
 
+def plain(why):
+    if 'net::' not in why and 'Page.goto' not in why and 'check failed' not in why: return why
+    if 'CERT' in why or 'SSL' in why: return 'its security certificate looks wrong from here; your phone may open it fine'
+    return 'the site would not open from here; your phone may open it fine'
+
+
 def stop(p):
     s = dict(id=p['id'], n=p['name'], k=p['kind'], a=p['addr'], c=p['city'], g=p['gaps'], s=p['st'], ll=[round(p['ll'][0], 5), round(p['ll'][1], 5)])
     if p.get('web', '').startswith(('http://', 'https://')): s['w'] = p['web']
+    for k, v in (('y', p.get('why')), ('m', p.get('menu')), ('t', p.get('at'))):
+        if v: s[k] = v
     return s
 
 
@@ -102,7 +114,12 @@ def describe(r):
     return r
 
 
-def main(rows_path, prev_path, out_path):
+MAIN = {'taken', 'hacked', 'down', 'no_website', 'social', 'pdf', 'img', 'nomenu', 'nomob'}   # worth a visit on their own
+
+
+def main(rows_path, prev_path, out_path, checks_path):
+    checks = json.load(open(checks_path, encoding='utf-8'))
+    unsure, fine = [], 0
     rows = []
     for line in open(rows_path, encoding='utf-8'):
         p = line.rstrip('\n').split('|')
@@ -112,7 +129,7 @@ def main(rows_path, prev_path, out_path):
     except (OSError, ValueError):
         prev = {'routes': [], 'scattered': []}
     known = {s['id']: tuple(s['ll']) for r in prev['routes'] for s in r['stops']}
-    known.update({s['id']: tuple(s['ll']) for s in prev['scattered']})
+    known.update({s['id']: tuple(s['ll']) for s in prev['scattered'] + prev.get('unsure', [])})
     coords = geocode(rows, known)
 
     current, seen = {}, set()
@@ -123,14 +140,20 @@ def main(rows_path, prev_path, out_path):
         dup = (r[1].lower(), r[3].lower())
         if dup in seen: continue
         seen.add(dup)
-        gaps = r[5].strip('[]').split(',')
-        current[r[0]] = dict(id=r[0], name=r[1], kind=r[2].replace('_', ' '), addr=r[3], city=r[4], gaps=gaps, st=r[6], ll=ll, w=sum(W.get(g, 0) for g in gaps), web=r[8].strip() if len(r) > 8 else '')
+        web = r[8].strip() if len(r) > 8 else ''
+        if web and not re.match(r'https?://', web, re.I): web = 'https://' + web
+        c = checks.get(r[0]) or dict(v='unsure', g=[], why='not checked yet')
+        gaps = c['g']
+        if c['v'] == 'ok' and not MAIN & set(gaps):
+            fine += 1; continue
+        (unsure.append if c['v'] != 'ok' else lambda p: current.__setitem__(p['id'], p))(dict(id=r[0], name=r[1], kind=r[2].replace('_', ' '), addr=r[3], city=r[4], gaps=gaps, st=r[6], ll=ll, w=sum(W.get(g, 0) for g in gaps), web=web,
+            why=plain(c.get('why', '')), menu=c.get('menu') if {'pdf', 'img'} & set(gaps) else None, at=c.get('at')))
 
     # 1. Existing routes: same numbers and order; refresh each stop's details, drop the ones no longer current.
     routes, placed = [], set()
     for r in prev['routes']:
         stops = [stop(current[s['id']]) for s in r['stops'] if s['id'] in current]
-        if not stops: continue
+        if len(stops) < 4: continue          # too thin for a walk; its stops are clustered again below
         placed.update(s['id'] for s in stops)
         routes.append(describe(dict(no=r['no'], city=r['city'], stops=stops)))
     # 2. Everything not on a route yet is clustered into new walks.
@@ -153,13 +176,14 @@ def main(rows_path, prev_path, out_path):
     for r in new_routes:
         r['no'] = next_no; next_no += 1
     routes += new_routes
-    out = dict(routes=routes, scattered=[stop(m) for m in sorted(left, key=lambda m: (m['city'], -m['w']))])
+    out = dict(routes=routes, scattered=[stop(m) for m in sorted(left, key=lambda m: (m['city'], -m['w']))],
+               unsure=[stop(m) for m in sorted(unsure, key=lambda m: (m['city'], m['name']))])
     json.dump(out, open(out_path, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
     old_ids = set(known)
     print(f"{len(routes)} routes ({len(new_routes)} new), {sum(len(r['stops']) for r in routes)} stops, "
-          f"{len(out['scattered'])} scattered; {len([i for i in current if i not in old_ids])} places new since last build, "
+          f"{len(out['scattered'])} scattered, {len(out['unsure'])} unsure, {fine} left out because their site is fine; {len([i for i in current if i not in old_ids])} places new since last build, "
           f"{len([i for i in old_ids if i not in current])} dropped; {len(rows) - len(coords.keys() & {r[0] for r in rows})} without coordinates")
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])
