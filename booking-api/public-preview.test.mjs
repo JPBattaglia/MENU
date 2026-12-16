@@ -61,13 +61,13 @@ test('an upload becomes a watermarked, unprintable phone preview with no QR, and
   // "Your printed menu" (last of the designs since Nov 10, 2026) keeps the menu's own colours.
   const yours = await (await f.get(`${new URL(out.url).pathname}/yours`)).text();
   assert.match(yours, /--primary: #a8322d/, "the menu's own colour, not black and white; the cream paper colour is skipped");
-  assert.match(yours, /Design 9 of 9: Your printed menu/);
+  assert.match(yours, /Design 12 of 12: Your printed menu/);
   assert.match(html, /PREVIEW%20%C2%B7%20NOT%20LIVE/);
   assert.match(html, /@media print/);
   assert.match(html, /\/api\/menu-preview\/choose\/[a-f0-9]{36}\/classic/, '"Make it live" saves the design on screen first');
   // Inside the Menu-made app the page sits in a frame and the app draws the buttons, so a framed page hides its bar.
   assert.match(html, /mm-framed \.mm-preview/);
-  assert.match(html, /Design 1 of 9: Classic/);
+  assert.match(html, /Design 1 of 12: Classic/);
   assert.doesNotMatch(html, /<svg[^>]*qr|data-qr|\/api\/menu\//i, 'no QR code and no hosted menu address');
   assert.equal(calls.claude, 1);
   assert.equal(calls.email, 1);
@@ -235,16 +235,16 @@ async function madePreview(t) {
   return { f, calls, token, requestId, customize };
 }
 
-test('the menu generator: one read, nine designs, "Generate menu" goes round them all', async (t) => {
+test('the menu generator: one read, twelve designs, "Generate menu" goes round them all', async (t) => {
   const { f, calls, token } = await madePreview(t);
   assert.equal(calls.claude, 1, 'the menu is read once for all designs');
-  assert.equal(MENU_DESIGNS.length, 9);
+  assert.equal(MENU_DESIGNS.length, 12);
   const seen = new Set();
   for (const [i, d] of MENU_DESIGNS.entries()) {
     const res = await f.get(`/api/menu-preview/view/${token}/${d.key}`);
     assert.equal(res.status, 200, d.key);
     const html = await res.text();
-    assert.match(html, new RegExp(`Design ${i + 1} of 9: ${d.label}`));
+    assert.match(html, new RegExp(`Design ${i + 1} of 12: ${d.label}`));
     assert.match(html, /Garlic Bread/);
     assert.match(html, /PREVIEW%20%C2%B7%20NOT%20LIVE/, 'every design is watermarked');
     const next = MENU_DESIGNS[(i + 1) % MENU_DESIGNS.length].key;
@@ -252,16 +252,19 @@ test('the menu generator: one read, nine designs, "Generate menu" goes round the
     assert.ok(html.includes(`/api/menu-preview/choose/${token}/${d.key}`));
     seen.add(/<meta name="mm-style" content="([^"]*)"/.exec(html)?.[1] || 'standard');
   }
-  assert.equal(seen.size, 9, 'nine different looks');
+  assert.equal(seen.size, 12, 'twelve different looks');
   const modern = await (await f.get(`/api/menu-preview/view/${token}/modern`)).text();
   assert.match(modern, /header \{ text-align: left;/, 'Modern has its own split header');
   const diner = await (await f.get(`/api/menu-preview/view/${token}/diner`)).text();
   assert.match(diner, /repeating-conic-gradient/, 'Diner has its checkered edge');
-  for (const key of ['classic', 'modern', 'diner', 'night']) {
+  for (const [key, look] of [['noren', /repeating-linear-gradient\(90deg, transparent/], ['corner', /circle at 50% 0/], ['gazette', /column-rule/]]) {
+    assert.match(await (await f.get(`/api/menu-preview/view/${token}/${key}`)).text(), look, `${key} has its own structure`);
+  }
+  for (const key of ['classic', 'modern', 'diner', 'night', 'noren', 'corner', 'gazette']) {
     assert.match(await (await f.get(`/api/menu-preview/view/${token}/${key}`)).text(), /\.jump a:first-child \{ margin-left: auto; \}/, `${key} nav is centred`);
   }
   assert.equal((await f.get(`/api/menu-preview/view/${token}/nosuch`)).status, 410);
-  assert.equal(f.env.DB.raw.prepare(`SELECT open_count FROM menu_previews`).get().open_count, 15, 'every design opened counts');
+  assert.equal(f.env.DB.raw.prepare(`SELECT open_count FROM menu_previews`).get().open_count, 24, 'every design opened counts');
 });
 
 test('Customize: logo, colour and the line under the name reach every design, with no new read', async (t) => {
@@ -429,7 +432,7 @@ test('the app reads a preview\'s designs, buttons and Customize fields, and its 
   const token = out.token;
   const state = await (await f.get(`/api/menu-preview/state/${token}`)).json();
   assert.equal(state.ok, true);
-  assert.equal(state.designs.length, 9);
+  assert.equal(state.designs.length, 12);
   assert.deepEqual([state.designs[0].key, state.designs.at(-1).key, state.design], ['classic', 'yours', 'classic'], 'Classic leads; Your printed menu is last');
   assert.match(state.designs[0].url, new RegExp(`/api/menu-preview/view/${token}/classic$`));
   assert.equal(state.next_label, 'Generate menu');

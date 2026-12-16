@@ -65,6 +65,17 @@ test('a menu-file prospect gets the menu generator built from its own menu, reus
   for (const words of ['Garlic Bread', '$9', 'Soup of the Day', `Design 1 of ${MENU_DESIGNS.length}`, 'Generate menu', 'Customize', 'Make it live: from $19.99/mo', 'A private preview made for you by Menu-made', 'ends in 21 days', 'noindex,nofollow']) assert.ok(html.includes(words), words);
   // Every design is there, each pointing to the next.
   for (const d of MENU_DESIGNS) assert.equal((await f.get(`/api/menu-preview/view/${token}/${d.key}`)).status, 200, d.key);
+  // A preview made before a design was added (Dec 15, 2026: 9 to 12) shows the new ones too.
+  for (const key of ['noren', 'corner', 'gazette']) {
+    await f.env.ASSETS.delete(`menu-previews/${token}/${key}.html`);
+    const later = await f.get(`/api/menu-preview/view/${token}/${key}`);
+    assert.equal(later.status, 200, `${key} on an older preview`);
+    assert.match(await later.text(), /Garlic Bread/, `${key} on an older preview`);
+  }
+  await f.env.ASSETS.put(`menu-previews/${token}/night.html`, '<html><body>Design 8 of 9: Night Market</body></html>');
+  const night = await (await f.get(`/api/menu-preview/view/${token}/night`)).text();
+  assert.match(night, /Design 8 of 12: Night Market/, 'an older page is rebuilt with the new count');
+  assert.ok(night.includes(`/api/menu-preview/view/${token}/noren">Generate menu`), 'and leads to the new designs');
   const row = f.env.DB.raw.prepare(`SELECT campaign, email, expires_at FROM menu_previews WHERE token = ?`).get(token);
   assert.equal(row.campaign, 'prospect');
   assert.equal(row.email, 'hi@samplecafe.example');

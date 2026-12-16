@@ -27,6 +27,7 @@ const BASE = `
   .jump { display: none !important; }
   .menu-section { scroll-margin-top: 0; }
   li, h2, .notes, .scan { break-inside: avoid; }
+  ul { column-count: auto !important; }   /* Gazette's own two columns are for screens; paper has its columns already */
   h2 { break-after: avoid; }
   .scan svg { display: block; background: #fff; fill: #000; }
   .scan b { color: var(--primary); }

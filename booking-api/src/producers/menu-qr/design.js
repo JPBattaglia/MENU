@@ -108,7 +108,7 @@ function logoTreatment({ info, mode, isJpeg, headerBg, theme, accent }) {
 
 function logoImgHtml({ logoDataUri, alt, logo, theme, primary, accent }) {
   if (!logoDataUri) return "";
-  const banded = theme ? ["band", "arch", "hero", "ticket"].includes(theme.header) : true;
+  const banded = theme ? ["band", "arch", "hero", "ticket", "noren"].includes(theme.header) : true;
   const headerBg = theme ? (banded ? theme.heading : theme.paper) : primary;
   const t = logoTreatment({ info: logo?.info || null, mode: logo?.mode, isJpeg: /^data:image\/jpe?g/i.test(logoDataUri), headerBg, theme, accent });
   const vars = t.kind === "badge" ? ` style="--plate: ${t.plate}"` : t.kind === "halo" ? ` style="--glow: ${t.glow}"` : "";
