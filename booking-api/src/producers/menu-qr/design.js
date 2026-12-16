@@ -1,4 +1,4 @@
-import { ALLERGENS, MARKS, checkedDate, markLabel, normalizeTags, showDate } from "./dietary.js";
+import { ALLERGENS, CHART_CSS, FILTER_CSS, MARKS, checkedDate, markLabel, normalizeTags, showDate } from "./dietary.js";
 import { bytesToBase64, escapeHtml2 } from "../../lib/util.js";
 import { luminance, mix, styleCss, styleMeta, toStyle } from "./style.js";
 
@@ -120,7 +120,8 @@ function logoImgHtml({ logoDataUri, alt, logo, theme, primary, accent }) {
 // confirmed every item's allergen marks in the menu editor (menu.allergens_checked). Hosted menus are served without
 // scripts, so the filter is tick boxes and CSS: a ticked "No peanuts" hides every item marked PN (or N, nuts of no
 // stated kind); a ticked "Vegan" hides every item that isn't marked vegan. The chart lists each item against the nine
-// allergens. Words sit in key-label spans so translated menus translate them too.
+// allergens. The filter is the first thing on the page, above the header and right under the language bar when there is one
+// (owner, Dec 16, 2026), in the menu's own colours. Words sit in key-label spans so translated menus translate them too.
 const DIET_FILTERS = { V: ["V", "VG"], VG: ["VG"], GF: ["GF"], DF: ["DF", "VG"] };
 const AVOID_ALSO = { PN: ["N"], TN: ["N"] };
 function allergyHtml({ sections, usedTags, checked, businessName, esc }) {
@@ -140,7 +141,7 @@ function allergyHtml({ sections, usedTags, checked, businessName, esc }) {
       ${diets.length ? `<p class="mmf-row"><span class="mmf-head"><span class="key-label">Show only</span></span>${diets.map((c) => chip(c, short(c))).join("")}</p>` : ""}
       <p class="allergen-check" data-checked="${checked}">Allergen information from ${esc(businessName)}, checked ${showDate(checked)}. Kitchens can't rule out cross-contact, so tell your server about any allergy.</p>
     </div>
-    `;
+  `;
   const cols = allergens;
   const rows = sections.map((section) => `<tr class="chart-sec"><th colspan="${cols.length + 1}" scope="colgroup"><span class="chart-sec-name">${esc(section.name)}</span></th></tr>${section.items.map((item) => `<tr><th scope="row"><span class="chart-item">${esc(item.name)}</span></th>${cols.map((c) => item.tags.includes(c) ? `<td title="${esc(markLabel(c))}">&#9679;</td>` : "<td></td>").join("")}</tr>`).join("")}`).join("");
   const chart = `
@@ -148,23 +149,9 @@ function allergyHtml({ sections, usedTags, checked, businessName, esc }) {
       <div class="chart-wrap"><table><thead><tr><th></th>${cols.map((c) => `<th scope="col"><abbr title="${esc(markLabel(c))}">${c}</abbr></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
     </details>`;
   const css = `
-  .mmf { margin: 22px 0 4px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: #fff; }
-  .mmf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
-  .mmf-head { flex-basis: 100%; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
-  .mmf-box { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .mmf-chip { padding: 5px 11px; border: 1px solid var(--accent); border-radius: 999px; background: #fff; color: var(--primary); font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
-  .mmf-box:checked + .mmf-chip { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .mmf-box:focus-visible + .mmf-chip { outline: 2px solid var(--primary); outline-offset: 2px; }
-  .allergen-check { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+  ${FILTER_CSS}
   ${rules.join("\n  ")}
-  .allergen-chart { margin-top: 24px; }
-  .allergen-chart summary { cursor: pointer; color: var(--primary); font-weight: 700; }
-  .chart-wrap { overflow-x: auto; margin-top: 10px; }
-  .allergen-chart table { border-collapse: collapse; width: 100%; font-size: 13px; background: #fff; }
-  .allergen-chart th, .allergen-chart td { padding: 5px 6px; border: 1px solid var(--rule); text-align: center; }
-  .allergen-chart tbody th { text-align: left; font-weight: 600; }
-  .allergen-chart .chart-sec th { background: var(--paper); color: var(--primary); text-transform: uppercase; letter-spacing: .5px; font-size: 12px; }
-  .allergen-chart td { color: var(--primary); }
+  ${CHART_CSS}
   @media print { .mmf-row, .mmf-box { display: none; } .allergen-chart { break-before: page; } }`;
   return { top, chart, css };
 }
@@ -271,14 +258,14 @@ ${styleMeta(theme)}
 </style>
 </head>
 <body>
-  <header>
+  ${allergy.top}<header>
     ${logoImgHtml({ logoDataUri, alt: name, logo, theme, primary, accent: theme ? theme.accent : accent })}
     <h1${hideName && logoDataUri ? ' class="name-hidden"' : ""}>${name}</h1>
     <p>${line}</p>
   </header>
   ${nav}
   <main>
-    ${allergy.top}<section class="menu-content" aria-label="${name} menu">${body}
+    <section class="menu-content" aria-label="${name} menu">${body}
     </section>
     ${tagKey}${allergy.chart}
     ${notes ? `<p class="notes">${esc(notes)}</p>` : ""}
