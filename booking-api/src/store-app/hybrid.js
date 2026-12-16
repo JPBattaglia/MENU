@@ -153,7 +153,7 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
     },
     steps: [
       { title: "Upload your menu", text: "A PDF, a photo or a link to your menu" },
-      { title: "Pick a design", text: "Nine for your menu, twelve for your website" },
+      { title: "Pick a design", text: "Twelve for your menu, twelve for your website" },
       { title: "Make it live", text: "Checkout only when it looks right" }
     ],
     // The two generators (the Preview tab). Each runs inside the app: the form, the wait, the designs in a frame on the
