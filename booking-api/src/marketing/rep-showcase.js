@@ -51,14 +51,22 @@ function chrome(token, design, title) {
   return { css, bar };
 }
 
-// Print layouts are sized in inches for paper; on a tablet they're scaled down to the screen's width.
-function onScreen(html, token, design, title, extraCss = "") {
+// Print layouts are sized in inches for paper. Each is drawn in a frame exactly one sheet wide, so it is laid out as
+// the PDF is, and the frame is scaled down to the screen (owner, Dec 16, 2026: "the printed PDF menu looks wide in
+// the 12th template" - the layouts used to stretch to the tablet's width, and Gazette's columns ran 2.5 pages wide).
+//   inches: the sheet's width.  turn: show it a quarter turn round (the table tent).  note: a line under the sheet.
+function onScreen(html, token, design, title, { inches = 8.5, turn = false, note = "" } = {}) {
   const { css, bar } = chrome(token, design, title);
-  const fit = `<script>(function(){function f(){var b=document.querySelector(".mm-paper");if(!b)return;b.style.zoom=1;var w=b.scrollWidth;b.style.zoom=Math.min(1,(window.innerWidth-16)/w);}window.addEventListener("load",f);window.addEventListener("resize",f);})();</script>`;
-  return html
-    .replace("</head>", () => `${css}<style>body{width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#e9eef0}.mm-paper{width:max-content;margin:12px auto;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.18)}${extraCss}</style>${fit}</head>`)
-    .replace(/<body([^>]*)>/, (m, attrs) => `<body${attrs}>${bar}<div class="mm-paper">`)
-    .replace("</body>", () => `</div></body>`);
+  const width = Math.round(inches * 96);
+  // The sheet tells this page how tall it came out, once its own layout script and images have settled.
+  const report = `<style>html{overflow:hidden;scrollbar-width:none}</style><script>(function(){function h(){parent.postMessage({mmSheet:Math.ceil(Math.max(document.documentElement.scrollHeight,document.body.scrollHeight))},"*");}window.addEventListener("load",function(){h();setTimeout(h,300);setTimeout(h,1200);});h();})();</script>`;
+  const sheet = html.replace("</body>", () => `${report}</body>`);
+  const fit = `<script>(function(){var W=${width},H=${turn ? 1056 : Math.round(width * 11 / 8.5)},T=${turn ? "true" : "false"},p=document.querySelector(".mm-paper"),f=p.firstChild;
+function fit(){var s=Math.min(1,(window.innerWidth-16)/(T?H:W));f.style.width=W+"px";f.style.height=H+"px";p.style.width=(T?H:W)*s+"px";p.style.height=(T?W:H)*s+"px";f.style.transform=(T?"translateX("+H*s+"px) rotate(90deg) ":"")+"scale("+s+")";}
+window.addEventListener("message",function(e){if(e.source===f.contentWindow&&e.data&&e.data.mmSheet>0&&!T){H=e.data.mmSheet;fit();}});window.addEventListener("resize",fit);fit();})();</script>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title>${css}
+<style>body{margin:0;background:#e9eef0}.mm-paper{position:relative;overflow:hidden;margin:12px auto;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.18)}.mm-paper iframe{display:block;border:0;transform-origin:0 0}.mm-fold{margin:0 auto 24px;padding:0 16px;max-width:560px;text-align:center;color:#26434f;font:600 15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}</style></head>
+<body>${bar}<div class="mm-paper"><iframe title="${escapeHtml(title)}" sandbox="allow-scripts" scrolling="no" srcdoc="${escapeHtml(sheet)}"></iframe></div>${note ? `<p class="mm-fold">${escapeHtml(note)}</p>` : ""}${fit}</body></html>`;
 }
 
 // The bar's button goes back to the preview with Generate menu and Customize, in the design on screen (owner, Dec 16, 2026).
@@ -169,11 +177,10 @@ async function handleRepShowcase(request, env, token, design, format, opts = {})
   // The table tent shows as the whole sheet, both faces (owner, Dec 16, 2026: "needs to show full table tent like it
   // did before"), turned a quarter turn so the fold runs top to bottom and neither face is upside down ("can we make
   // it sideways"), with a line under it saying how it folds. Only the screen is turned; the printed sheet is unchanged.
-  const tent = format === "tent";
-  const extra = tent ? ".mm-paper{position:relative;width:11in!important;height:8.5in;overflow:hidden}.mm-turn{position:absolute;top:0;left:0;width:8.5in;height:11in;transform-origin:0 0;transform:translateX(11in) rotate(90deg)}.mm-fold{margin:0 auto 24px;padding:0 16px;max-width:560px;text-align:center;color:#26434f;font:600 15px/1.4 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif}" : "";
-  const page = onScreen(html, token, design, title, extra);
-  if (tent) return new Response(page.replace('<div class="mm-paper">', () => `<div class="mm-paper"><div class="mm-turn">`).replace("</div></body>", () => `</div></div><p class="mm-fold">Fold along the dashed line in the middle, print facing out, and stand it up. Both sides then read right side up.</p></body>`), { status: 200, headers: HEADERS });
-  return new Response(page, { status: 200, headers: HEADERS });
+  const how = format === "tent"
+    ? { turn: true, note: "Fold along the dashed line in the middle, print facing out, and stand it up. Both sides then read right side up." }
+    : format === "trifold" ? { inches: 11 } : {};
+  return new Response(onScreen(html, token, design, title, how), { status: 200, headers: HEADERS });
 }
 
 // The button on a rep preview's bar, beside Generate menu and Customize.
