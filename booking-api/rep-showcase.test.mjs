@@ -155,3 +155,23 @@ test('buying: the list of formats ends with a phone checkout QR and a tablet che
   const free = await worker.fetch(new Request(`https://menu-made.com/api/menu-preview/free/${TOKEN}`, { method: 'POST' }), env, { waitUntil() {} });
   assert.equal(free.status, 410, 'the free plan is off');
 });
+
+// Owner, Dec 16, 2026: "in the event that a menu is too large to fit onto a trifold then it needs to be omitted".
+test('a menu too long for a tri-fold has none: no card, a line saying why, and the print menu still has every page', async () => {
+  const { env, get } = await setup();
+  const long = { sections: Array.from({ length: 14 }, (_, s) => ({ name: `Section ${s + 1}`, items: Array.from({ length: 16 }, (_, i) => ({ name: `Dish ${s + 1}-${i + 1} with a longer name`, description: 'A full description of the dish with its main ingredients and how it is cooked', price: `${10 + i}.50` })) })), notes: '' };
+  await env.ASSETS.put(`menu-previews/${TOKEN}/data.json`, JSON.stringify({ business: 'Golden Dragon', menu: long, custom: {} }));
+  const hub = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic`)).text();
+  assert.ok(!hub.includes(`/showcase/${TOKEN}/classic/trifold`), 'no tri-fold card');
+  assert.match(hub, /No tri-fold for this menu: it is too long to fit one at a readable size\. The print menu \(PDF\) fits any length\./);
+  for (const f of ['qr', 'tent', 'print', 'tv', 'lang']) assert.ok(hub.includes(`/showcase/${TOKEN}/classic/${f}`), `${f} is still offered`);
+  const trifold = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/trifold`)).text();
+  assert.match(trifold, /No tri-fold for this menu/);
+  assert.doesNotMatch(trifold, /<iframe/);
+  const print = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/print`)).text();
+  assert.match(print, /<iframe /, 'the print menu is drawn');
+  assert.match(print, /Dish 14-16 with a longer name/, 'with the last dish of the last section');
+  // The short menu keeps its tri-fold.
+  const short = await setup();
+  assert.ok((await (await short.get(`/api/menu-preview/showcase/${TOKEN}/classic`)).text()).includes(`/showcase/${TOKEN}/classic/trifold`));
+});
