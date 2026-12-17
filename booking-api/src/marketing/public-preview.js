@@ -588,8 +588,12 @@ async function handlePreviewView(request, env, token, { now = Date.now(), design
   // allergen marks (Nov 18, 2026) still hold the old window. On their next open every design is rebuilt once from
   // data.json (no AI read), then served; on any failure the stored page is served as it was.
   // The same when designs were added since: the stored pages say "Design 1 of 9" and skip the new ones.
-  const storedCount = Number(/Design \d+ of (\d+)/.exec(page)?.[1] || 0);
-  if ((page.includes('id="mm-items"') && !page.includes("mm-it-marks")) || (storedCount && storedCount !== designsFor(row.occasion).length)) {
+  // And when the designs were put in a new order or renamed (Dec 16, 2026: Original first): the stored page's
+  // "Design 12 of 12: Your printed menu" no longer matches this design's place and name.
+  const list = designsFor(row.occasion);
+  const place = list.findIndex((d) => d.key === key);
+  const stale = /Design \d+ of \d+/.test(page) && place >= 0 && !page.includes(`Design ${place + 1} of ${list.length}: ${escapeHtml(list[place].label)}`);
+  if ((page.includes('id="mm-items"') && !page.includes("mm-it-marks")) || stale) {
     try {
       const data = parseJsonOrNull(await (await env.ASSETS.get(`menu-previews/${token}/data.json`))?.text());
       if (data?.menu) {

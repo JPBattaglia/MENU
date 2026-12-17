@@ -74,7 +74,10 @@ test('a menu-file prospect gets the menu generator built from its own menu, reus
   }
   await f.env.ASSETS.put(`menu-previews/${token}/night.html`, '<html><body>Design 8 of 9: Night Market</body></html>');
   const night = await (await f.get(`/api/menu-preview/view/${token}/night`)).text();
-  assert.match(night, /Design 8 of 12: Night Market/, 'an older page is rebuilt with the new count');
+  assert.match(night, /Design 9 of 12: Night Market/, 'an older page is rebuilt with the new count');
+  // The same when the order or a name changed (Dec 16, 2026: Original first, and no longer "Your printed menu").
+  await f.env.ASSETS.put(`menu-previews/${token}/yours.html`, '<html><body>Design 12 of 12: Your printed menu</body></html>');
+  assert.match(await (await f.get(`/api/menu-preview/view/${token}/yours`)).text(), /Design 1 of 12: Original/, 'an older page is rebuilt in the new order');
   assert.ok(night.includes(`/api/menu-preview/view/${token}/noren">Generate menu`), 'and leads to the new designs');
   const row = f.env.DB.raw.prepare(`SELECT campaign, email, expires_at FROM menu_previews WHERE token = ?`).get(token);
   assert.equal(row.campaign, 'prospect');
