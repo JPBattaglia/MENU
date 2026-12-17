@@ -98,14 +98,26 @@ const showDate = (iso) => { const [y, m, d] = String(iso).split("-").map(Number)
 // own: the page colour behind, the highlight colour for borders and ticked chips, the main colour for the words. Text on
 // a ticked chip is the page colour, since a dark design's highlight is light. long-prices.js adds the same rules to
 // pages saved before Dec 16, 2026, so each rule here also undoes the old white, rounded box.
-const FILTER_CSS = `.mmf { margin: 0; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--accent); border-radius: 0; background: var(--paper); text-align: center; }
-  .mmf-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 0 0 8px; }
-  .mmf-head { flex-basis: 100%; color: var(--primary); font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+const FILTER_CSS = `.mmf { margin: 0; padding: 6px 12px; border: 0; border-radius: 0; background: var(--paper); text-align: center; }
+  .mmf summary { display: inline-block; padding: 4px 12px; border: 1px solid var(--accent); border-radius: 999px; background: var(--paper); color: var(--primary); font: 600 12px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; text-transform: none; cursor: pointer; user-select: none; list-style: none; }
+  .mmf summary::-webkit-details-marker { display: none; }
+  .mmf summary::after { content: " \\25BE"; }
+  .mmf details[open] summary::after { content: " \\25B4"; }
+  .mmf details[open] summary { margin-bottom: 8px; }
+  .mmf:has(.mmf-box:checked) summary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+  .mmf summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .mmf-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; margin: 0 0 6px; }
+  .mmf-head { flex-basis: 100%; color: var(--primary); font: 700 11px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .5px; text-transform: uppercase; }
   .mmf-box { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .mmf-chip { padding: 5px 11px; border: 1px solid var(--accent); border-radius: 999px; background: var(--paper); color: var(--primary); font-size: 13px; line-height: 1.2; font-weight: 600; cursor: pointer; user-select: none; }
+  .mmf-chip { padding: 3px 9px; border: 1px solid var(--accent); border-radius: 999px; background: var(--paper); color: var(--primary); font: 600 12px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; user-select: none; }
   .mmf-box:checked + .mmf-chip { background: var(--accent); border-color: var(--accent); color: var(--paper); }
   .mmf-box:focus-visible + .mmf-chip { outline: 2px solid var(--primary); outline-offset: 2px; }
-  .allergen-check { max-width: 720px; margin: 4px auto 0; color: var(--muted); font-size: 12px; line-height: 1.4; }`;
+  .allergen-check { max-width: 720px; margin: 2px auto 2px; color: var(--muted); font: 11px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }`;
+// The filter's inside, folded behind one small button (owner, Dec 16, 2026: "make the Hide dishes section smaller,
+// it's distracting from the menu"). A <details>, since hosted menus run no scripts. The button fills with the highlight
+// colour while any box is ticked, so a guest can see dishes are being hidden even with it folded.
+const FILTER_BUTTON = "Allergies and diets";
+const foldFilter = (inner) => `<details><summary><span class="key-label">${FILTER_BUTTON}</span></summary>${inner}</details>`;
 const CHART_CSS = `.allergen-chart { margin-top: 24px; }
   .allergen-chart summary { cursor: pointer; color: var(--primary); font-weight: 700; }
   .chart-wrap { overflow-x: auto; margin-top: 10px; }
@@ -115,4 +127,4 @@ const CHART_CSS = `.allergen-chart { margin-top: 24px; }
   .allergen-chart .chart-sec th { background: color-mix(in srgb, var(--paper) 92%, var(--ink)); color: var(--primary); text-transform: uppercase; letter-spacing: .5px; font-size: 12px; }
   .allergen-chart td { color: var(--primary); }`;
 
-export { FILTER_CSS, CHART_CSS, MARKS, MARK_CODES, ALLERGENS, splitMarks, markItems, markLabel, normalizeTags, tagItem, tagMenu, checkedDate, pacificToday, showDate };
+export { FILTER_CSS, CHART_CSS, FILTER_BUTTON, foldFilter, MARKS, MARK_CODES, ALLERGENS, splitMarks, markItems, markLabel, normalizeTags, tagItem, tagMenu, checkedDate, pacificToday, showDate };

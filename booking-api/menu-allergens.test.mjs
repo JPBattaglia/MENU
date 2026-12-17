@@ -126,15 +126,36 @@ test('the filter is above the header, under the language bar, in the colours of 
   assert.match(html, /\.mmf-chip \{[^}]*border: 1px solid var\(--accent\)[^}]*background: var\(--paper\); color: var\(--primary\)/);
 });
 
-test('a page saved with the filter inside the menu gets it moved up when served', () => {
+test('a page saved with the open filter (inside the menu, or at the top) gets it moved up and folded when served', () => {
   const now = page({ ...MENU, allergens_checked: '2026-12-01' });
   const box = /<div class="mmf"[\s\S]*?<\/div>/.exec(now)[0];
-  const old = now.replace(box, '').replace(/<main>\s*/, () => `<main>\n    ${box}\n    `);
-  const served = stackSizePrices(old);
-  assert.match(served, /<body>\s*<div class="mmf"[\s\S]*?<\/div>\s*<header>/);
-  assert.equal(served.split('class="mmf"').length, 2, 'moved, not copied');
-  assert.match(served, /<style id="mm-filter-top">\.mmf \{/);
-  assert.equal(stackSizePrices(served), served, 'running twice changes nothing');
+  // As pages were saved before Dec 16, 2026 (open, inside the menu) and earlier on Dec 16 (open, at the top).
+  const open = box.replace(/<details><summary>[\s\S]*?<\/summary>/, '').replace('</details>', '');
+  assert.doesNotMatch(open, /<details|<summary/);
+  const inside = now.replace(box, '').replace(/<main>\s*/, () => `<main>\n    ${open}\n    `);
+  const atTop = now.replace(box, open);
+  for (const [name, old] of [['inside the menu', inside], ['at the top', atTop]]) {
+    const served = stackSizePrices(old);
+    assert.match(served, /<body>\s*<div class="mmf"[^>]*><details><summary><span class="key-label">Allergies and diets<\/span><\/summary>[\s\S]*?<\/details><\/div>\s*<header>/, name);
+    assert.equal(served.split('class="mmf"').length, 2, `${name}: moved, not copied`);
+    assert.equal(served.split('<style id="mm-filter-top">').length, 2, `${name}: the current styles, once`);
+    assert.match(served, /<style id="mm-filter-top">\.mmf \{/);
+    assert.equal(stackSizePrices(served), served, `${name}: running twice changes nothing`);
+    assert.deepEqual(parseMenuHtml(served).menu, parseMenuHtml(now).menu, name);
+  }
   assert.equal(stackSizePrices(now), now, 'a new page is left alone');
-  assert.deepEqual(parseMenuHtml(served).menu, parseMenuHtml(now).menu);
+});
+
+// Owner, Dec 16, 2026: "can we make the Hide dishes section smaller, it's distracting from the menu".
+test('the filter is folded behind one small button, with no script, and still hides dishes while folded', () => {
+  const html = page({ ...MENU, allergens_checked: '2026-12-01' });
+  const box = /<div class="mmf"[\s\S]*?<\/div>/.exec(html)[0];
+  assert.match(box, /^<div class="mmf"[^>]*><details><summary><span class="key-label">Allergies and diets<\/span><\/summary>/);
+  assert.doesNotMatch(box, /<details open/, 'folded until a guest opens it');
+  for (const inside of ['id="mmf-PN"', 'Hide dishes with', 'Show only', 'class="allergen-check"']) assert.ok(box.includes(inside), inside);
+  assert.doesNotMatch(html, /<script\b/i);
+  // The hiding rules hang on the page, not on the fold; the button fills while any box is ticked.
+  assert.match(html, /body:has\(#mmf-PN:checked\) \.menu-section li:has/);
+  assert.match(html, /\.mmf:has\(\.mmf-box:checked\) summary \{ background: var\(--accent\)/);
+  assert.ok(pageStrings(html).includes('Allergies and diets'), 'the button is translated with the menu');
 });

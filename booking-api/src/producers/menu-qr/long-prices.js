@@ -1,4 +1,4 @@
-import { CHART_CSS, FILTER_CSS } from "./dietary.js";
+import { CHART_CSS, FILTER_CSS, foldFilter } from "./dietary.js";
 
 // Size prices (Nov 21, 2026). A price like "SINGLE $3.50 / DOUBLE $3.75 / TRIPLE $4.00" was kept on one line
 // (.price is nowrap), so on a phone the row ran off the screen and the whole menu slid sideways (My Happy Donut's
@@ -19,16 +19,26 @@ const NEW_DARK_BAR = ".jump { background: color-mix(in srgb, var(--paper) 96%, t
 // Pages saved before then have it inside <main> as a white box; served, it moves above the header with the new styles.
 // The language bar is added right after <body>, before this runs or later, so the filter always lands under it.
 const OLD_FILTER = /(<main>\s*)(<div class="mmf"[\s\S]*?<\/div>)\s*(?=<section class="menu-content")/;
+const FILTER_STYLE = `<style id="mm-filter-top">${FILTER_CSS}\n  ${CHART_CSS}\n  @media print { .mmf summary, .mmf-row, .mmf-box { display: none; } }</style>`;
 function filterOnTop(html) {
   const box = OLD_FILTER.exec(html)?.[2];
   if (!box || !html.includes("<header>") || !html.includes("</head>")) return html;
-  return html.replace(OLD_FILTER, "$1").replace("<header>", () => `${box}\n  <header>`)
-    .replace("</head>", () => `<style id="mm-filter-top">${FILTER_CSS}\n  ${CHART_CSS}\n  @media print { .mmf-row, .mmf-box { display: none; } }</style></head>`);
+  return html.replace(OLD_FILTER, "$1").replace("<header>", () => `${box}\n  <header>`);
+}
+
+// The filter folded behind one small button (owner, Dec 16, 2026: "make the Hide dishes section smaller, it's
+// distracting from the menu"). Pages saved with the open box get the fold and the current styles when served.
+const OPEN_FILTER = /(<div class="mmf"[^>]*>)((?:(?!<details)[\s\S])*?)(<\/div>)/;
+function filterFolded(html) {
+  const found = OPEN_FILTER.exec(html);
+  if (!found || !html.includes("</head>")) return html;
+  const folded = html.replace(OPEN_FILTER, (all, open, inner, close) => `${open}${foldFilter(inner)}${close}`);
+  return folded.includes('id="mm-filter-top"') ? folded.replace(/<style id="mm-filter-top">[\s\S]*?<\/style>/, () => FILTER_STYLE) : folded.replace("</head>", () => `${FILTER_STYLE}</head>`);
 }
 
 function stackSizePrices(html) {
   if (typeof html !== "string") return html;
-  html = filterOnTop(html);
+  html = filterFolded(filterOnTop(html));
   if (html.includes(OLD_DARK_BAR)) html = html.split(OLD_DARK_BAR).join(NEW_DARK_BAR);
   html = html.replace(/<span class="price">([^<]*\$\d+\.)\s*<\/span>/g, (m, text) => `<span class="price">${fixCutCents(text)}</span>`);
   if (html.includes('id="mm-size-prices"')) return html;

@@ -64,6 +64,9 @@ test('a rep preview shows every format, watermarked and not printable, with no a
   // A tri-fold that overflows in this design marks itself, and the page shows the note in its place.
   assert.match(sheetOf(trifoldPage), /setAttribute\("data-tri-fold", "over"\)/);
   assert.match(trifoldPage, /var N="This menu is too long for a tri-fold in this design\. [^"]*",gone=false;/);
+  // The note is a card in the middle of the page in the design's own colours (Classic: cream paper, gold highlight).
+  assert.match(trifoldPage, /n\.style\.cssText="background:#fbf6ec;color:#[0-9a-f]{6};border:2px solid #[0-9a-f]{6};font-family:[^;]*serif";/);
+  assert.match(trifoldPage, /\.mm-over\{display:grid;place-items:center;min-height:calc\(100vh - 110px\)/);
   assert.match(printPage0 = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/print`)).text(), /var N="",gone=false;/, 'only the tri-fold has it');
   const printPage = await (await get(`/api/menu-preview/showcase/${TOKEN}/bistro/print`)).text();
   assert.match(printPage, /var W=816,H=1056,T=false/, 'the print menu is one letter page wide, whatever the screen');

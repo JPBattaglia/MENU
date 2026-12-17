@@ -1,4 +1,4 @@
-import { ALLERGENS, CHART_CSS, FILTER_CSS, MARKS, checkedDate, markLabel, normalizeTags, showDate } from "./dietary.js";
+import { ALLERGENS, CHART_CSS, FILTER_CSS, MARKS, foldFilter, checkedDate, markLabel, normalizeTags, showDate } from "./dietary.js";
 import { bytesToBase64, escapeHtml2 } from "../../lib/util.js";
 import { luminance, mix, styleCss, styleMeta, toStyle } from "./style.js";
 
@@ -136,11 +136,11 @@ function allergyHtml({ sections, usedTags, checked, businessName, esc }) {
     ...(allergens.includes("N") ? [`body:has(#mmf-N:checked) .menu-section li:has(${has(["N", "PN", "TN"])}) { display: none; }`] : []),
     ...diets.map((c) => `body:has(#mmf-${c}:checked) .menu-section li:not(:has(${has(DIET_FILTERS[c])})) { display: none; }`)
   ];
-  const top = `<div class="mmf" role="group" aria-label="Filter the menu">
+  const top = `<div class="mmf" role="group" aria-label="Filter the menu">${foldFilter(`
       <p class="mmf-row"><span class="mmf-head"><span class="key-label">Hide dishes with</span></span>${allergens.map((c) => chip(c, c === "N" ? "Nuts" : short(c))).join("")}</p>
       ${diets.length ? `<p class="mmf-row"><span class="mmf-head"><span class="key-label">Show only</span></span>${diets.map((c) => chip(c, short(c))).join("")}</p>` : ""}
       <p class="allergen-check" data-checked="${checked}">Allergen information from ${esc(businessName)}, checked ${showDate(checked)}. Kitchens can't rule out cross-contact, so tell your server about any allergy.</p>
-    </div>
+    `)}</div>
   `;
   const cols = allergens;
   const rows = sections.map((section) => `<tr class="chart-sec"><th colspan="${cols.length + 1}" scope="colgroup"><span class="chart-sec-name">${esc(section.name)}</span></th></tr>${section.items.map((item) => `<tr><th scope="row"><span class="chart-item">${esc(item.name)}</span></th>${cols.map((c) => item.tags.includes(c) ? `<td title="${esc(markLabel(c))}">&#9679;</td>` : "<td></td>").join("")}</tr>`).join("")}`).join("");
@@ -152,7 +152,7 @@ function allergyHtml({ sections, usedTags, checked, businessName, esc }) {
   ${FILTER_CSS}
   ${rules.join("\n  ")}
   ${CHART_CSS}
-  @media print { .mmf-row, .mmf-box { display: none; } .allergen-chart { break-before: page; } }`;
+  @media print { .mmf summary, .mmf-row, .mmf-box { display: none; } .allergen-chart { break-before: page; } }`;
   return { top, chart, css };
 }
 
