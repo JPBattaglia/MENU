@@ -174,10 +174,10 @@ test('a menu too long for a tri-fold has none: no card, a line saying why, and t
   await env.ASSETS.put(`menu-previews/${TOKEN}/data.json`, JSON.stringify({ business: 'Golden Dragon', menu: long, custom: {} }));
   const hub = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic`)).text();
   assert.ok(!hub.includes(`/showcase/${TOKEN}/classic/trifold`), 'no tri-fold card');
-  assert.match(hub, /No tri-fold for this menu: it is too long to fit one at a readable size\. The print menu \(PDF\) fits any length\./);
+  assert.match(hub, /<p class="none">The length of this menu does not fit into a tri-fold menu\.<\/p>/);
   for (const f of ['qr', 'tent', 'print', 'tv', 'lang']) assert.ok(hub.includes(`/showcase/${TOKEN}/classic/${f}`), `${f} is still offered`);
   const trifold = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/trifold`)).text();
-  assert.match(trifold, /No tri-fold for this menu/);
+  assert.match(trifold, /The length of this menu does not fit into a tri-fold menu\./);
   assert.doesNotMatch(trifold, /<iframe/);
   const print = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/print`)).text();
   assert.match(print, /<iframe /, 'the print menu is drawn');

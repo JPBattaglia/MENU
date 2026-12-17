@@ -6,7 +6,8 @@ import { buildTriFoldPdf } from "./print-pdf.js";
 import { parseMenuHtml } from "../menu-care/menu-edit.js";
 import QRCode from "qrcode/lib/browser.js";
 
-const TRI_FOLD_NOTE = "No tri-fold for this menu: it is too long to fit one at a readable size. The print menu (PDF) fits any length.";
+// Wording from the owner, Dec 16, 2026.
+const TRI_FOLD_NOTE = "The length of this menu does not fit into a tri-fold menu.";
 
 // Whether the planner's answer allows the designed tri-fold: the menu page itself laid out on the three inside panels
 // (print-html.js), at 9.5pt or more. A longer menu that still has a plan gets the plainer drawn tri-fold, which may
