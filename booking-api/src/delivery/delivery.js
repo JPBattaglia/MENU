@@ -7,7 +7,7 @@ import { verifyLinkToken } from "../lib/links.js";
 import { hasProFeatures, menuHostingState } from "../producers/menu-qr/hosting-renewal.js";
 import { buildPrintMenuPdf, buildQrSheetPdf, buildTableTentPdf, buildTriFoldPdf } from "../producers/menu-qr/print-pdf.js";
 import { qrPng } from "../producers/menu-qr/qr-image.js";
-import { buildTvMenuHtml, qrModulesToSvg } from "../producers/menu-qr/tv-menu.js";
+import { buildTvMenuHtml, qrModulesToSvg, TURN_SECONDS } from "../producers/menu-qr/tv-menu.js";
 import { renderMenuPdf } from "../producers/menu-qr/browser-pdf.js";
 import { parseMenuHtml } from "../producers/menu-care/menu-edit.js";
 import { localizedMenuPage } from "../producers/menu-qr/translate.js";
@@ -251,7 +251,7 @@ async function handleDraftFormat(request, env, projectId, format) {
     const pageHref = (n) => { const to = new URL(here); to.searchParams.set("p", String(n)); return to.pathname + to.search; };
     const screen = buildTvMenuHtml({ ...parsed, qrSvg: qrModulesToSvg(QRCode.create(qrScanUrl(qrUrl, env), { errorCorrectionLevel: "M" }).modules), page, pageHref });
     return new Response(screen.html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow",
-      ...(screen.pages > 1 ? { "Refresh": `12; url=${pageHref(screen.page % screen.pages + 1)}` } : {}),
+      ...(screen.pages > 1 ? { "Refresh": `${TURN_SECONDS}; url=${pageHref(screen.page % screen.pages + 1)}` } : {}),
       "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
   }
   const spec = PRINT_FORMATS[format];
@@ -278,7 +278,7 @@ async function handleHostedMenuTv(request, env, slug) {
   const qrSvg = qrModulesToSvg(QRCode.create(qrScanUrl(found.hostedUrl, env), { errorCorrectionLevel: "M" }).modules);
   const tvUrl = `${found.hostedUrl}/tv`;
   const screen = buildTvMenuHtml({ ...parsed, qrSvg, page, pageHref: (n) => `${tvUrl}?p=${n}` });
-  const refresh = screen.pages > 1 ? `12; url=${tvUrl}?p=${screen.page % screen.pages + 1}` : `300; url=${tvUrl}`;
+  const refresh = screen.pages > 1 ? `${TURN_SECONDS}; url=${tvUrl}?p=${screen.page % screen.pages + 1}` : `300; url=${tvUrl}`;
   return new Response(screen.html, {
     status: 200,
     headers: {

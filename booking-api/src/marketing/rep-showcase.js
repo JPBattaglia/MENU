@@ -16,7 +16,7 @@ import QRCode from "qrcode/lib/browser.js";
 import { parseJsonOrNull, simplePage } from "../lib/http.js";
 import { escapeHtml } from "../lib/email.js";
 import { buildPrintHtml } from "../producers/menu-qr/print-html.js";
-import { buildTvMenuHtml, qrModulesToSvg } from "../producers/menu-qr/tv-menu.js";
+import { buildTvMenuHtml, qrModulesToSvg, TURN_SECONDS } from "../producers/menu-qr/tv-menu.js";
 import { parseMenuHtml } from "../producers/menu-care/menu-edit.js";
 import { menuDesignFor } from "../producers/menu-qr/menu-designs.js";
 import { LANGUAGES, pageStrings, translateMenuHtml, translateStrings } from "../producers/menu-qr/translate.js";
@@ -94,10 +94,17 @@ function qrPage(token, design, business, qrSvg, qrUrl) {
 function tvPage(token, design, screen, pageNumber) {
   const { css, bar } = chrome(token, design, "TV screen");
   const pages = screen.pages > 1
-    ? `<div class="tvp">${Array.from({ length: screen.pages }, (_, i) => `<a href="${escapeHtml(`${showcaseUrl(token, design, "tv")}?p=${i + 1}`)}"${i + 1 === pageNumber ? ' aria-current="page"' : ""}>Screen ${i + 1}</a>`).join("")}<small>On a TV these rotate every 12 seconds.</small></div>` : "";
+    ? `<div class="tvp">${Array.from({ length: screen.pages }, (_, i) => `<a href="${escapeHtml(`${showcaseUrl(token, design, "tv")}?p=${i + 1}`)}"${i + 1 === pageNumber ? ' aria-current="page"' : ""}>Screen ${i + 1}</a>`).join("")}<small>These change by themselves every ${TURN_SECONDS} seconds, as on a TV.</small></div>` : "";
+  // A real TV moves to the next screen by itself (a Refresh header on the menu's own TV page). Here the screen sits
+  // in a frame, so this page does it: when the line reaches the end, the next screen is fetched and put in the frame,
+  // where it fades in (owner, Dec 16, 2026). If that fails, the page simply opens the next screen.
+  const base = showcaseUrl(token, design, "tv");
+  const turn = screen.pages > 1 ? `<script>(function(){var f=document.querySelector("iframe.tv"),n=${pageNumber},total=${screen.pages},base=${JSON.stringify(base)};
+setInterval(function(){n=n%total+1;var url=base+"?p="+n;fetch(url,{credentials:"same-origin"}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){var next=new DOMParser().parseFromString(t,"text/html").querySelector("iframe.tv");if(!next)throw 0;f.srcdoc=next.getAttribute("srcdoc");
+Array.prototype.forEach.call(document.querySelectorAll(".tvp a"),function(a,i){if(i+1===n)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});history.replaceState(null,"",url);}).catch(function(){location.replace(url);});},${TURN_SECONDS * 1000});})();</script>` : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>TV screen</title>${css}
 <style>body{margin:0;background:#1c1c1c;color:#eee;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.tv{display:block;width:min(100vw - 24px,(100vh - 140px) * 16 / 9);aspect-ratio:16/9;margin:14px auto 10px;border:10px solid #000;border-radius:10px;background:#000}.tvp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:0 12px 20px}.tvp a{padding:8px 14px;border-radius:8px;background:#333;color:#fff;text-decoration:none}.tvp a[aria-current]{background:#00a7b5}.tvp small{width:100%;text-align:center;opacity:.7}</style></head>
-<body>${bar}<iframe class="tv" title="TV screen" sandbox srcdoc="${escapeHtml(screen.html)}"></iframe>${pages}</body></html>`;
+<body>${bar}<iframe class="tv" title="TV screen" sandbox srcdoc="${escapeHtml(screen.html)}"></iframe>${pages}${turn}</body></html>`;
 }
 
 // The phone menu in another language. ?lang=<code> translates (once per language, saved); no ?lang shows English

@@ -69,6 +69,8 @@ test('a rep preview shows every format, watermarked and not printable, with no a
   const tv = await (await get(`/api/menu-preview/showcase/${TOKEN}/modern/tv`)).text();
   assert.match(tv, /srcdoc=/);
   assert.match(tv, /Wonton noodle soup/);
+  if (/Screen 2/.test(tv)) assert.match(tv, /setInterval\(function\(\)\{n=n%total\+1;[\s\S]*\},12000\)/, 'a long menu moves to the next screen by itself');
+  else assert.doesNotMatch(tv, /setInterval/);
 });
 
 test('public previews, unknown designs and formats, and ended previews get no showcase', async () => {
