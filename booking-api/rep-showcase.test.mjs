@@ -47,14 +47,24 @@ test('a rep preview shows every format, watermarked and not printable, with no a
   }
   const qr = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/qr`)).text();
   assert.match(qr, /<svg/);
-  const tent = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/tent`)).text();
+  // Paper formats are drawn in a frame one sheet wide and scaled to the screen (owner, Dec 16, 2026: the print menu
+  // "looks wide"): the sheet itself is the frame's document.
+  const sheetOf = (page) => /<iframe [^>]*srcdoc="([^"]*)"/.exec(page)[1].replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#039;', "'").replaceAll('&amp;', '&');
+  const tentPage = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/tent`)).text();
+  const tent = sheetOf(tentPage);
   assert.match(tent, /Scan for/);
   assert.equal(tent.split('<div class="face">').length, 3, 'the whole sheet: both faces');
-  assert.doesNotMatch(tent, /\.face:first-child\{display:none/, 'neither face is hidden');
-  assert.match(tent, /class="mm-fold">Fold along the dashed line/);
-  assert.match(tent, /<div class="mm-paper"><div class="mm-turn">/, 'the sheet is shown turned on its side');
-  assert.match(tent, /\.mm-turn\{[^}]*rotate\(90deg\)/);
-  const print = await (await get(`/api/menu-preview/showcase/${TOKEN}/bistro/print`)).text();
+  assert.doesNotMatch(tentPage + tent, /\.face:first-child\{display:none/, 'neither face is hidden');
+  assert.match(tentPage, /class="mm-fold">Fold along the dashed line/);
+  assert.match(tentPage, /var W=816,H=1056,T=true/, 'a letter sheet, shown turned on its side');
+  assert.match(tentPage, /rotate\(90deg\)/);
+  const trifoldPage = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/trifold`)).text();
+  assert.match(trifoldPage, /var W=1056,H=1367,T=false/, 'the tri-fold is a letter sheet on its side');
+  const printPage = await (await get(`/api/menu-preview/showcase/${TOKEN}/bistro/print`)).text();
+  assert.match(printPage, /var W=816,H=1056,T=false/, 'the print menu is one letter page wide, whatever the screen');
+  assert.match(printPage, /<iframe [^>]*sandbox="allow-scripts"/);
+  assert.doesNotMatch(printPage, /width:max-content/);
+  const print = sheetOf(printPage);
   assert.match(print, /Har gow/);
   const tv = await (await get(`/api/menu-preview/showcase/${TOKEN}/modern/tv`)).text();
   assert.match(tv, /srcdoc=/);
