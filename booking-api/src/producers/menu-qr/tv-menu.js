@@ -1,11 +1,12 @@
 // TV menu screen (owner, Nov 5, 2026): the live menu laid out for a landscape TV or display running a browser.
-//   buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrSvg, page, pageUrl }) -> { html, pages, page }
+//   buildTvMenuHtml({ businessName, primary, accent, logoDataUri, logo, menu, qrSvg, page, pageUrl }) -> { html, pages, page }
 // Three columns sized in viewport units, at the largest type that fits one screen. A menu too long for one screen
 // is split into screens that rotate every 12 seconds; a single screen reloads every 5 minutes, so Menu Care
 // changes show up on the TV without anyone touching it. No scripts: the server sends a Refresh header.
 import { escapeHtml2 as esc } from "../../lib/util.js";
 import { markItems, markLabel } from "./dietary.js";
 import { FONTS, mix, styleCss, toStyle } from "./style.js";
+import { logoTreatment } from "./design.js";
 
 const SIZES = [3.4, 3.1, 2.8, 2.6, 2.4, 2.2, 2.0, 1.85];
 const PAGED_SIZE = 2.4;
@@ -60,7 +61,7 @@ function paginate(sections, size, limit = Infinity) {
 function designCss(style) {
   const s = toStyle(style);
   if (!s) return "";
-  const band = s.dark ? mix(s.paper, "#000000", 0.28) : s.heading;
+  const band = bandColor(s);
   const bandText = s.dark ? s.heading : "#ffffff";
   const texture = /body \{ background-image: url\("data:image\/svg\+xml[^}]*\}/.exec(styleCss(s))?.[0] || "";
   const upper = s.headingCase === "upper" ? "uppercase" : "none";
@@ -82,7 +83,13 @@ function designCss(style) {
   footer .qr svg { padding: .5vh; }`;
 }
 
-function buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrSvg, page = 1, style = null, hideName = false, pageHref = null }) {
+// The colour of the header band behind the logo and name.
+const bandColor = (s) => (s.dark ? mix(s.paper, "#000000", 0.28) : s.heading);
+
+// logo: { info, mode } as stored in the menu page (design.js logoTreatment). A logo that would not show against the
+// header band gets the same plate or box it has on the phone menu and the print formats (owner, Dec 16, 2026: "Logo
+// needs to be in the TV Screens"; a dark red logo on the Classic design's dark red band could not be seen).
+function buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrSvg, page = 1, style = null, hideName = false, pageHref = null, logo = null }) {
   const marked = markItems(menu);
   const sections = (marked.menu.sections || []).map((section) => ({
     name: String(section.name || "Menu"),
@@ -109,6 +116,10 @@ function buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrS
   const used = marked.used.filter((code) => groups.some((g) => g.items.some((item) => item.marks.includes(code))));
   const primaryColor = /^#[0-9a-f]{6}$/i.test(primary || "") ? primary : "#1f2a2e";
   const accentColor = /^#[0-9a-f]{6}$/i.test(accent || "") ? accent : "#b8902b";
+  const theme = toStyle(style);
+  const treat = logoDataUri
+    ? logoTreatment({ info: logo?.info || null, mode: logo?.mode, isJpeg: /^data:image\/jpe?g/i.test(logoDataUri), headerBg: theme ? bandColor(theme) : primaryColor, theme, accent: theme ? theme.accent : accentColor })
+    : { kind: "none" };
   const badge = (code) => `<span class="mk${code === "HOT" ? " hot" : ""}" title="${esc(markLabel(code))}">${esc(code)}</span>`;
   const body = groups.map((group) => `
       <section>
@@ -131,6 +142,8 @@ function buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrS
   html, body { margin: 0; height: 100%; overflow: hidden; background: #fbf8f3; color: #1d1d1b; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   header { height: 13vh; display: flex; align-items: center; gap: 2vw; padding: 0 3vw; background: var(--primary); color: #fff; }
   header img { height: 9vh; max-width: 18vw; object-fit: contain; }
+  header img.logo-badge { box-sizing: content-box; height: 8vh; padding: 1vh 1.6vh; border-radius: 1.6vh; background: var(--plate); }
+  header img.logo-boxed { border-radius: 1vh; border: .3vh solid var(--accent); }
   h1 { margin: 0; font: 600 6vh/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .05em; }
   header .label { margin-left: auto; font-size: 2vh; letter-spacing: .5em; opacity: .85; }
   main { height: 77vh; padding: 2.5vh 3vw 0; column-count: ${COLS}; column-gap: 3.5vw; column-rule: 1px solid #e6dfd3; column-fill: balance; font-size: var(--s); }
@@ -160,7 +173,7 @@ function buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrS
 </head>
 <body>
   <header>
-    ${logoDataUri ? `<img src="${esc(logoDataUri)}" alt="">` : ""}
+    ${logoDataUri ? `<img src="${esc(logoDataUri)}" alt="" class="logo-${treat.kind}"${treat.kind === "badge" ? ` style="--plate: ${treat.plate}"` : ""}>` : ""}
     ${hideName && logoDataUri ? "" : `<h1>${esc(businessName || "Menu")}</h1>`}
     <span class="label">MENU</span>
   </header>
