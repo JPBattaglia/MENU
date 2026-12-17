@@ -166,12 +166,13 @@ async function handleRepShowcase(request, env, token, design, format, opts = {})
   }
   const html = buildPrintHtml(PRINT_FORMAT[format], { pageHtml: designHtml, qrSvg, qrUrl });
   if (!html) return sorry(`This menu can't be laid out as a ${title.toLowerCase()} automatically. The phone menu and print menu still work.`);
-  // The table tent shows as the whole sheet, both faces, the top one upside down as it prints (owner, Dec 16, 2026:
-  // "needs to show full table tent like it did before"), with a line under it saying how it folds.
+  // The table tent shows as the whole sheet, both faces (owner, Dec 16, 2026: "needs to show full table tent like it
+  // did before"), turned a quarter turn so the fold runs top to bottom and neither face is upside down ("can we make
+  // it sideways"), with a line under it saying how it folds. Only the screen is turned; the printed sheet is unchanged.
   const tent = format === "tent";
-  const extra = tent ? ".mm-fold{margin:0 auto 24px;padding:0 16px;max-width:560px;text-align:center;color:#26434f;font:600 15px/1.4 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif}" : "";
+  const extra = tent ? ".mm-paper{position:relative;width:11in!important;height:8.5in;overflow:hidden}.mm-turn{position:absolute;top:0;left:0;width:8.5in;height:11in;transform-origin:0 0;transform:translateX(11in) rotate(90deg)}.mm-fold{margin:0 auto 24px;padding:0 16px;max-width:560px;text-align:center;color:#26434f;font:600 15px/1.4 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif}" : "";
   const page = onScreen(html, token, design, title, extra);
-  if (tent) return new Response(page.replace("</div></body>", () => `</div><p class="mm-fold">Fold along the dashed line in the middle, print facing out, and stand it up. Both sides then read right side up.</p></body>`), { status: 200, headers: HEADERS });
+  if (tent) return new Response(page.replace('<div class="mm-paper">', () => `<div class="mm-paper"><div class="mm-turn">`).replace("</div></body>", () => `</div></div><p class="mm-fold">Fold along the dashed line in the middle, print facing out, and stand it up. Both sides then read right side up.</p></body>`), { status: 200, headers: HEADERS });
   return new Response(page, { status: 200, headers: HEADERS });
 }
 

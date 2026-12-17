@@ -52,6 +52,8 @@ test('a rep preview shows every format, watermarked and not printable, with no a
   assert.equal(tent.split('<div class="face">').length, 3, 'the whole sheet: both faces');
   assert.doesNotMatch(tent, /\.face:first-child\{display:none/, 'neither face is hidden');
   assert.match(tent, /class="mm-fold">Fold along the dashed line/);
+  assert.match(tent, /<div class="mm-paper"><div class="mm-turn">/, 'the sheet is shown turned on its side');
+  assert.match(tent, /\.mm-turn\{[^}]*rotate\(90deg\)/);
   const print = await (await get(`/api/menu-preview/showcase/${TOKEN}/bistro/print`)).text();
   assert.match(print, /Har gow/);
   const tv = await (await get(`/api/menu-preview/showcase/${TOKEN}/modern/tv`)).text();
