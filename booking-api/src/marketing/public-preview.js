@@ -46,6 +46,7 @@ import { completePrepaidHoliday } from "../checkout/session.js";
 import { frameAware, wantsJson, preflight } from "./framed.js";
 import { sniffImage } from "../producers/website/intake.js";
 import { MENU_PACKAGE_PRICING, SETUP_WAIVER, setupWaiverOn } from "../checkout/quote.js";
+import { getSiteCatalog } from "../checkout/catalog.js";
 import { pausedForSale } from "../lib/switches.js";
 import { signLinkToken, verifyLinkToken } from "../lib/links.js";
 import { ownerEmailAddress } from "../lib/config.js";
@@ -820,9 +821,24 @@ async function handlePreviewHandoff(env, token, { now = Date.now() } = {}) {
 }
 
 // GET /api/menu-preview/showcase/<token>/<design>[/<format>] (rep-showcase.js), drawn from the stored read.
-function handlePreviewShowcase(request, env, token, design, format, opts = {}) {
+// The three plans' monthly prices for the showcase's plan comparison, from the catalog the site's pages read; the
+// figures here are only used if the catalog can't be read.
+async function showcasePlans(env) {
+  const cents = { MENU_PLUS: PLUS_MONTH_CENTS, MENU_PRO: 3900, BUNDLE_PREMIUM: 7900 };
+  try {
+    const offers = (await (await getSiteCatalog(env)).json())?.offers || [];
+    for (const code of Object.keys(cents)) {
+      const month = Number(offers.find((o) => o?.code === code && o.on_sale)?.prices?.month);
+      if (month > 0) cents[code] = month;
+    }
+  } catch { /* keep the figures above */ }
+  return { plus: dollars(cents.MENU_PLUS), pro: dollars(cents.MENU_PRO), max: dollars(cents.BUNDLE_PREMIUM),
+    setup: dollars(MENU_PACKAGE_PRICING.setupCents), waiverEnds: setupWaiverOn() ? SETUP_WAIVER.ends : "" };
+}
+
+async function handlePreviewShowcase(request, env, token, design, format, opts = {}) {
   return handleRepShowcase(request, env, token, design, format, { ...opts, loadLogo: loadPreviewLogo, renderDesign: renderMenuDesign,
-    chooseUrl, buyLabel: setupLine(), ownerEmail: ownerEmailAddress(env) });
+    chooseUrl, buyLabel: setupLine(), ownerEmail: ownerEmailAddress(env), plans: format ? null : await showcasePlans(env) });
 }
 
 export { handleRepLink, handlePreviewShowcase, repUrl, REP_PER_DAY };

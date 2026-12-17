@@ -70,15 +70,33 @@ window.addEventListener("message",function(e){if(e.source===f.contentWindow&&e.d
 }
 
 // The bar's button goes back to the preview with Generate menu and Customize, in the design on screen (owner, Dec 16, 2026).
-function hubPage(token, design, business, buy) {
+// Plus, Pro and Max side by side (owner, Dec 16, 2026: "showcase somehow that Pro and Max are not the same and how
+// Max offers more"). The format cards above could only say "Pro & Max"; what Max adds is work done for the owner,
+// which has no format to tap. Same wording as the plans page; prices from the catalog (plans, from public-preview.js).
+function plansHtml(plans) {
+  if (!plans) return "";
+  const setup = plans.waiverEnds ? `no ${plans.setup} setup through ${plans.waiverEnds}` : `+ ${plans.setup} setup`;
+  const list = (items) => `<ul>${items.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>`;
+  return `<h2>Three plans. Max does the work for you.</h2>
+<p>Each plan has everything in the one before it.</p>
+<div class="plans">
+<section class="plan"><h3>MΞNU Plus</h3><p class="cost"><b>${escapeHtml(plans.plus)}/mo</b> ${escapeHtml(setup)}</p><p class="adds">Your menu online, done right:</p>${list(["Your menu online with its link and QR code", "Any of our designs", "Print menu and TV screen", "Change prices and mark items sold out yourself"])}</section>
+<section class="plan"><h3>MΞNU Pro</h3><p class="cost"><b>${escapeHtml(plans.pro)}/mo</b> ${escapeHtml(setup)}</p><p class="adds">Everything in Plus, and:</p>${list(["Your menu in other languages", "Tri-fold menu", "QR table tents"])}</section>
+<section class="plan max"><span class="tag">We do the work</span><h3>MΞNU Max</h3><p class="cost"><b>${escapeHtml(plans.max)}/mo</b> no setup fee</p><p class="adds">Everything in Pro, and:</p>${list(["We make your menu changes for you", "Your Google profile kept current, with your menu on Google", "Replies to your Google reviews", "Accessibility checks of your website"])}<p class="why">Pro gives you more formats. Max takes the upkeep off your hands: send a change and it is made for you.</p></section>
+</div>`;
+}
+
+function hubPage(token, design, business, buy, plans = null) {
   const { css, bar } = chrome(token, design, business || "Your menu");
   const cards = [`<a class="card" href="${escapeHtml(`${SITE}/api/menu-preview/view/${token}/${design}`)}"><b>Phone menu</b><small>What guests see when they scan.</small></a>`,
     ...FORMATS.map((f) => `<a class="card" href="${escapeHtml(showcaseUrl(token, design, f.key))}"><b>${escapeHtml(f.label)}${f.pro ? ' <i class="pro">Pro &amp; Max</i>' : ""}</b><small>${escapeHtml(f.blurb)}</small></a>`)].join("\n");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Everything you get</title>${css}
 <style>body{margin:0;background:#0b2532;color:#e8f6f7;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:900px;margin:0 auto;padding:22px 16px 40px}h1{margin:0 0 6px;font-size:26px}h2{margin:30px 0 6px;font-size:22px}p{margin:0 0 18px;opacity:.85}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.card{display:grid;gap:6px;padding:20px;border-radius:14px;background:#123848;color:#fff;text-decoration:none;box-shadow:inset 0 0 0 2px #00a7b555}.card b{font-size:20px}.card .pro{margin-left:6px;padding:2px 8px;border-radius:999px;background:#f2b705;color:#071f2c;font:700 12px/1.4 system-ui,sans-serif;vertical-align:middle;font-style:normal}.card small{font-size:14px;opacity:.85}.card:active{background:#00a7b5}
 .buy{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;padding:20px;border-radius:14px;background:#fff;color:#071f2c}.buy svg{width:180px;height:180px;fill:#000;background:#fff}.buy b{display:block;font-size:20px}.buy p{opacity:1;margin:6px 0 14px}.buy a{display:inline-block;padding:12px 18px;border-radius:8px;background:#00a7b5;color:#fff;font-weight:700;text-decoration:none}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start}.plan{position:relative;padding:20px;border-radius:14px;background:#123848;box-shadow:inset 0 0 0 2px #00a7b555}.plan h3{margin:0 0 4px;font-size:22px}.plan p{margin:0 0 10px;opacity:1}.plan .cost{font-size:14px}.plan .cost b{display:block;font-size:26px}.plan .adds{font-weight:700}.plan ul{margin:0;padding-left:20px;display:grid;gap:6px}.plan.max{background:#fff;color:#071f2c;box-shadow:inset 0 0 0 3px #f2b705}.plan .tag{position:absolute;top:-12px;right:14px;padding:3px 10px;border-radius:999px;background:#f2b705;color:#071f2c;font:700 13px/1.4 system-ui,sans-serif}.plan .why{margin:14px 0 0;padding-top:12px;border-top:1px solid #071f2c22;font-weight:600}
 @media (max-width:560px){.buy{grid-template-columns:1fr;justify-items:center;text-align:center}}</style></head>
 <body>${bar.replace(/<a [^>]*>All formats<\/a>/, () => `<a href="${escapeHtml(`${SITE}/api/menu-preview/view/${token}/${design}`)}">&larr; Generate menu</a>`)}<main><h1>Everything ${escapeHtml(business || "your business")} gets</h1><p>One menu, made once, in every format. Tap any of them.</p><div class="grid">${cards}</div>
+${plansHtml(plans)}
 <h2>Ready to make it live?</h2>
 <div class="buy">${buy.qrSvg}<div><b>Scan with your phone to sign up</b><p>Opens checkout on your own phone, with this menu and design already attached: ${escapeHtml(buy.label)}. Your menu goes live as soon as we've checked it, usually the same day.</p><a href="${escapeHtml(buy.url)}">Check out on this tablet instead</a></div></div>
 </main></body></html>`;
@@ -158,7 +176,7 @@ async function handleRepShowcase(request, env, token, design, format, opts = {})
     // A holiday menu has its own price on the Start page.
     const buy = { url, label: row.occasion ? "The holiday price shows at checkout" : opts.buyLabel, qrSvg: qrModulesToSvg(QRCode.create(url, { errorCorrectionLevel: "M" }).modules),
       email: row.email && row.email.toLowerCase() !== String(opts.ownerEmail || "").toLowerCase() ? row.email : "" };
-    return new Response(hubPage(token, design, business, buy), { status: 200, headers: HEADERS });
+    return new Response(hubPage(token, design, business, buy, opts.plans || null), { status: 200, headers: HEADERS });
   }
 
   const designHtml = renderDesign(data, design, await loadLogo(env, token, data.custom));
