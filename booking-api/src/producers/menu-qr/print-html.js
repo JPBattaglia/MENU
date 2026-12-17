@@ -243,6 +243,10 @@ ${head.replace("</head>", `<style>${BASE}
 
 // Tri-fold: outside = flap (notes and the diet mark key) | back (QR code) | cover (the page header); inside = the menu in three panels.
 // The type is the largest that fits the three panels; the script finds it in the browser, where the real fonts are.
+// A longer menu runs on to the flap as a fourth panel (owner, Dec 16, 2026: "Is there a way to get more onto the
+// trifold? maybe the back page or something?"): when three panels would need type under 9.5px, four are tried, and if
+// that gives larger type the last panel's dishes (the end of the menu) go on the flap, the panel folded inside, and
+// the notes and key move under the QR code. The drawn tri-fold (print-pdf.js) uses the flap the same way.
 function triFold({ head, header, content, key, notes }, qrSvg, qrUrl) {
   // The chalkboard's wooden frame belongs to each side of the sheet, not to the scrolling page.
   const frame = /border: 16px ridge/.test(head) ? `
@@ -256,7 +260,8 @@ function triFold({ head, header, content, key, notes }, qrSvg, qrUrl) {
   const awning = stripes ? `
   .outside { background: ${stripes}, var(--paper); }
   .cover header { background: none !important; }
-  .cover header::before { display: none !important; }` : "";
+  .cover header::before { display: none !important; }
+  .flap.more main { padding-top: 0.8in; }` : "";
   return `<!doctype html>
 <html lang="en">
 ${head.replace("</head>", `<style>${BASE}
@@ -267,11 +272,18 @@ ${head.replace("</head>", `<style>${BASE}
   .cover header { width: 100%; height: 100%; max-width: none !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; padding: 0.36in !important; margin: 0 !important; border-radius: 0 !important; }
   .cover header img { max-width: 80%; max-height: 1.7in; }
   .cover h1 { font-size: 30px !important; }
-  .flap p { margin: 0; font-size: 13px; line-height: 1.5; font-style: italic; color: var(--ink); }
-  .flap p::before, .flap p::after { content: ""; display: block; width: 60px; height: 1.5px; margin: 16px auto; background: var(--accent); }
-  .flap .tag-key { justify-content: center; gap: 5px 12px; margin-top: 8px; font-size: 11px; font-style: normal; color: var(--muted); }
-  .flap .tag-key::before, .flap .tag-key::after { display: none; }
-  .flap .tag-key .key-note { font-size: 10.5px; }
+  .extra p { margin: 0; font-size: 13px; line-height: 1.5; font-style: italic; color: var(--ink); }
+  .extra p::before, .extra p::after { content: ""; display: block; width: 60px; height: 1.5px; margin: 16px auto; background: var(--accent); }
+  .extra .tag-key { justify-content: center; gap: 5px 12px; margin-top: 8px; font-size: 11px; font-style: normal; color: var(--muted); }
+  .extra .tag-key::before, .extra .tag-key::after { display: none; }
+  .extra .tag-key .key-note { font-size: 10.5px; }
+  /* With the menu on the flap, the notes and key sit small under the QR code. */
+  .back .extra { margin-top: 10px; }
+  .back .extra p { font-size: 10px; line-height: 1.4; }
+  .back .extra p::before, .back .extra p::after { width: 40px; margin: 8px auto; }
+  .back .extra .tag-key { gap: 3px 9px; margin-top: 4px; font-size: 9px; }
+  .back .extra .tag-key .key-note { font-size: 8.5px; }
+  .flap.more { padding: 0; text-align: start; }
   .back .scan { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: auto 0; }
   .back .scan svg { width: 1.7in; height: 1.7in; }
   .back .scan b { font-size: 14px; }
@@ -294,35 +306,49 @@ ${head.replace("</head>", `<style>${BASE}
 </style></head>`)}
 <body>
   <div class="sheet outside">
-    <div class="panel flap">${note ? `<p>${note}</p>` : ""}${key}</div>
+    <div class="panel flap"><div class="extra">${note ? `<p>${note}</p>` : ""}${key}</div></div>
     <div class="panel back"><div class="scan">${qrSvg}<b>${qrSvg ? "Scan for our menu online" : "See our menu online"}</b><small>${link(qrUrl)}</small></div><span class="by">Menu by MENU-MADE</span></div>
     <div class="panel cover">${header}</div>
   </div>
   <div class="sheet inside"><main>${content}</main></div>
   <script>
     (function () {
-      var main = document.querySelector(".inside main"), box = document.querySelector(".inside .menu-content"), sheet = document.querySelector(".inside");
+      var sheet = document.querySelector(".sheet.inside"), main = sheet.querySelector("main"), box = sheet.querySelector(".menu-content");
+      var flap = document.querySelector(".flap"), back = document.querySelector(".back");
+      var gap = 0.72 * 96, paneWidth = (box.clientWidth - 2 * gap) / 3;
+      // n panels: the box is laid out n columns wide to measure (the sheet hides what runs past its edge meanwhile).
+      function panels(n) { box.style.columnCount = n === 3 ? "" : String(n); box.style.width = n === 3 ? "" : (n * paneWidth + (n - 1) * gap) + "px"; }
       function fits(size) { main.style.setProperty("--fs", size + "px"); return box.scrollWidth <= box.clientWidth + 1 && box.scrollHeight <= box.clientHeight + 1; }
       function largest() { for (var s = 19; s >= 7.5; s -= 0.5) if (fits(s)) return s; return 0; }
-      // Whole sections per panel when that costs little; sections split between panels only for a long menu.
-      var whole = largest();
-      sheet.classList.add("split");
-      var split = largest();
-      if (whole && split - whole <= 3) { sheet.classList.remove("split"); fits(whole); }
-      // Nothing fits, even at the smallest type: the page says so, so a preview can leave the tri-fold out instead of
-      // showing it cut off (rep-showcase.js). Card designs need more room than the planner's estimate allows for.
-      else if (!split) { fits(7.5); document.documentElement.setAttribute("data-tri-fold", "over"); }
+      // Whole sections per panel when that costs little; sections split between panels only for a long menu. "Little"
+      // is up to 3px of type while the type stays 10px or more; below that, every half pixel counts and whole sections
+      // win only when they cost no more than that.
+      function best(n) {
+        panels(n); sheet.classList.remove("split");
+        var whole = largest();
+        sheet.classList.add("split");
+        var split = largest();
+        return whole && split - whole <= (whole >= 10 ? 3 : 0.5) ? { n: n, size: whole, split: false } : { n: n, size: split, split: true };
+      }
+      var pick = best(3);
+      if (pick.size < 9.5) { var four = best(4); if (four.size > pick.size) pick = four; }
+      panels(pick.n); sheet.classList.toggle("split", pick.split);
+      if (pick.size) fits(pick.size);
+      // Nothing fits, even on four panels at the smallest type: the page says so, so a preview can leave the tri-fold
+      // out instead of showing it cut off (rep-showcase.js). Card designs need more room than plain rows.
+      else { fits(7.5); document.documentElement.setAttribute("data-tri-fold", "over"); }
       // Each panel's dishes sit in the middle of that panel (owner, Nov 12, 2026: "center everything in each section
-      // of the trifold"): the browser's columns become three panes, each holding what landed in its column.
-      var left = box.getBoundingClientRect().left, step = (box.clientWidth + 0.72 * 96) / 3;
-      function col(el) { return Math.max(0, Math.min(2, Math.round((el.getBoundingClientRect().left - left) / step))); }
-      var panes = [0, 1, 2].map(function () { var d = document.createElement("div"); d.className = "pane"; return d; });
+      // of the trifold"): the browser's columns become panes, each holding what landed in its column.
+      var count = pick.n, cols = []; for (var i = 0; i < count; i++) cols.push(i);
+      var left = box.getBoundingClientRect().left, step = paneWidth + gap;
+      function col(el) { return Math.max(0, Math.min(count - 1, Math.round((el.getBoundingClientRect().left - left) / step))); }
+      var panes = cols.map(function () { var d = document.createElement("div"); d.className = "pane"; return d; });
       var plan = [];
       box.querySelectorAll(".menu-section").forEach(function (sec) {
         var h = sec.querySelector("h2"), list = sec.querySelector("ul"), parts = {};
         Array.prototype.forEach.call(list.children, function (li) { var c = col(li); (parts[c] = parts[c] || []).push(li); });
         var hc = h ? col(h) : -1;
-        [0, 1, 2].forEach(function (c) {
+        cols.forEach(function (c) {
           if (!parts[c] && hc !== c) return;
           plan.push({ c: c, sec: sec, list: list, h: hc === c ? h : null, items: parts[c] || [] });
         });
@@ -336,8 +362,28 @@ ${head.replace("</head>", `<style>${BASE}
         panes[p.c].appendChild(sec);
       });
       box.textContent = "";
-      panes.forEach(function (d) { box.appendChild(d); });
+      panels(3);
+      panes.slice(0, 3).forEach(function (d) { box.appendChild(d); });
       box.classList.add("paned");
+      // The fourth panel is the flap: its dishes go there in the same type, numbered sections carry on counting, and
+      // the notes and key the flap held move under the QR code.
+      if (panes[3] && panes[3].firstChild) {
+        var extra = flap.querySelector(".extra");
+        if (extra && extra.firstChild) back.insertBefore(extra, back.querySelector(".by")); else if (extra) extra.remove();
+        var more = document.createElement("main"), list = box.cloneNode(false);
+        more.style.setProperty("--fs", pick.size + "px");
+        list.removeAttribute("aria-label"); list.style.counterReset = "mm-section " + box.querySelectorAll("h2").length;
+        list.appendChild(panes[3]); more.appendChild(list); flap.appendChild(more);
+        flap.classList.add("inside", "more");
+      }
+      // Centred in its pane, a column can come out a few pixels taller than it measured: step the type down until
+      // every pane holds its dishes.
+      var mains = document.querySelectorAll(".inside main"), size = pick.size || 7.5;
+      function spills() { return Array.prototype.some.call(document.querySelectorAll(".pane"), function (d) { return d.scrollHeight > d.clientHeight + 1; }); }
+      for (var tries = 0; pick.size && tries < 4 && size > 7.5 && spills(); tries++) {
+        size -= 0.5;
+        Array.prototype.forEach.call(mains, function (m) { m.style.setProperty("--fs", size + "px"); });
+      }
     })();
   </script>
 </body>
