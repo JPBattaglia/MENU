@@ -249,6 +249,14 @@ function triFold({ head, header, content, key, notes }, qrSvg, qrUrl) {
   .sheet { border: 14px ridge #74492a; box-shadow: inset 0 0 0 3px #3a2414, inset 0 0 70px rgba(0,0,0,.55); }
   .panel { width: calc(100% / 3); height: 100%; }` : "";
   const note = notes.replace(/^<p class="notes">/, "").replace(/<\/p>$/, "");
+  // Corner Café's awning is the page header's background. On the cover panel alone it was a stub in one corner of the
+  // sheet, cut mid-stripe at the fold (owner, Dec 16, 2026: "trifold in cornercafe isn't working right"). It now runs
+  // along the top of the whole outside, across all three panels, as one awning.
+  const stripes = /header \{ background: (radial-gradient\(circle at 50% 0[^;]*?), var\(--paper\); padding: 22px 20px 20px; \}/.exec(head)?.[1];
+  const awning = stripes ? `
+  .outside { background: ${stripes}, var(--paper); }
+  .cover header { background: none !important; }
+  .cover header::before { display: none !important; }` : "";
   return `<!doctype html>
 <html lang="en">
 ${head.replace("</head>", `<style>${BASE}
@@ -256,7 +264,7 @@ ${head.replace("</head>", `<style>${BASE}
   .sheet { width: 11in; height: 8.5in; display: flex; overflow: hidden; break-after: page; }
   .panel { width: calc(11in / 3); height: 8.5in; padding: 0.36in; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   .cover { padding: 0; }
-  .cover header { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.36in !important; margin: 0 !important; border-radius: 0 !important; }
+  .cover header { width: 100%; height: 100%; max-width: none !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; padding: 0.36in !important; margin: 0 !important; border-radius: 0 !important; }
   .cover header img { max-width: 80%; max-height: 1.7in; }
   .cover h1 { font-size: 30px !important; }
   .flap p { margin: 0; font-size: 13px; line-height: 1.5; font-style: italic; color: var(--ink); }
@@ -271,7 +279,7 @@ ${head.replace("</head>", `<style>${BASE}
   .inside { display: block; }
   body { border: 0 !important; box-shadow: none !important; min-height: 0 !important; }
   .inside main { max-width: none; margin: 0 !important; border: 0 !important; outline: 0 !important; background: transparent !important; width: 100%; height: 100%; padding: 0.36in; font-size: var(--fs, 12px); }${frame}
-  .inside main::before { display: none !important; }
+  .inside main::before { display: none !important; }${awning}
   .inside .menu-content { height: 100%; column-count: 3; column-gap: 0.72in; column-fill: balance; display: block !important; }
   .inside .menu-section { padding-top: 0; margin: 0 0 1.3em; break-inside: avoid; display: block !important; }
   .inside h2 { font-size: 1.3em !important; margin: 0 0 .5em; padding-bottom: .35em; }

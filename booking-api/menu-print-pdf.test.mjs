@@ -277,3 +277,16 @@ test('the live menu has its QR code as a PNG image and as a printable PDF sheet'
   assert.equal(await pagesOf(new Uint8Array(await pdf.arrayBuffer())), 1);
   assert.equal((await h.call('/api/menu/nobody-here/qr.png')).status, 404);
 });
+
+// Owner, Dec 16, 2026: "trifold in cornercafe isn't working right" - the awning was a stub on the cover panel only.
+test('tri-fold: Corner Cafe\'s awning runs across the whole outside, not just the cover panel', async () => {
+  const { designStyle } = await import('./src/producers/menu-qr/menu-designs.js');
+  const { buildDesignedMenuHtml } = await import('./src/producers/menu-qr/design.js');
+  const { buildPrintHtml } = await import('./src/producers/menu-qr/print-html.js');
+  const menu = { sections: [{ name: 'Pizza', items: [{ name: 'Margherita', price: '$18' }] }], notes: '' };
+  const fold = (key) => buildPrintHtml('tri-fold.pdf', { pageHtml: buildDesignedMenuHtml({ businessName: 'Proof Cafe', menu, style: designStyle(key, menu) }), qrSvg: '<svg></svg>', qrUrl: 'https://menu-made.com/api/menu/proof' });
+  const corner = fold('corner');
+  assert.match(corner, /\.outside \{ background: radial-gradient\(circle at 50% 0, var\(--primary\)[^}]*repeat-x, var\(--paper\); \}/);
+  assert.match(corner, /\.cover header \{ background: none !important; \}\s*\.cover header::before \{ display: none !important; \}/);
+  assert.doesNotMatch(fold('classic'), /\.outside \{ background:/, 'other designs keep their cover as it was');
+});
