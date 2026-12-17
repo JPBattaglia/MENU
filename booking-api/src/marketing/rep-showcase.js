@@ -43,12 +43,14 @@ const HEADERS = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "
 const MARK = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="260" height="160"><text x="130" y="90" text-anchor="middle" transform="rotate(-24 130 80)" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#071f2c" fill-opacity=".13">PREVIEW · NOT LIVE</text></svg>`);
 
 // The bar at the top of every showcase page, the watermark over everything, and no printing.
-function chrome(token, design, title) {
+// watermark: false on the All formats page, which lists the formats and shows none of them (owner, Dec 16, 2026:
+// "remove the Preview Not Live from the background in the All Formats page"). Every format's own page keeps it.
+function chrome(token, design, title, { watermark = true } = {}) {
   const css = `<style>
   .mm-show { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; background: #071f2c; color: #e8f6f7; font: 600 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
   .mm-show a { padding: 10px 16px; border-radius: 8px; background: #ffffff1f; box-shadow: inset 0 0 0 2px #ffffff66; color: #fff; text-decoration: none; font-weight: 700; }
   .mm-show span { flex: 1; min-width: 0; }
-  body::after { content: ""; position: fixed; inset: 0; z-index: 19; pointer-events: none; background-image: url("data:image/svg+xml,${MARK}"); }
+  ${watermark ? `body::after { content: ""; position: fixed; inset: 0; z-index: 19; pointer-events: none; background-image: url("data:image/svg+xml,${MARK}"); }` : ""}
   @media print { body > * { display: none !important; } body::before { content: "This is a preview from menu-made.com and can't be printed."; display: block; padding: 40px; font: 18px system-ui, sans-serif; } }
 </style>`;
   const bar = `<nav class="mm-show" aria-label="Formats"><a href="${escapeHtml(showcaseUrl(token, design))}">All formats</a><span>${escapeHtml(title)} · preview</span></nav>`;
@@ -106,7 +108,7 @@ function plansHtml(plans) {
 
 // noTriFold: the menu is too long for a tri-fold (see triFoldFits below), so its card is left out and a line says why.
 function hubPage(token, design, business, buy, plans = null, noTriFold = false) {
-  const { css, bar } = chrome(token, design, business || "Your menu");
+  const { css, bar } = chrome(token, design, business || "Your menu", { watermark: false });
   const cards = [`<a class="card" href="${escapeHtml(`${SITE}/api/menu-preview/view/${token}/${design}`)}"><b>Phone menu</b><small>What guests see when they scan.</small></a>`,
     ...FORMATS.filter((f) => !(noTriFold && f.key === "trifold")).map((f) => `<a class="card" href="${escapeHtml(showcaseUrl(token, design, f.key))}"><b>${escapeHtml(f.label)}${f.pro ? ' <i class="pro">Pro &amp; Max</i>' : ""}</b><small>${escapeHtml(f.blurb)}</small></a>`)].join("\n");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Everything you get</title>${css}
