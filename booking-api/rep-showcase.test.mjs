@@ -49,6 +49,9 @@ test('a rep preview shows every format, watermarked and not printable, with no a
   assert.match(qr, /<svg/);
   const tent = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/tent`)).text();
   assert.match(tent, /Scan for/);
+  assert.equal(tent.split('<div class="face">').length, 3, 'the whole sheet: both faces');
+  assert.doesNotMatch(tent, /\.face:first-child\{display:none/, 'neither face is hidden');
+  assert.match(tent, /class="mm-fold">Fold along the dashed line/);
   const print = await (await get(`/api/menu-preview/showcase/${TOKEN}/bistro/print`)).text();
   assert.match(print, /Har gow/);
   const tv = await (await get(`/api/menu-preview/showcase/${TOKEN}/modern/tv`)).text();
