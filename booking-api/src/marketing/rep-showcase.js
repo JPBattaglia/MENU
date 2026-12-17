@@ -21,6 +21,7 @@ import { TRI_FOLD_NOTE } from "../producers/menu-qr/trifold-check.js";
 import { buildTvMenuHtml, qrModulesToSvg, TURN_SECONDS } from "../producers/menu-qr/tv-menu.js";
 import { parseMenuHtml } from "../producers/menu-care/menu-edit.js";
 import { menuDesignFor } from "../producers/menu-qr/menu-designs.js";
+import { FONTS, readStyleMeta } from "../producers/menu-qr/style.js";
 import { LANGUAGES, pageStrings, translateMenuHtml, translateStrings } from "../producers/menu-qr/translate.js";
 
 const SITE = "https://menu-made.com";
@@ -58,8 +59,9 @@ function chrome(token, design, title) {
 // the PDF is, and the frame is scaled down to the screen (owner, Dec 16, 2026: "the printed PDF menu looks wide in
 // the 12th template" - the layouts used to stretch to the tablet's width, and Gazette's columns ran 2.5 pages wide).
 //   inches: the sheet's width.  turn: show it a quarter turn round (the table tent).  note: a line under the sheet.
-//   overNote: shown in place of the sheet when the sheet marks itself as overflowing (a tri-fold too long for its design).
-function onScreen(html, token, design, title, { inches = 8.5, turn = false, note = "", overNote = "" } = {}) {
+//   overNote: shown in place of the sheet when the sheet marks itself as overflowing (a tri-fold too long for its design),
+//   as a card in the middle of the page in the menu design's own colours and type (overCard: the card's inline style).
+function onScreen(html, token, design, title, { inches = 8.5, turn = false, note = "", overNote = "", overCard = "" } = {}) {
   const { css, bar } = chrome(token, design, title);
   const width = Math.round(inches * 96);
   // The sheet tells this page how tall it came out, once its own layout script and images have settled. If the frame
@@ -74,11 +76,11 @@ function onScreen(html, token, design, title, { inches = 8.5, turn = false, note
 function fit(){var s=Math.min(1,(window.innerWidth-16)/(T?H:W));f.style.width=W+"px";f.style.height=H+"px";p.style.width=(T?H:W)*s+"px";p.style.height=(T?W:H)*s+"px";f.style.transform=(T?"translateX("+H*s+"px) rotate(90deg) ":"")+"scale("+s+")";}
 function tall(h){h=Math.ceil(Number(h)||0);if(!T&&h>0&&h<60000&&h!==H){H=h;fit();}}
 var N=${JSON.stringify(overNote)},gone=false;
-function over(){if(!N||gone)return;gone=true;var n=document.createElement("p");n.className="mm-fold mm-over";n.textContent=N;p.parentNode.replaceChild(n,p);}
+function over(){if(!N||gone)return;gone=true;var w=document.createElement("div"),n=document.createElement("p");w.className="mm-over";n.style.cssText=${JSON.stringify(overCard)};n.textContent=N;w.appendChild(n);p.parentNode.replaceChild(w,p);}
 function look(){if(gone)return;try{var d=f.contentDocument;if(d&&d.body){if(d.documentElement.getAttribute("data-tri-fold")==="over")return over();tall(Math.max(d.documentElement.scrollHeight,d.body.scrollHeight));}}catch(e){}}
 window.addEventListener("message",function(e){if(gone||!e.data)return;if(e.data.mmOver)return over();if(e.data.mmSheet)tall(e.data.mmSheet);});window.addEventListener("resize",fit);f.addEventListener("load",function(){look();[300,1200,3000,6000].forEach(function(t){setTimeout(look,t);});});fit();look();})();</script>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title>${css}
-<style>body{margin:0;background:#e9eef0}.mm-paper{position:relative;overflow:hidden;margin:12px auto;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.18)}.mm-paper iframe{display:block;border:0;transform-origin:0 0}.mm-over{margin-top:28px!important;font-size:17px!important}.mm-fold{margin:0 auto 24px;padding:0 16px;max-width:560px;text-align:center;color:#26434f;font:600 15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}</style></head>
+<style>body{margin:0;background:#e9eef0}.mm-paper{position:relative;overflow:hidden;margin:12px auto;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.18)}.mm-paper iframe{display:block;border:0;transform-origin:0 0}.mm-over{display:grid;place-items:center;min-height:calc(100vh - 110px);padding:16px}.mm-over p{max-width:460px;margin:0;padding:30px 28px;border-radius:14px;text-align:center;font-size:19px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.2)}.mm-fold{margin:0 auto 24px;padding:0 16px;max-width:560px;text-align:center;color:#26434f;font:600 15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}</style></head>
 <body>${bar}<div class="mm-paper"><iframe title="${escapeHtml(title)}" sandbox="allow-scripts allow-same-origin" srcdoc="${escapeHtml(sheet)}"></iframe></div>${note ? `<p class="mm-fold">${escapeHtml(note)}</p>` : ""}${fit}</body></html>`;
 }
 
@@ -233,8 +235,17 @@ async function handleRepShowcase(request, env, token, design, format, opts = {})
   // it sideways"), with a line under it saying how it folds. Only the screen is turned; the printed sheet is unchanged.
   const how = format === "tent"
     ? { turn: true, note: "Fold along the dashed line in the middle, print facing out, and stand it up. Both sides then read right side up." }
-    : format === "trifold" ? { inches: 11, overNote: TRI_FOLD_DESIGN_NOTE } : {};
+    : format === "trifold" ? { inches: 11, overNote: TRI_FOLD_DESIGN_NOTE, overCard: noteCard(designHtml) } : {};
   return new Response(onScreen(html, token, design, title, how), { status: 200, headers: HEADERS });
+}
+
+// The "too long in this design" card takes the menu design's look (owner, Dec 16, 2026: "in the center of the page and
+// give it the menu theme card"): its paper, text and highlight colours and its heading typeface, read from the page.
+function noteCard(designHtml) {
+  const theme = readStyleMeta(designHtml);
+  const t = theme || { paper: "#fbf8f3", text: "#1d1d1b", accent: "#1f2a2e", headingFont: "classic-serif", bodyFont: "classic-serif" };
+  const font = FONTS[t.headingFont === "script" ? t.bodyFont : t.headingFont] || FONTS["classic-serif"];
+  return `background:${t.paper};color:${t.text};border:2px solid ${t.accent};font-family:${font}`;
 }
 
 // The button on a rep preview's bar, beside Generate menu and Customize.
