@@ -206,7 +206,7 @@ test('print layouts are the menu page itself: its stylesheet, header and dishes,
   }
   const fold = buildPrintHtml('tri-fold.pdf', { pageHtml, qrSvg, qrUrl: HOSTED });
   assert.match(fold, /Pizza item 3/);
-  assert.match(fold, /class="panel flap"><p>Ask about allergies\.<\/p>/, 'notes on the flap');
+  assert.match(fold, /class="panel flap"><div class="extra"><p>Ask about allergies\.<\/p>/, 'notes on the flap');
   assert.match(buildPrintHtml('print.pdf', { pageHtml, qrSvg, qrUrl: HOSTED }), /Drinks item 2/);
   assert.equal(buildPrintHtml('table-tent.pdf', { pageHtml, qrSvg: '', qrUrl: HOSTED }), null, 'a table tent needs its code');
   assert.equal(buildPrintHtml('print.pdf', { pageHtml: '<html><body><h1>Proof Cafe</h1></body></html>', qrSvg, qrUrl: HOSTED }), null, 'not a designed menu page');
@@ -289,4 +289,20 @@ test('tri-fold: Corner Cafe\'s awning runs across the whole outside, not just th
   assert.match(corner, /\.outside \{ background: radial-gradient\(circle at 50% 0, var\(--primary\)[^}]*repeat-x, var\(--paper\); \}/);
   assert.match(corner, /\.cover header \{ background: none !important; \}\s*\.cover header::before \{ display: none !important; \}/);
   assert.doesNotMatch(fold('classic'), /\.outside \{ background:/, 'other designs keep their cover as it was');
+});
+
+// Owner, Dec 16, 2026: "Is there a way to get more onto the trifold? maybe the back page or something?"
+test('tri-fold: a long menu can run on to the flap as a fourth panel, and one that fits nowhere marks itself', async () => {
+  const { designStyle } = await import('./src/producers/menu-qr/menu-designs.js');
+  const { buildDesignedMenuHtml } = await import('./src/producers/menu-qr/design.js');
+  const { buildPrintHtml } = await import('./src/producers/menu-qr/print-html.js');
+  const menu = { sections: [{ name: 'Pizza', items: [{ name: 'Margherita', price: '$18', tags: ['V'] }] }], notes: 'Ask about allergies.' };
+  const html = buildPrintHtml('tri-fold.pdf', { pageHtml: buildDesignedMenuHtml({ businessName: 'Proof Cafe', menu, style: designStyle('classic', menu) }), qrSvg: '<svg></svg>', qrUrl: 'https://menu-made.com/api/menu/proof' });
+  // The notes and key start on the flap in their own box, which the script moves under the QR code when the flap takes dishes.
+  assert.match(html, /<div class="panel flap"><div class="extra"><p>Ask about allergies\.<\/p><p class="tag-key">/);
+  assert.match(html, /if \(pick\.size < 9\.5\) \{ var four = best\(4\); if \(four\.size > pick\.size\) pick = four; \}/, 'four panels only when three need small type, and only if that is larger');
+  assert.match(html, /back\.insertBefore\(extra, back\.querySelector\("\.by"\)\)/);
+  assert.match(html, /flap\.classList\.add\("inside", "more"\)/);
+  assert.match(html, /setAttribute\("data-tri-fold", "over"\)/, 'nothing fits: the page says so');
+  assert.doesNotMatch(html, /\.flap p \{/, 'the flap\'s note styles no longer touch dish descriptions');
 });
