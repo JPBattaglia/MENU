@@ -171,6 +171,17 @@ test('a menu too long for a tri-fold has none: no card, a line saying why, and t
   const print = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/print`)).text();
   assert.match(print, /<iframe /, 'the print menu is drawn');
   assert.match(print, /Dish 14-16 with a longer name/, 'with the last dish of the last section');
+  // A menu the planner can only fit with the flap or small type (it would be squeezed into the three panels and cut
+  // off) has none here either: the tri-fold shown in rep mode is the designed one.
+  const { buildTriFoldPdf } = await import('./src/producers/menu-qr/print-pdf.js');
+  const { default: QRCode } = await import('qrcode/lib/browser.js');
+  const middle = { sections: Array.from({ length: 11 }, (_, s) => ({ name: `Section ${s + 1}`, items: Array.from({ length: 6 }, (_, i) => ({ name: `Dish ${s + 1}-${i + 1}`, description: 'Tomato, mozzarella, basil, olive oil', price: `${10 + i}` })) })), notes: '' };
+  const plan = await buildTriFoldPdf({ businessName: 'Golden Dragon', menu: middle, qrModules: QRCode.create('https://menu-made.com/x', { errorCorrectionLevel: 'M' }).modules, qrUrl: 'https://menu-made.com/x', planOnly: true });
+  assert.ok(plan && !(plan.cols === 3 && plan.size >= 9.5), `the planner fits it only small or with the flap: ${JSON.stringify(plan)}`);
+  await env.ASSETS.put(`menu-previews/${TOKEN}/data.json`, JSON.stringify({ business: 'Golden Dragon', menu: middle, custom: {} }));
+  const mid = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic`)).text();
+  assert.ok(!mid.includes(`/showcase/${TOKEN}/classic/trifold`), 'no tri-fold card for the in-between menu');
+  assert.match(mid, /No tri-fold for this menu/);
   // The short menu keeps its tri-fold.
   const short = await setup();
   assert.ok((await (await short.get(`/api/menu-preview/showcase/${TOKEN}/classic`)).text()).includes(`/showcase/${TOKEN}/classic/trifold`));

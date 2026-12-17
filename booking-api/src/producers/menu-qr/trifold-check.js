@@ -8,6 +8,11 @@ import QRCode from "qrcode/lib/browser.js";
 
 const TRI_FOLD_NOTE = "No tri-fold for this menu: it is too long to fit one at a readable size. The print menu (PDF) fits any length.";
 
+// Whether the planner's answer allows the designed tri-fold: the menu page itself laid out on the three inside panels
+// (print-html.js), at 9.5pt or more. A longer menu that still has a plan gets the plainer drawn tri-fold, which may
+// use the inside flap as a fourth panel and type down to 7.5pt (delivery.js buildPrintFormat).
+const triFoldAsDesigned = (plan) => Boolean(plan) && plan.cols === 3 && plan.size >= 9.5;
+
 async function triFoldPossible(env, projectId) {
   try {
     const draft = await env.DB.prepare(`
@@ -24,4 +29,4 @@ async function triFoldPossible(env, projectId) {
   }
 }
 
-export { triFoldPossible, TRI_FOLD_NOTE };
+export { triFoldPossible, triFoldAsDesigned, TRI_FOLD_NOTE };
