@@ -11,6 +11,7 @@ import { logoTreatment } from "./design.js";
 const SIZES = [3.4, 3.1, 2.8, 2.6, 2.4, 2.2, 2.0, 1.85];
 const PAGED_SIZE = 2.4;
 const COLS = 3;
+const TURN_SECONDS = 12; // how long each screen of a long menu shows
 const COLUMN_VH = 74; // screen height left for the menu, in vh, under the header and above the footer
 const COLUMN_VW = 29.5; // one column's width in vw
 
@@ -167,8 +168,15 @@ function buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrS
   footer .pg { font-size: 1.8vh; letter-spacing: .1em; }
   footer .pg a { display: inline-block; min-width: 4.4vh; padding: .2vh 1vh; margin: 0 .6vh; border: 1px solid currentColor; border-radius: 99px; color: inherit; text-align: center; text-decoration: none; font-size: 2.6vh; line-height: 1.2; }
   footer .pg small { display: block; margin-top: .4vh; font-size: 1.4vh; letter-spacing: .04em; opacity: .8; }
-  .turn { position: fixed; left: 0; bottom: 10vh; height: .5vh; width: 100%; background: var(--primary); transform-origin: left; animation: turn 12s linear forwards; }
-  @keyframes turn { from { transform: scaleX(0); } to { transform: scaleX(1); } }${designCss(style)}
+  .turn { position: fixed; left: 0; bottom: 10vh; height: .5vh; width: 100%; background: var(--primary); transform-origin: left; animation: turn ${TURN_SECONDS}s linear forwards; }
+  @keyframes turn { from { transform: scaleX(0); } to { transform: scaleX(1); } }${total > 1 ? `
+  /* Screens change with a soft fade (owner, Dec 16, 2026: "when the line reaches the end ... switches to the next
+     screen with a nice transition"): the dishes rise in when a screen opens and lift away as the line reaches the
+     end, while the header and footer stay still. Styles only, since the TV page runs no scripts. */
+  main { animation: screen-in .7s ease-out both, screen-out .6s ease-in ${TURN_SECONDS - 0.7}s forwards; }
+  @keyframes screen-in { from { opacity: 0; transform: translateY(1.5vh); } to { opacity: 1; transform: none; } }
+  @keyframes screen-out { to { opacity: 0; transform: translateY(-1.5vh); } }
+  @media (prefers-reduced-motion: reduce) { main { animation: none; } }` : ""}${designCss(style)}
 </style>
 </head>
 <body>
@@ -202,4 +210,4 @@ function qrModulesToSvg(modules) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
 }
 
-export { buildTvMenuHtml, qrModulesToSvg };
+export { buildTvMenuHtml, qrModulesToSvg, TURN_SECONDS };

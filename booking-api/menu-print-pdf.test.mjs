@@ -137,6 +137,11 @@ test('TV screen: one screen when it fits, otherwise even screens; marks shown wi
   const big = { sections: Array.from({ length: 8 }, (_, i) => section(`Section ${i + 1}`, 12)) };
   const first = buildTvMenuHtml({ businessName: 'Big', menu: big, page: 1 });
   assert.ok(first.pages > 1);
+  // Owner, Dec 16, 2026: screens change with a fade, timed to the line; a single screen has no animation.
+  assert.match(first.html, /main \{ animation: screen-in \.7s ease-out both, screen-out \.6s ease-in 11\.3s forwards; \}/);
+  assert.match(first.html, /animation: turn 12s linear forwards/);
+  assert.doesNotMatch(first.html, /<script/i, 'still no scripts');
+  assert.doesNotMatch(one.html, /screen-in/);
   const counts = Array.from({ length: first.pages }, (_, i) => (buildTvMenuHtml({ businessName: 'Big', menu: big, page: i + 1 }).html.match(/class="it"/g) || []).length);
   assert.equal(counts.reduce((a, b) => a + b, 0), 96, 'every item on some screen');
   assert.ok(Math.max(...counts) - Math.min(...counts) <= 6, `screens are even: ${counts}`);
