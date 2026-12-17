@@ -166,9 +166,13 @@ async function handleRepShowcase(request, env, token, design, format, opts = {})
   }
   const html = buildPrintHtml(PRINT_FORMAT[format], { pageHtml: designHtml, qrSvg, qrUrl });
   if (!html) return sorry(`This menu can't be laid out as a ${title.toLowerCase()} automatically. The phone menu and print menu still work.`);
-  // The table tent's top half is printed upside down so it reads right once folded; on screen, show one face.
-  const extra = format === "tent" ? ".face:first-child{display:none!important}body{height:auto!important}.face{height:5.5in!important}" : "";
-  return new Response(onScreen(html, token, design, title, extra), { status: 200, headers: HEADERS });
+  // The table tent shows as the whole sheet, both faces, the top one upside down as it prints (owner, Dec 16, 2026:
+  // "needs to show full table tent like it did before"), with a line under it saying how it folds.
+  const tent = format === "tent";
+  const extra = tent ? ".mm-fold{margin:0 auto 24px;padding:0 16px;max-width:560px;text-align:center;color:#26434f;font:600 15px/1.4 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif}" : "";
+  const page = onScreen(html, token, design, title, extra);
+  if (tent) return new Response(page.replace("</div></body>", () => `</div><p class="mm-fold">Fold along the dashed line in the middle, print facing out, and stand it up. Both sides then read right side up.</p></body>`), { status: 200, headers: HEADERS });
+  return new Response(page, { status: 200, headers: HEADERS });
 }
 
 // The button on a rep preview's bar, beside Generate menu and Customize.
