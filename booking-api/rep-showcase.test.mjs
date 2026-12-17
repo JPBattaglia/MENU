@@ -30,6 +30,7 @@ async function setup() {
 
 test('a rep preview shows every format, watermarked and not printable, with no approval step', async () => {
   const { get } = await setup();
+  let printPage0;
   const hub = await get(`/api/menu-preview/showcase/${TOKEN}/classic`);
   assert.equal(hub.status, 200);
   const hubHtml = await hub.text();
@@ -60,12 +61,16 @@ test('a rep preview shows every format, watermarked and not printable, with no a
   assert.match(tentPage, /rotate\(90deg\)/);
   const trifoldPage = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/trifold`)).text();
   assert.match(trifoldPage, /var W=1056,H=1367,T=false/, 'the tri-fold is a letter sheet on its side');
+  // A tri-fold that overflows in this design marks itself, and the page shows the note in its place.
+  assert.match(sheetOf(trifoldPage), /setAttribute\("data-tri-fold", "over"\)/);
+  assert.match(trifoldPage, /var N="This menu is too long for a tri-fold in this design\. [^"]*",gone=false;/);
+  assert.match(printPage0 = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/print`)).text(), /var N="",gone=false;/, 'only the tri-fold has it');
   const printPage = await (await get(`/api/menu-preview/showcase/${TOKEN}/bistro/print`)).text();
   assert.match(printPage, /var W=816,H=1056,T=false/, 'the print menu is one letter page wide, whatever the screen');
   assert.match(printPage, /<iframe [^>]*sandbox="allow-scripts allow-same-origin" srcdoc=/);
   // The frame grows to the sheet's full height two ways (owner, Dec 16, 2026: page 2 was cut off on his tablet), and
   // is never locked against scrolling.
-  assert.match(printPage, /addEventListener\("message",function\(e\)\{if\(e\.data&&e\.data\.mmSheet\)tall\(e\.data\.mmSheet\);\}\)/, 'the sheet reports its height');
+  assert.match(printPage, /addEventListener\("message",function\(e\)\{[^}]*if\(e\.data\.mmSheet\)tall\(e\.data\.mmSheet\);\}\)/, 'the sheet reports its height');
   assert.match(printPage, /f\.contentDocument/, 'and the page reads it too');
   assert.doesNotMatch(printPage, /scrolling="no"/);
   assert.doesNotMatch(sheetOf(printPage), /html\{overflow:hidden/);
@@ -171,17 +176,13 @@ test('a menu too long for a tri-fold has none: no card, a line saying why, and t
   const print = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/print`)).text();
   assert.match(print, /<iframe /, 'the print menu is drawn');
   assert.match(print, /Dish 14-16 with a longer name/, 'with the last dish of the last section');
-  // A menu the planner can only fit with the flap or small type (it would be squeezed into the three panels and cut
-  // off) has none here either: the tri-fold shown in rep mode is the designed one.
-  const { buildTriFoldPdf } = await import('./src/producers/menu-qr/print-pdf.js');
-  const { default: QRCode } = await import('qrcode/lib/browser.js');
+  // A menu the planner fits only small or with the flap keeps its card: it fits most designs ("It fits in most of
+  // the other templates"), and the tri-fold page itself drops the sheet in a design where it overflows.
   const middle = { sections: Array.from({ length: 11 }, (_, s) => ({ name: `Section ${s + 1}`, items: Array.from({ length: 6 }, (_, i) => ({ name: `Dish ${s + 1}-${i + 1}`, description: 'Tomato, mozzarella, basil, olive oil', price: `${10 + i}` })) })), notes: '' };
-  const plan = await buildTriFoldPdf({ businessName: 'Golden Dragon', menu: middle, qrModules: QRCode.create('https://menu-made.com/x', { errorCorrectionLevel: 'M' }).modules, qrUrl: 'https://menu-made.com/x', planOnly: true });
-  assert.ok(plan && !(plan.cols === 3 && plan.size >= 9.5), `the planner fits it only small or with the flap: ${JSON.stringify(plan)}`);
   await env.ASSETS.put(`menu-previews/${TOKEN}/data.json`, JSON.stringify({ business: 'Golden Dragon', menu: middle, custom: {} }));
   const mid = await (await get(`/api/menu-preview/showcase/${TOKEN}/classic`)).text();
-  assert.ok(!mid.includes(`/showcase/${TOKEN}/classic/trifold`), 'no tri-fold card for the in-between menu');
-  assert.match(mid, /No tri-fold for this menu/);
+  assert.ok(mid.includes(`/showcase/${TOKEN}/classic/trifold`), 'the in-between menu keeps its tri-fold card');
+  assert.match(await (await get(`/api/menu-preview/showcase/${TOKEN}/classic/trifold`)).text(), /<iframe /);
   // The short menu keeps its tri-fold.
   const short = await setup();
   assert.ok((await (await short.get(`/api/menu-preview/showcase/${TOKEN}/classic`)).text()).includes(`/showcase/${TOKEN}/classic/trifold`));

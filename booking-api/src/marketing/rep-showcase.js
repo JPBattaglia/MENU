@@ -17,7 +17,7 @@ import { parseJsonOrNull, simplePage } from "../lib/http.js";
 import { escapeHtml } from "../lib/email.js";
 import { buildPrintHtml } from "../producers/menu-qr/print-html.js";
 import { buildTriFoldPdf } from "../producers/menu-qr/print-pdf.js";
-import { TRI_FOLD_NOTE, triFoldAsDesigned } from "../producers/menu-qr/trifold-check.js";
+import { TRI_FOLD_NOTE } from "../producers/menu-qr/trifold-check.js";
 import { buildTvMenuHtml, qrModulesToSvg, TURN_SECONDS } from "../producers/menu-qr/tv-menu.js";
 import { parseMenuHtml } from "../producers/menu-care/menu-edit.js";
 import { menuDesignFor } from "../producers/menu-qr/menu-designs.js";
@@ -33,6 +33,7 @@ const FORMATS = [
   { key: "lang", pro: true, label: "Languages", blurb: "The same menu in Chinese, Spanish, Vietnamese and more. Guests tap their language." }
 ];
 const LANG_CAP = 6;
+const TRI_FOLD_DESIGN_NOTE = "This menu is too long for a tri-fold in this design. It may fit in another design, and the print menu fits any length.";
 const PRINT_FORMAT = { tent: "table-tent.pdf", trifold: "tri-fold.pdf", print: "print.pdf" };
 
 const showcaseUrl = (token, design, format = "") => `/api/menu-preview/showcase/${token}/${design}${format ? `/${format}` : ""}`;
@@ -57,12 +58,13 @@ function chrome(token, design, title) {
 // the PDF is, and the frame is scaled down to the screen (owner, Dec 16, 2026: "the printed PDF menu looks wide in
 // the 12th template" - the layouts used to stretch to the tablet's width, and Gazette's columns ran 2.5 pages wide).
 //   inches: the sheet's width.  turn: show it a quarter turn round (the table tent).  note: a line under the sheet.
-function onScreen(html, token, design, title, { inches = 8.5, turn = false, note = "" } = {}) {
+//   overNote: shown in place of the sheet when the sheet marks itself as overflowing (a tri-fold too long for its design).
+function onScreen(html, token, design, title, { inches = 8.5, turn = false, note = "", overNote = "" } = {}) {
   const { css, bar } = chrome(token, design, title);
   const width = Math.round(inches * 96);
   // The sheet tells this page how tall it came out, once its own layout script and images have settled. If the frame
   // is ever shorter than the sheet, the sheet can still be scrolled inside it, so nothing is out of reach.
-  const report = `<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style><script>(function(){function h(){parent.postMessage({mmSheet:Math.ceil(Math.max(document.documentElement.scrollHeight,document.body.scrollHeight))},"*");}window.addEventListener("load",function(){h();setTimeout(h,300);setTimeout(h,1200);setTimeout(h,3000);});h();})();</script>`;
+  const report = `<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style><script>(function(){function h(){parent.postMessage({mmSheet:Math.ceil(Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)),mmOver:document.documentElement.getAttribute("data-tri-fold")==="over"},"*");}window.addEventListener("load",function(){h();setTimeout(h,300);setTimeout(h,1200);setTimeout(h,3000);});h();})();</script>`;
   const sheet = html.replace("</body>", () => `${report}</body>`);
   // The frame's height comes from the sheet two ways, since either can fail on some browsers (owner, Dec 16, 2026:
   // the print menu and tri-fold were cut off after the first letter page's height on his tablet): the sheet's own
@@ -71,10 +73,12 @@ function onScreen(html, token, design, title, { inches = 8.5, turn = false, note
   const fit = `<script>(function(){var W=${width},H=${turn ? 1056 : Math.round(width * 11 / 8.5)},T=${turn ? "true" : "false"},p=document.querySelector(".mm-paper"),f=p.firstChild;
 function fit(){var s=Math.min(1,(window.innerWidth-16)/(T?H:W));f.style.width=W+"px";f.style.height=H+"px";p.style.width=(T?H:W)*s+"px";p.style.height=(T?W:H)*s+"px";f.style.transform=(T?"translateX("+H*s+"px) rotate(90deg) ":"")+"scale("+s+")";}
 function tall(h){h=Math.ceil(Number(h)||0);if(!T&&h>0&&h<60000&&h!==H){H=h;fit();}}
-function look(){try{var d=f.contentDocument;if(d&&d.body)tall(Math.max(d.documentElement.scrollHeight,d.body.scrollHeight));}catch(e){}}
-window.addEventListener("message",function(e){if(e.data&&e.data.mmSheet)tall(e.data.mmSheet);});window.addEventListener("resize",fit);f.addEventListener("load",function(){look();[300,1200,3000,6000].forEach(function(t){setTimeout(look,t);});});fit();look();})();</script>`;
+var N=${JSON.stringify(overNote)},gone=false;
+function over(){if(!N||gone)return;gone=true;var n=document.createElement("p");n.className="mm-fold mm-over";n.textContent=N;p.parentNode.replaceChild(n,p);}
+function look(){if(gone)return;try{var d=f.contentDocument;if(d&&d.body){if(d.documentElement.getAttribute("data-tri-fold")==="over")return over();tall(Math.max(d.documentElement.scrollHeight,d.body.scrollHeight));}}catch(e){}}
+window.addEventListener("message",function(e){if(gone||!e.data)return;if(e.data.mmOver)return over();if(e.data.mmSheet)tall(e.data.mmSheet);});window.addEventListener("resize",fit);f.addEventListener("load",function(){look();[300,1200,3000,6000].forEach(function(t){setTimeout(look,t);});});fit();look();})();</script>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title>${css}
-<style>body{margin:0;background:#e9eef0}.mm-paper{position:relative;overflow:hidden;margin:12px auto;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.18)}.mm-paper iframe{display:block;border:0;transform-origin:0 0}.mm-fold{margin:0 auto 24px;padding:0 16px;max-width:560px;text-align:center;color:#26434f;font:600 15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}</style></head>
+<style>body{margin:0;background:#e9eef0}.mm-paper{position:relative;overflow:hidden;margin:12px auto;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.18)}.mm-paper iframe{display:block;border:0;transform-origin:0 0}.mm-over{margin-top:28px!important;font-size:17px!important}.mm-fold{margin:0 auto 24px;padding:0 16px;max-width:560px;text-align:center;color:#26434f;font:600 15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}</style></head>
 <body>${bar}<div class="mm-paper"><iframe title="${escapeHtml(title)}" sandbox="allow-scripts allow-same-origin" srcdoc="${escapeHtml(sheet)}"></iframe></div>${note ? `<p class="mm-fold">${escapeHtml(note)}</p>` : ""}${fit}</body></html>`;
 }
 
@@ -183,13 +187,15 @@ async function handleRepShowcase(request, env, token, design, format, opts = {})
   if (!data?.menu) return gone();
   const business = data.custom?.name || data.business || "";
   // A menu too long for a tri-fold gets none (owner, Dec 16, 2026: "in the event that a menu is too large to fit onto
-  // a trifold then it needs to be omitted"). The tri-fold shown here is the designed one, the menu page on the three
-  // inside panels, so it is offered only when the planner allows that one (triFoldAsDesigned). A menu the planner can
-  // only fit with the flap or tiny type was squeezed in and cut off ("menu isn't fitting into tri fold and cuts off").
-  // If the check itself fails, the tri-fold stays.
+  // a trifold then it needs to be omitted"), in two steps:
+  //  - No design can hold it: the tri-fold planner finds no size for it, the rule paying customers' menus follow
+  //    (trifold-check.js). The Tri-fold card is left off the All formats page. If the check fails, the card stays.
+  //  - It fits some designs and not others ("It fits in most of the other templates"; Night Market's cards need more
+  //    room): the tri-fold page measures the real layout in the browser, and where the menu overflows the three
+  //    panels even at the smallest type it shows TRI_FOLD_DESIGN_NOTE in place of a cut-off sheet (onScreen overNote).
   const triFoldFits = async (pageHtml, url) => {
     try {
-      return triFoldAsDesigned(await buildTriFoldPdf({ ...parseMenuHtml(pageHtml), qrModules: QRCode.create(url, { errorCorrectionLevel: "M" }).modules, qrUrl: url, planOnly: true }));
+      return Boolean(await buildTriFoldPdf({ ...parseMenuHtml(pageHtml), qrModules: QRCode.create(url, { errorCorrectionLevel: "M" }).modules, qrUrl: url, planOnly: true }));
     } catch { return true; }
   };
   if (!format) {
@@ -227,7 +233,7 @@ async function handleRepShowcase(request, env, token, design, format, opts = {})
   // it sideways"), with a line under it saying how it folds. Only the screen is turned; the printed sheet is unchanged.
   const how = format === "tent"
     ? { turn: true, note: "Fold along the dashed line in the middle, print facing out, and stand it up. Both sides then read right side up." }
-    : format === "trifold" ? { inches: 11 } : {};
+    : format === "trifold" ? { inches: 11, overNote: TRI_FOLD_DESIGN_NOTE } : {};
   return new Response(onScreen(html, token, design, title, how), { status: 200, headers: HEADERS });
 }
 

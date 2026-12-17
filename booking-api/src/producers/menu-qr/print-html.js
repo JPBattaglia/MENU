@@ -309,7 +309,9 @@ ${head.replace("</head>", `<style>${BASE}
       sheet.classList.add("split");
       var split = largest();
       if (whole && split - whole <= 3) { sheet.classList.remove("split"); fits(whole); }
-      else if (!split) fits(7.5);
+      // Nothing fits, even at the smallest type: the page says so, so a preview can leave the tri-fold out instead of
+      // showing it cut off (rep-showcase.js). Card designs need more room than the planner's estimate allows for.
+      else if (!split) { fits(7.5); document.documentElement.setAttribute("data-tri-fold", "over"); }
       // Each panel's dishes sit in the middle of that panel (owner, Nov 12, 2026: "center everything in each section
       // of the trifold"): the browser's columns become three panes, each holding what landed in its column.
       var left = box.getBoundingClientRect().left, step = (box.clientWidth + 0.72 * 96) / 3;
