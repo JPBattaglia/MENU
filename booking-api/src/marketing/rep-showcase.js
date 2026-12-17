@@ -58,15 +58,22 @@ function chrome(token, design, title) {
 function onScreen(html, token, design, title, { inches = 8.5, turn = false, note = "" } = {}) {
   const { css, bar } = chrome(token, design, title);
   const width = Math.round(inches * 96);
-  // The sheet tells this page how tall it came out, once its own layout script and images have settled.
-  const report = `<style>html{overflow:hidden;scrollbar-width:none}</style><script>(function(){function h(){parent.postMessage({mmSheet:Math.ceil(Math.max(document.documentElement.scrollHeight,document.body.scrollHeight))},"*");}window.addEventListener("load",function(){h();setTimeout(h,300);setTimeout(h,1200);});h();})();</script>`;
+  // The sheet tells this page how tall it came out, once its own layout script and images have settled. If the frame
+  // is ever shorter than the sheet, the sheet can still be scrolled inside it, so nothing is out of reach.
+  const report = `<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style><script>(function(){function h(){parent.postMessage({mmSheet:Math.ceil(Math.max(document.documentElement.scrollHeight,document.body.scrollHeight))},"*");}window.addEventListener("load",function(){h();setTimeout(h,300);setTimeout(h,1200);setTimeout(h,3000);});h();})();</script>`;
   const sheet = html.replace("</body>", () => `${report}</body>`);
+  // The frame's height comes from the sheet two ways, since either can fail on some browsers (owner, Dec 16, 2026:
+  // the print menu and tri-fold were cut off after the first letter page's height on his tablet): the sheet's own
+  // message, taken from any source because Safari can leave a sandboxed frame's message without one, and this page
+  // reading the sheet's height itself, which the frame's allow-same-origin permits.
   const fit = `<script>(function(){var W=${width},H=${turn ? 1056 : Math.round(width * 11 / 8.5)},T=${turn ? "true" : "false"},p=document.querySelector(".mm-paper"),f=p.firstChild;
 function fit(){var s=Math.min(1,(window.innerWidth-16)/(T?H:W));f.style.width=W+"px";f.style.height=H+"px";p.style.width=(T?H:W)*s+"px";p.style.height=(T?W:H)*s+"px";f.style.transform=(T?"translateX("+H*s+"px) rotate(90deg) ":"")+"scale("+s+")";}
-window.addEventListener("message",function(e){if(e.source===f.contentWindow&&e.data&&e.data.mmSheet>0&&!T){H=e.data.mmSheet;fit();}});window.addEventListener("resize",fit);fit();})();</script>`;
+function tall(h){h=Math.ceil(Number(h)||0);if(!T&&h>0&&h<60000&&h!==H){H=h;fit();}}
+function look(){try{var d=f.contentDocument;if(d&&d.body)tall(Math.max(d.documentElement.scrollHeight,d.body.scrollHeight));}catch(e){}}
+window.addEventListener("message",function(e){if(e.data&&e.data.mmSheet)tall(e.data.mmSheet);});window.addEventListener("resize",fit);f.addEventListener("load",function(){look();[300,1200,3000,6000].forEach(function(t){setTimeout(look,t);});});fit();look();})();</script>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title>${css}
 <style>body{margin:0;background:#e9eef0}.mm-paper{position:relative;overflow:hidden;margin:12px auto;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.18)}.mm-paper iframe{display:block;border:0;transform-origin:0 0}.mm-fold{margin:0 auto 24px;padding:0 16px;max-width:560px;text-align:center;color:#26434f;font:600 15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}</style></head>
-<body>${bar}<div class="mm-paper"><iframe title="${escapeHtml(title)}" sandbox="allow-scripts" scrolling="no" srcdoc="${escapeHtml(sheet)}"></iframe></div>${note ? `<p class="mm-fold">${escapeHtml(note)}</p>` : ""}${fit}</body></html>`;
+<body>${bar}<div class="mm-paper"><iframe title="${escapeHtml(title)}" sandbox="allow-scripts allow-same-origin" srcdoc="${escapeHtml(sheet)}"></iframe></div>${note ? `<p class="mm-fold">${escapeHtml(note)}</p>` : ""}${fit}</body></html>`;
 }
 
 // The bar's button goes back to the preview with Generate menu and Customize, in the design on screen (owner, Dec 16, 2026).
