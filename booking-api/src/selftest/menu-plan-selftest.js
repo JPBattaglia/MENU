@@ -157,7 +157,7 @@ async function buyAndPay(env, app, holder, { run, base, token, requestId, custom
   let test = holder;
   const first = MENU_DESIGNS[0];
   const design = menuDesignFor(run.design);
-  // The generator: nine designs, Classic first.
+  // The generator: every design, the first one (Original) on screen.
   const opened = await app(new Request(`${base}/api/menu-preview/view/${token}`, { headers: { "User-Agent": "MenuMadeSelfTest (preview check)" } }));
   const openedHtml = await opened.text();
   if (opened.status !== 200 || !openedHtml.includes(`Design 1 of ${MENU_DESIGNS.length}: ${first.label}`) || !openedHtml.includes(CHECK_ITEM)) throw new Error(`The preview didn't open on ${first.label} with the menu (HTTP ${opened.status})`);

@@ -10,6 +10,11 @@
 // The buyer's Customize colour changes only the highlights (accent); headers and headings keep the design's colours.
 
 const MENU_DESIGNS = [
+  // The buyer's own printed menu. First again since Dec 16, 2026 (owner: "Make the Original template the first one that
+  // gets generated"), and named "Original" the same day ("each template has a name except the 12th one just says Your
+  // printed menu"). It was last from Nov 10, 2026 ("the first menu template needs to be the Classic not the plain Your
+  // printed menu"). When the reader saw no style in the photo, this design is the standard plain page.
+  { key: "yours", label: "Original", blurb: "The colours and type of your own printed menu" },
   { key: "classic", label: "Classic", blurb: "Burgundy band, ruled cream paper, framed page",
     style: { paper: "#fbf6ec", text: "#2a2420", heading: "#7a1f2b", accent: "#b8902b", item: "#2a2420", price: "#7a1f2b", title_font: "classic-serif", heading_font: "classic-serif", body_font: "classic-serif", heading_case: "upper", item_case: "as-printed", heading_align: "center", divider: "line", item_layout: "stacked", header: "band", nav: "pills", section: "short", texture: "lines", frame: "line" } },
   { key: "bistro", label: "Bistro Noir", blurb: "Black and gold, framed title, big prices",
@@ -34,8 +39,6 @@ const MENU_DESIGNS = [
     style: { paper: "#fff6ef", text: "#2d2a28", heading: "#14655f", accent: "#e0694a", item: "#2d2a28", price: "#14655f", title_font: "script", heading_font: "rounded-sans", body_font: "rounded-sans", heading_case: "title", item_case: "as-printed", heading_align: "center", divider: "none", item_layout: "stacked", header: "awning", nav: "chips", section: "bracket" } },
   { key: "gazette", label: "Gazette", blurb: "Newspaper front page, typewriter text, ruled columns",
     style: { paper: "#ecebe4", text: "#1c1c1a", heading: "#1c1c1a", accent: "#8c2f25", item: "#1c1c1a", price: "#8c2f25", title_font: "slab", heading_font: "typewriter", body_font: "typewriter", heading_case: "upper", item_case: "as-printed", heading_align: "left", divider: "none", item_layout: "columns", header: "masthead", nav: "links", section: "kicker" } },
-  // Last since Nov 10, 2026 (owner: "the first menu template needs to be the Classic not the plain Your printed menu").
-  { key: "yours", label: "Your printed menu", blurb: "The colours and type of the menu you sent" }
 ];
 // Holiday Menu (owner, Nov 10, 2026): a short-run menu for Christmas or New Year's Eve, on top of whatever menu the
 // business already has. The holiday generator shows only these: three per holiday, plus three that fit either
@@ -78,7 +81,7 @@ function designsFor(occasion) {
 
 // The raw style for a design. "yours" is the reader's own (null when it saw none: the standard page).
 function designStyle(key, menu) {
-  const design = menuDesignFor(key) || MENU_DESIGNS[0];   // an unknown key gets the first design (Classic)
+  const design = menuDesignFor(key) || MENU_DESIGNS[0];   // an unknown key gets the first design (Original)
   return design.style ? { ...design.style } : menu?.style || null;
 }
 

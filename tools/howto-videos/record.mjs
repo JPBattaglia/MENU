@@ -315,7 +315,7 @@ async function menuVideo(local) {
   await s.tap('#tryBtn', { after: 300 });
   await s.page.waitForSelector('#tryStatus a', { timeout: 60000 });
   await s.wait(900);
-  s.cap(E, 'Open your menu. It starts in the Classic design.');
+  s.cap(E, 'Open your menu. It starts in Original: the look of your own menu.');
   const href = await s.page.locator('#tryStatus a').first().getAttribute('href');
   await s.moveTo('#tryStatus a'); await s.page.evaluate(() => window.__howto.tap()); await s.wait(300);
   await s.goto(href);

@@ -58,16 +58,16 @@ test('an upload becomes a watermarked, unprintable phone preview with no QR, and
   assert.match(html, /Garlic Bread/);
   assert.match(html, /Make it live: from \$19\.99\/mo/, 'the price keeps its dollar sign');
   assert.doesNotMatch(html, /Start free/, 'no free plan since Nov 19, 2026');
-  // "Your printed menu" (last of the designs since Nov 10, 2026) keeps the menu's own colours.
+  // "Original", the menu's own look (first of the designs since Dec 16, 2026), keeps the menu's own colours.
   const yours = await (await f.get(`${new URL(out.url).pathname}/yours`)).text();
   assert.match(yours, /--primary: #a8322d/, "the menu's own colour, not black and white; the cream paper colour is skipped");
-  assert.match(yours, /Design 12 of 12: Your printed menu/);
+  assert.match(yours, /Design 1 of 12: Original/);
   assert.match(html, /PREVIEW%20%C2%B7%20NOT%20LIVE/);
   assert.match(html, /@media print/);
-  assert.match(html, /\/api\/menu-preview\/choose\/[a-f0-9]{36}\/classic/, '"Make it live" saves the design on screen first');
+  assert.match(html, /\/api\/menu-preview\/choose\/[a-f0-9]{36}\/yours/, '"Make it live" saves the design on screen first');
   // Inside the Menu-made app the page sits in a frame and the app draws the buttons, so a framed page hides its bar.
   assert.match(html, /mm-framed \.mm-preview/);
-  assert.match(html, /Design 1 of 12: Classic/);
+  assert.match(html, /Design 1 of 12: Original/, 'the preview opens on Original (owner, Dec 16, 2026)');
   assert.doesNotMatch(html, /<svg[^>]*qr|data-qr|\/api\/menu\//i, 'no QR code and no hosted menu address');
   assert.equal(calls.claude, 1);
   assert.equal(calls.email, 1);
@@ -433,8 +433,8 @@ test('the app reads a preview\'s designs, buttons and Customize fields, and its 
   const state = await (await f.get(`/api/menu-preview/state/${token}`)).json();
   assert.equal(state.ok, true);
   assert.equal(state.designs.length, 12);
-  assert.deepEqual([state.designs[0].key, state.designs.at(-1).key, state.design], ['classic', 'yours', 'classic'], 'Classic leads; Your printed menu is last');
-  assert.match(state.designs[0].url, new RegExp(`/api/menu-preview/view/${token}/classic$`));
+  assert.deepEqual([state.designs[0].key, state.designs[1].key, state.designs.at(-1).key, state.design], ['yours', 'classic', 'gazette', 'yours'], 'Original leads, then Classic');
+  assert.match(state.designs[0].url, new RegExp(`/api/menu-preview/view/${token}/yours$`));
   assert.equal(state.next_label, 'Generate menu');
   assert.match(state.choose_label, /^Make it live: from \$19\.99\/mo/);
   assert.equal(state.free, null, 'no Start free in the app either (Nov 19, 2026)');
