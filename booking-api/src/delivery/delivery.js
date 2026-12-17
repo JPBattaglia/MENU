@@ -8,6 +8,7 @@ import { hasProFeatures, menuHostingState } from "../producers/menu-qr/hosting-r
 import { buildPrintMenuPdf, buildQrSheetPdf, buildTableTentPdf, buildTriFoldPdf } from "../producers/menu-qr/print-pdf.js";
 import { qrPng } from "../producers/menu-qr/qr-image.js";
 import { buildTvMenuHtml, qrModulesToSvg, TURN_SECONDS } from "../producers/menu-qr/tv-menu.js";
+import { triFoldAsDesigned } from "../producers/menu-qr/trifold-check.js";
 import { renderMenuPdf } from "../producers/menu-qr/browser-pdf.js";
 import { parseMenuHtml } from "../producers/menu-care/menu-edit.js";
 import { localizedMenuPage } from "../producers/menu-qr/translate.js";
@@ -172,7 +173,7 @@ async function buildPrintFormat(env, format, { pageHtml, parsed, qrUrl }) {
   if (format === "tri-fold.pdf") {
     const plan = input ? await buildTriFoldPdf({ ...input, planOnly: true }) : null;
     if (!plan) return { bytes: null, exact: false };
-    browser = plan.cols === 3 && plan.size >= 9.5;
+    browser = triFoldAsDesigned(plan);
   }
   if (browser) {
     const bytes = await renderMenuPdf(env, format, { pageHtml, qrSvg: qrModulesToSvg(qrModules), qrUrl });

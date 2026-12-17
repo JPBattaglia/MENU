@@ -17,7 +17,7 @@ import { parseJsonOrNull, simplePage } from "../lib/http.js";
 import { escapeHtml } from "../lib/email.js";
 import { buildPrintHtml } from "../producers/menu-qr/print-html.js";
 import { buildTriFoldPdf } from "../producers/menu-qr/print-pdf.js";
-import { TRI_FOLD_NOTE } from "../producers/menu-qr/trifold-check.js";
+import { TRI_FOLD_NOTE, triFoldAsDesigned } from "../producers/menu-qr/trifold-check.js";
 import { buildTvMenuHtml, qrModulesToSvg, TURN_SECONDS } from "../producers/menu-qr/tv-menu.js";
 import { parseMenuHtml } from "../producers/menu-care/menu-edit.js";
 import { menuDesignFor } from "../producers/menu-qr/menu-designs.js";
@@ -183,11 +183,13 @@ async function handleRepShowcase(request, env, token, design, format, opts = {})
   if (!data?.menu) return gone();
   const business = data.custom?.name || data.business || "";
   // A menu too long for a tri-fold gets none (owner, Dec 16, 2026: "in the event that a menu is too large to fit onto
-  // a trifold then it needs to be omitted"), by the rule paying customers' menus already follow (trifold-check.js): the
-  // tri-fold planner finds no readable size for it. If the check itself fails, the tri-fold stays.
+  // a trifold then it needs to be omitted"). The tri-fold shown here is the designed one, the menu page on the three
+  // inside panels, so it is offered only when the planner allows that one (triFoldAsDesigned). A menu the planner can
+  // only fit with the flap or tiny type was squeezed in and cut off ("menu isn't fitting into tri fold and cuts off").
+  // If the check itself fails, the tri-fold stays.
   const triFoldFits = async (pageHtml, url) => {
     try {
-      return Boolean(await buildTriFoldPdf({ ...parseMenuHtml(pageHtml), qrModules: QRCode.create(url, { errorCorrectionLevel: "M" }).modules, qrUrl: url, planOnly: true }));
+      return triFoldAsDesigned(await buildTriFoldPdf({ ...parseMenuHtml(pageHtml), qrModules: QRCode.create(url, { errorCorrectionLevel: "M" }).modules, qrUrl: url, planOnly: true }));
     } catch { return true; }
   };
   if (!format) {
