@@ -168,6 +168,13 @@ test('the other formats follow the online menu: its design colours, and a hidden
   assert.doesNotMatch(tv.html, /<h1>/, 'no name beside the logo');
   assert.match(buildTvMenuHtml({ businessName: 'Proof Cafe', menu, style, hideName: true }).html, /<h1>Proof Cafe<\/h1>/, 'without a logo the name stays');
   assert.doesNotMatch(buildTvMenuHtml({ businessName: 'Proof Cafe', menu }).html, /background-color: #/, 'no stored design: the screen as before');
+  // Owner, Dec 16, 2026: a dark logo on a dark header band could not be seen on the TV screen. It gets the plate the
+  // phone menu gives it; a logo that already stands out is left as it is.
+  const classic = designStyle('classic', menu);
+  const darkLogo = { info: { t: 1, l: 0.04, c: 0.3, b: 0 }, mode: 'auto' };
+  assert.match(buildTvMenuHtml({ businessName: 'Proof Cafe', menu, style: classic, logoDataUri, logo: darkLogo }).html, /<img src="[^"]+" alt="" class="logo-badge" style="--plate: #[0-9a-f]{6}">/);
+  assert.match(buildTvMenuHtml({ businessName: 'Proof Cafe', menu, style: classic, logoDataUri, logo: { info: { t: 1, l: 0.95, c: 0.8, b: 0 }, mode: 'auto' } }).html, /class="logo-none">/);
+  assert.match(buildTvMenuHtml({ businessName: 'Proof Cafe', menu, style: classic, logoDataUri }).html, /class="logo-none">/, 'an unmeasured logo is left alone');
   const input = { businessName: 'Proof Cafe', menu, style, logoDataUri, hideName: true, qrModules: qr, qrUrl: HOSTED };
   assert.equal(await pagesOf(await buildPrintMenuPdf(input)), 1);
   assert.equal(await pagesOf(await buildTriFoldPdf(input)), 2);
