@@ -62,7 +62,13 @@ test('a rep preview shows every format, watermarked and not printable, with no a
   assert.match(trifoldPage, /var W=1056,H=1367,T=false/, 'the tri-fold is a letter sheet on its side');
   const printPage = await (await get(`/api/menu-preview/showcase/${TOKEN}/bistro/print`)).text();
   assert.match(printPage, /var W=816,H=1056,T=false/, 'the print menu is one letter page wide, whatever the screen');
-  assert.match(printPage, /<iframe [^>]*sandbox="allow-scripts"/);
+  assert.match(printPage, /<iframe [^>]*sandbox="allow-scripts allow-same-origin" srcdoc=/);
+  // The frame grows to the sheet's full height two ways (owner, Dec 16, 2026: page 2 was cut off on his tablet), and
+  // is never locked against scrolling.
+  assert.match(printPage, /addEventListener\("message",function\(e\)\{if\(e\.data&&e\.data\.mmSheet\)tall\(e\.data\.mmSheet\);\}\)/, 'the sheet reports its height');
+  assert.match(printPage, /f\.contentDocument/, 'and the page reads it too');
+  assert.doesNotMatch(printPage, /scrolling="no"/);
+  assert.doesNotMatch(sheetOf(printPage), /html\{overflow:hidden/);
   assert.doesNotMatch(printPage, /width:max-content/);
   const print = sheetOf(printPage);
   assert.match(print, /Har gow/);
