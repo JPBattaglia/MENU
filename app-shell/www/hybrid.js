@@ -192,7 +192,36 @@
   // builds from before that never read data.seasonal, so they keep showing the two they have words for.
   // Store listing pictures (scripts/store-screenshots.mjs sets MM_STORE_SHOTS) show the app as it is all year: nothing
   // seasonal, and no pop-up over the screens being photographed (build 86 failed on it, Nov 11, 2026).
-  function seasonal() { return !window.MM_STORE_SHOTS && Array.isArray(data.seasonal) ? data.seasonal : []; }
+  // New Year's look from Dec 26, Pacific (owner, Dec 21, 2026), as holiday-theme.js does on the website: app.css html.hy-nye,
+  // and no Christmas wording, choice or designs once Christmas is over.
+  function newYear() {
+    var today = "";
+    try { today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()); } catch (e) {}
+    return today >= "2026-12-26" && today < "2027-11-01";
+  }
+  function seasonal() {
+    var list = !window.MM_STORE_SHOTS && Array.isArray(data.seasonal) ? data.seasonal : [];
+    var on = newYear(); document.documentElement.classList.toggle("hy-nye", on);
+    if (on) list.forEach(function (g) {
+      if (g.key !== "holiday" || g.newYearDone) return;
+      g.newYearDone = true;
+      function say(o, k) {
+        if (o && typeof o[k] === "string") o[k] = o[k].replace(/Christmas (?:and|or) New Year['\u2019]s Eve menus?/g, "New Year's Eve menu")
+          .replace(/per holiday, or \$\d+ for Christmas and New Year['\u2019]s Eve\. Or/, "or").replace(/ per holiday/g, "");
+      }
+      ["badge", "text", "card_text"].forEach(function (k) { say(g, k); });
+      say(g.strip, "text"); say(g.popup, "price_note");
+      if (g.popup) { g.popup.icons = "\ud83e\udd42\u2728\ud83c\udf89"; g.popup.title = "Get your New Year's Eve menu online"; }
+      if (Array.isArray(g.occasions)) g.occasions = g.occasions.filter(function (o) { return o.key !== "christmas"; });
+      if (g.designs && Array.isArray(g.designs.groups)) {
+        g.designs.groups = g.designs.groups.filter(function (x) { return x.title !== "Christmas"; });
+        g.designs.groups.forEach(function (x) { if (x.title === "Either holiday") x.title = "Also good for New Year's Eve"; });
+        g.designs.title = "Six New Year's Eve designs";
+        g.designs.text = "Your menu is shown in all six, so you can pick the one you like. Tap a design to see it full size.";
+      }
+    });
+    return list;
+  }
   function inSeason(g) { return seasonal().indexOf(g) >= 0; }
   function allGens() { return seasonal().concat(data.generators || []); }
   function genSpec(kind) { return allGens().filter(function (g) { return g.key === kind; })[0] || null; }
