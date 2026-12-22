@@ -7,11 +7,62 @@
   try { early = new URLSearchParams(location.search).get('look') === 'newyear'; } catch (e) { /* old browser */ }
   if (!early && (today < '2026-12-26' || today >= '2027-11-01')) return;
   document.documentElement.classList.add('mm-nye');
+  // Random fireworks instead of falling snow (owner, Dec 21, 2026): each goes up at its own spot, time, size and colour.
+  function fireworks(host, cls) {
+    var cv = document.createElement('canvas'), g = cv.getContext && cv.getContext('2d');
+    if (!g) return;
+    cv.className = cls; cv.setAttribute('aria-hidden', 'true');
+    host.insertBefore(cv, host.firstChild);
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var hues = [['#ffe9a8', '#f0c75e'], ['#ffffff', '#cfd8ff'], ['#ffd0e6', '#ff6fae'], ['#c9f4ff', '#4fd6f0'], ['#e2d2ff', '#a07bff'], ['#ffd9b0', '#ff9d4a']];
+    var w = 0, h = 0, rockets = [], sparks = [], next = 200, last = 0;
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function size() {
+      var d = Math.min(window.devicePixelRatio || 1, 2);
+      w = cv.clientWidth; h = cv.clientHeight; cv.width = w * d; cv.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
+    }
+    function burst(x, y) {
+      var c = hues[Math.floor(Math.random() * hues.length)], n = Math.round(rnd(60, 110)), v = rnd(0.17, 0.36) * (w < 600 ? 0.7 : 1), ring = Math.random() < 0.25, life = rnd(1500, 2400);
+      for (var i = 0; i < n; i++) {
+        var a = i / n * 6.283 + rnd(-0.05, 0.05), s = v * (ring ? rnd(0.93, 1) : Math.sqrt(rnd(0.08, 1)));
+        sparks.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: life * rnd(0.7, 1), c: c[Math.random() < 0.45 ? 0 : 1], r: rnd(1.3, 2.6) });
+      }
+    }
+    function step(ms) {
+      next -= ms;
+      if (next <= 0 && rockets.length < 3) { rockets.push({ x: rnd(0.06, 0.94) * w, y: h + 5, top: rnd(0.12, 0.6) * h, v: rnd(0.5, 0.75) * h / 1000 }); next = rnd(350, 1300); }
+      rockets = rockets.filter(function (r) { r.y -= r.v * ms; if (r.y > r.top) return true; burst(r.x, r.top); return false; });
+      var drag = Math.pow(0.9985, ms);
+      sparks = sparks.filter(function (p) { p.t += ms; p.vx *= drag; p.vy = p.vy * drag + 0.00005 * ms; p.x += p.vx * ms; p.y += p.vy * ms; return p.t < p.life; });
+    }
+    function draw() {
+      // Fade the last frame instead of wiping it, so every spark leaves a glowing trail; wipe once the sky is empty.
+      if (!sparks.length && !rockets.length) { g.clearRect(0, 0, w, h); return; }
+      g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.fillStyle = 'rgba(0,0,0,.13)'; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      rockets.forEach(function (r) { g.globalAlpha = 0.7; g.strokeStyle = '#ffe9a8'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x, r.y + 16); g.stroke(); });
+      sparks.forEach(function (p) {
+        var k = 1 - p.t / p.life; g.globalAlpha = Math.min(1, k * 1.5) * 0.9; g.strokeStyle = p.c; g.lineWidth = p.r;
+        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 30, p.y - p.vy * 30); g.stroke();
+      });
+      g.globalAlpha = 1;
+    }
+    function frame(now) {
+      if (!cv.isConnected) { window.removeEventListener('resize', size); return; }
+      step(Math.min(now - (last || now), 50)); last = now; draw(); requestAnimationFrame(frame);
+    }
+    size(); window.addEventListener('resize', size);
+    // Reduced motion asked: a few bursts drawn once, holding still.
+    if (still) { for (var i = 0; i < 4; i++) burst(rnd(0.1, 0.9) * w, rnd(0.1, 0.6) * h); next = 1e9; for (var j = 0; j < 30; j++) step(20); draw(); window.removeEventListener('resize', size); return; }
+    requestAnimationFrame(frame);
+  }
+  window.MenuMadeFireworks = fireworks;
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('img[src*="MENU-christmas-nav"]').forEach(function (img) {
       img.src = 'MENU-newyear-nav.png';
       if (img.alt) img.alt = "Menu-Made gear in New Year's gold";
     });
+    if (document.body.classList.contains('mm-xmas')) fireworks(document.body, 'mm-fireworks');
     if (document.body.classList.contains('mm-xmas')) document.title = "New Year's Eve Menu with a QR Code — MENU-MADE";
     // Christmas can no longer be ordered: New Year's Eve is the one choice left.
     var pick = document.querySelector('input[name="occasion"][value="newyear"]');

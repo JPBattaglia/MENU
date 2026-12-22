@@ -51,6 +51,7 @@
     var last = document.activeElement;
     var pop = build();
     document.body.appendChild(pop);
+    if (!christmas && window.MenuMadeFireworks) window.MenuMadeFireworks(pop, 'mm-fireworks');
     var card = pop.querySelector('.mm-xmas-card');
     var cta = pop.querySelector('.btn.primary');
     function close() {
