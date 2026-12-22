@@ -265,7 +265,8 @@
       if (Array.isArray(g.occasions)) g.occasions = g.occasions.filter(function (o) { return o.key !== "christmas"; });
       if (g.designs && Array.isArray(g.designs.groups)) {
         g.designs.groups = g.designs.groups.filter(function (x) { return x.title !== "Christmas"; });
-        g.designs.groups.forEach(function (x) { if (x.title === "Either holiday") x.title = "Also good for New Year's Eve"; });
+        g.designs.groups.forEach(function (x) { if (x.title === "Either holiday") x.title = "Also good for New Year's Eve";
+          (x.items || []).forEach(function (it) { ["image", "large"].forEach(function (k) { if (it[k]) it[k] = String(it[k]).replace(/(winterlights|candlelight|silvergold)(-large)?\.webp/, "$1-ny$2.webp"); }); }); });
         g.designs.title = "Six New Year's Eve designs";
         g.designs.text = "Your menu is shown in all six, so you can pick the one you like. Tap a design to see it full size.";
       }

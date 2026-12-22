@@ -64,6 +64,13 @@
     });
     if (document.body.classList.contains('mm-xmas')) fireworks(document.body, 'mm-fireworks');
     if (document.body.classList.contains('mm-xmas')) document.title = "New Year's Eve Menu with a QR Code — MENU-MADE";
+    // The designs that suit either holiday: their samples with a New Year's Eve menu.
+    document.querySelectorAll('.mm-holiday-designs img').forEach(function (img) {
+      var name = (/(winterlights|candlelight|silvergold)\.webp/.exec(img.getAttribute('src')) || [])[1];
+      if (!name) return;
+      img.src = 'assets/holiday/' + name + '-ny.webp';
+      img.dataset.large = 'assets/holiday/' + name + '-ny-large.webp';
+    });
     // Christmas can no longer be ordered: New Year's Eve is the one choice left.
     var pick = document.querySelector('input[name="occasion"][value="newyear"]');
     if (pick) pick.checked = true;
