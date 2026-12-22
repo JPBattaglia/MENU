@@ -3,6 +3,8 @@
 (function () {
   'use strict';
   var imgs = [].slice.call(document.querySelectorAll('.mm-holiday-designs img[data-large]'));
+  // From Dec 26 the Christmas designs are hidden (holiday-theme.js), so the viewer skips them too.
+  if (document.documentElement.classList.contains('mm-nye')) imgs = imgs.filter(function (img) { return !img.closest('.mm-only-xmas'); });
   if (!imgs.length) return;
   var box, pic, title, note, index = 0, last = null;
 

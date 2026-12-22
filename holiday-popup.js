@@ -6,7 +6,7 @@
   // Pacific date as YYYY-MM-DD.
   var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
   if (today > '2026-12-31' || today < '2026-11-01') return;
-  var christmas = today <= '2026-12-25';
+  var christmas = !document.documentElement.classList.contains('mm-nye'); // holiday-theme.js: New Year's from Dec 26
   // Not for visitors who came from a paid ad (Nov 15, 2026): they searched for a QR / online menu, and a full-screen
   // Christmas offer covered the page they clicked for before they saw it. The holiday strip at the top still shows.
   // Remembered for the rest of that visit (sessionStorage), so the Home page doesn't pop it either.
@@ -27,8 +27,8 @@
         '<div class="mm-xmas-icons" aria-hidden="true">' + (christmas ? '🎄🎁❄️' : '🥂✨🎉') + '</div>' +
         '<p class="mm-xmas-kicker">Holiday special</p>' +
         '<h2 id="mmXmasTitle">' + (christmas ? 'Get your Christmas menu online' : 'Get your New Year’s Eve menu online') + '</h2>' +
-        '<p>Your holiday menu as a phone page with its own QR code, a print PDF and a table tent. It sits beside the menu you already have.</p>' +
-        '<div class="mm-xmas-price"><span data-pop-first>$59</span><small>per holiday, or <span data-pop-both>$89</span> for Christmas and New Year’s Eve<span data-pop-early hidden></span>. Or free with any MΞNU plan.</small></div>' +
+        '<p>Your ' + (christmas ? 'holiday' : 'New Year’s Eve') + ' menu as a phone page with its own QR code, a print PDF and a table tent. It sits beside the menu you already have.</p>' +
+        '<div class="mm-xmas-price"><span data-pop-first>$59</span><small>' + (christmas ? 'per holiday, or <span data-pop-both>$89</span> for Christmas and New Year’s Eve<span data-pop-early hidden></span>. Or free with any MΞNU plan.' : 'or free with any MΞNU plan.') + '</small></div>' +
         '<div class="mm-xmas-actions">' +
           '<a class="btn primary" href="holiday-menu.html#try-free" data-cta-label="Holiday popup">See my holiday menu free</a>' +
           '<button class="mm-xmas-later" type="button">Not now</button>' +
@@ -40,9 +40,9 @@
       if (!h) return;
       var m = window.MenuMadeCatalog.money;
       wrap.querySelector('[data-pop-first]').textContent = m(h.first_cents);
-      wrap.querySelector('[data-pop-both]').textContent = m(h.both_cents);
+      var both = wrap.querySelector('[data-pop-both]'); if (both) both.textContent = m(h.both_cents);
       var e = wrap.querySelector('[data-pop-early]');
-      if (h.early_bird) { e.hidden = false; e.textContent = ' (early bird through ' + h.early_bird_ends + ', then ' + m(h.regular_first_cents) + ')'; }
+      if (e && h.early_bird) { e.hidden = false; e.textContent = ' (early bird through ' + h.early_bird_ends + ', then ' + m(h.regular_first_cents) + ')'; }
     }).catch(function () {});
     return wrap;
   }
@@ -51,6 +51,7 @@
     var last = document.activeElement;
     var pop = build();
     document.body.appendChild(pop);
+    if (!christmas && window.MenuMadeFireworks) window.MenuMadeFireworks(pop, 'mm-fireworks');
     var card = pop.querySelector('.mm-xmas-card');
     var cta = pop.querySelector('.btn.primary');
     function close() {

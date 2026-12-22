@@ -163,6 +163,7 @@
     push.listeners = [];
     // A seasonal generator's screens wear the website's holiday look (app.css body.hy-xmas); every other screen doesn't.
     document.body.classList.remove("hy-studio"); document.body.classList.remove("hy-xmas");
+    var oldSky = document.querySelector("body > .hy-fireworks"); if (oldSky) oldSky.parentNode.removeChild(oldSky);
     while (screen.firstChild) screen.removeChild(screen.firstChild);
     var draw = (data.kind === "shop" ? SHOP : SERVICES)[tab];
     if (draw) draw(screen, opts || {});
@@ -192,7 +193,86 @@
   // builds from before that never read data.seasonal, so they keep showing the two they have words for.
   // Store listing pictures (scripts/store-screenshots.mjs sets MM_STORE_SHOTS) show the app as it is all year: nothing
   // seasonal, and no pop-up over the screens being photographed (build 86 failed on it, Nov 11, 2026).
-  function seasonal() { return !window.MM_STORE_SHOTS && Array.isArray(data.seasonal) ? data.seasonal : []; }
+  // New Year's look from Dec 26, Pacific (owner, Dec 21, 2026), as holiday-theme.js does on the website: app.css html.hy-nye,
+  // and no Christmas wording, choice or designs once Christmas is over.
+  function newYear() {
+    var today = "";
+    try { today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()); } catch (e) {}
+    return today >= "2026-12-26" && today < "2027-11-01";
+  }
+  // Random fireworks instead of falling snow (owner, Dec 21, 2026): each goes up at its own spot, time, size and colour.
+  function fireworks(host, cls) {
+    var cv = document.createElement('canvas'), g = cv.getContext && cv.getContext('2d');
+    if (!g) return;
+    cv.className = cls; cv.setAttribute('aria-hidden', 'true');
+    host.insertBefore(cv, host.firstChild);
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var hues = [['#ffe9a8', '#f0c75e'], ['#ffffff', '#cfd8ff'], ['#ffd0e6', '#ff6fae'], ['#c9f4ff', '#4fd6f0'], ['#e2d2ff', '#a07bff'], ['#ffd9b0', '#ff9d4a']];
+    var w = 0, h = 0, rockets = [], sparks = [], next = 200, last = 0;
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function size() {
+      var d = Math.min(window.devicePixelRatio || 1, 2);
+      w = cv.clientWidth; h = cv.clientHeight; cv.width = w * d; cv.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
+    }
+    function burst(x, y) {
+      var c = hues[Math.floor(Math.random() * hues.length)], n = Math.round(rnd(60, 110)), v = rnd(0.17, 0.36) * (w < 600 ? 0.7 : 1), ring = Math.random() < 0.25, life = rnd(1500, 2400);
+      for (var i = 0; i < n; i++) {
+        var a = i / n * 6.283 + rnd(-0.05, 0.05), s = v * (ring ? rnd(0.93, 1) : Math.sqrt(rnd(0.08, 1)));
+        sparks.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: life * rnd(0.7, 1), c: c[Math.random() < 0.45 ? 0 : 1], r: rnd(1.3, 2.6) });
+      }
+    }
+    function step(ms) {
+      next -= ms;
+      if (next <= 0 && rockets.length < 3) { rockets.push({ x: rnd(0.06, 0.94) * w, y: h + 5, top: rnd(0.12, 0.6) * h, v: rnd(0.5, 0.75) * h / 1000 }); next = rnd(350, 1300); }
+      rockets = rockets.filter(function (r) { r.y -= r.v * ms; if (r.y > r.top) return true; burst(r.x, r.top); return false; });
+      var drag = Math.pow(0.9985, ms);
+      sparks = sparks.filter(function (p) { p.t += ms; p.vx *= drag; p.vy = p.vy * drag + 0.00005 * ms; p.x += p.vx * ms; p.y += p.vy * ms; return p.t < p.life; });
+    }
+    function draw() {
+      // Fade the last frame instead of wiping it, so every spark leaves a glowing trail; wipe once the sky is empty.
+      if (!sparks.length && !rockets.length) { g.clearRect(0, 0, w, h); return; }
+      g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.fillStyle = 'rgba(0,0,0,.13)'; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      rockets.forEach(function (r) { g.globalAlpha = 0.7; g.strokeStyle = '#ffe9a8'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x, r.y + 16); g.stroke(); });
+      sparks.forEach(function (p) {
+        var k = 1 - p.t / p.life; g.globalAlpha = Math.min(1, k * 1.5) * 0.9; g.strokeStyle = p.c; g.lineWidth = p.r;
+        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 30, p.y - p.vy * 30); g.stroke();
+      });
+      g.globalAlpha = 1;
+    }
+    function frame(now) {
+      if (!cv.isConnected) { window.removeEventListener('resize', size); return; }
+      step(Math.min(now - (last || now), 50)); last = now; draw(); requestAnimationFrame(frame);
+    }
+    size(); window.addEventListener('resize', size);
+    // Reduced motion asked: a few bursts drawn once, holding still.
+    if (still) { for (var i = 0; i < 4; i++) burst(rnd(0.1, 0.9) * w, rnd(0.1, 0.6) * h); next = 1e9; for (var j = 0; j < 30; j++) step(20); draw(); window.removeEventListener('resize', size); return; }
+    requestAnimationFrame(frame);
+  }
+  function seasonal() {
+    var list = !window.MM_STORE_SHOTS && Array.isArray(data.seasonal) ? data.seasonal : [];
+    var on = newYear(); document.documentElement.classList.toggle("hy-nye", on);
+    if (on) list.forEach(function (g) {
+      if (g.key !== "holiday" || g.newYearDone) return;
+      g.newYearDone = true;
+      function say(o, k) {
+        if (o && typeof o[k] === "string") o[k] = o[k].replace(/Christmas (?:and|or) New Year['\u2019]s Eve menus?/g, "New Year's Eve menu")
+          .replace(/per holiday, or \$\d+ for Christmas and New Year['\u2019]s Eve\. Or/, "or").replace(/ per holiday/g, "");
+      }
+      ["badge", "text", "card_text"].forEach(function (k) { say(g, k); });
+      say(g.strip, "text"); say(g.popup, "price_note");
+      if (g.popup) { g.popup.icons = "\ud83e\udd42\u2728\ud83c\udf89"; g.popup.title = "Get your New Year's Eve menu online"; }
+      if (Array.isArray(g.occasions)) g.occasions = g.occasions.filter(function (o) { return o.key !== "christmas"; });
+      if (g.designs && Array.isArray(g.designs.groups)) {
+        g.designs.groups = g.designs.groups.filter(function (x) { return x.title !== "Christmas"; });
+        g.designs.groups.forEach(function (x) { if (x.title === "Either holiday") x.title = "Also good for New Year's Eve";
+          (x.items || []).forEach(function (it) { ["image", "large"].forEach(function (k) { if (it[k]) it[k] = String(it[k]).replace(/(winterlights|candlelight|silvergold)(-large)?\.webp/, "$1-ny$2.webp"); }); }); });
+        g.designs.title = "Six New Year's Eve designs";
+        g.designs.text = "Your menu is shown in all six, so you can pick the one you like. Tap a design to see it full size.";
+      }
+    });
+    return list;
+  }
   function inSeason(g) { return seasonal().indexOf(g) >= 0; }
   function allGens() { return seasonal().concat(data.generators || []); }
   function genSpec(kind) { return allGens().filter(function (g) { return g.key === kind; })[0] || null; }
@@ -767,7 +847,7 @@
       var go = button(p.action, "hy-btn hy-btn-big", function () { close(); openGenerator(g.key); }); card.appendChild(go);
       card.appendChild(button(p.later || "Not now", "hy-link", close));
       pop.appendChild(card); pop.addEventListener("click", function (ev) { if (ev.target === pop) close(); });
-      document.body.appendChild(pop); document.body.classList.add("hy-sheet-open");
+      document.body.appendChild(pop); if (newYear()) fireworks(pop, "hy-fireworks"); document.body.classList.add("hy-sheet-open");
       try { go.focus(); } catch (e) {}
     }, 3000);
   }
@@ -842,7 +922,7 @@
       document.body.classList.remove("hy-studio");
       var g = gen.kind ? genSpec(gen.kind) : null;
       if (!g) { gen = { kind: null, step: "choose" }; chooser(s); return; }
-      if (inSeason(g)) document.body.classList.add("hy-xmas");
+      if (inSeason(g)) { document.body.classList.add("hy-xmas"); if (newYear() && !document.querySelector("body > .hy-fireworks")) fireworks(document.body, "hy-fireworks"); }
       if (gen.step === "studio" && gen.token) { studio(s, g); return; }
       if (gen.step === "busy") { s.appendChild(header(g.title, gen.business || "")); s.appendChild(busyScreen(gen.line ? [gen.line] : g.busy || ["Working…"], gen.line ? "A few minutes: every page of your website is read and rebuilt in each design." : g.wait)); return; }
       genForm(s, g); gen.error = "";

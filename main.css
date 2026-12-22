@@ -3344,3 +3344,33 @@ html.mm-lightbox-open { overflow: hidden; }
 .mm-setup-waiver strong { color: #f6d983; }
 .mm-allergen-card h2{margin-top:0}
 .mm-allergen-tick{font-weight:700;margin:6px 0}
+
+/* New Year's look (owner, Dec 21, 2026): from Dec 26 the holiday special changes from Christmas to New Year's Eve.
+   holiday-theme.js puts .mm-nye on <html>; these rules then repaint the Christmas look above: midnight blue, gold and
+   champagne, random fireworks instead of snow. .mm-only-xmas / .mm-only-nye swap the wording. */
+html:not(.mm-nye) .mm-only-nye, html.mm-nye .mm-only-xmas { display: none !important; }
+html.mm-nye body.mm-xmas { --bg: #14163a; --bg-deep: #07080f; --nav: #0b0c1f; --brand: #f0c75e; --panel: #1c1f4a; --panel-strong: #2a2466; --muted: #e9e6f5; }
+html.mm-nye body.mm-xmas .header { background: rgba(9,10,27,.97); }
+html.mm-nye body.mm-xmas .header::after { background: linear-gradient(90deg, #c8932b, #ffe9a8 18%, #f0c75e 36%, #fff6d8 50%, #f0c75e 64%, #ffe9a8 82%, #c8932b); }
+html.mm-nye body.mm-xmas .btn.primary, html.mm-nye body.mm-xmas input[type="file"]::file-selector-button, html.mm-nye .mm-xmas-pop .btn.primary, html.mm-nye .mm-holiday-strip .btn.primary, html.mm-nye .mm-holiday-strip.mm-strip-btn-left .btn.primary, html.mm-nye body.mm-xmas .nav-cta { background: linear-gradient(135deg, #ffe9a8, #f0c75e 45%, #c8932b); color: #14163a !important; border-color: #ffe9a8; text-shadow: none; }
+html.mm-nye body.mm-xmas .pill { background: #f0c75e; color: #14163a; }
+html.mm-nye body.mm-xmas .pill::before { content: "✨ "; }
+html.mm-nye body.mm-xmas .service-profile-plan, html.mm-nye body.mm-xmas .service-scope-note, html.mm-nye body.mm-xmas .mm-try { background: rgba(20,22,58,.66); box-shadow: 0 0 0 6px rgba(240,199,94,.2), 0 18px 40px rgba(0,0,0,.45); }
+html.mm-nye body.mm-xmas .mm-occasion label { background: rgba(240,199,94,.14); }
+html.mm-nye body.mm-xmas .mm-occasion input { accent-color: #f0c75e; }
+html.mm-nye body.mm-xmas .cta { background: linear-gradient(120deg, #2a2466, #0b0c1f); }
+html.mm-nye body.mm-xmas .footer { background: #07080f; border-image: linear-gradient(90deg, #c8932b, #ffe9a8 18%, #f0c75e 36%, #fff6d8 50%, #f0c75e 64%, #ffe9a8 82%, #c8932b) 6; }
+html.mm-nye .mm-holiday-strip { background: radial-gradient(520px 160px at 50% 0%, rgba(240,199,94,.24), transparent 70%) padding-box, linear-gradient(115deg, #2a2466 0%, #14163a 45%, #07080f 100%) padding-box, linear-gradient(90deg, #c8932b, #ffe9a8 18%, #f0c75e 36%, #fff6d8 50%, #f0c75e 64%, #ffe9a8 82%, #c8932b) border-box; }
+html.mm-nye .mm-holiday-strip::before { content: "🥂"; }
+html.mm-nye .service-card[data-code="HOLIDAY_MENU"] { background: linear-gradient(150deg, rgba(42,36,102,.85), rgba(7,8,15,.9)); }
+html.mm-nye .service-card[data-code="HOLIDAY_MENU"] h3::before { content: "🥂 "; }
+html.mm-nye .mm-holiday-both, html.mm-nye .mm-holiday-paid { background: rgba(240,199,94,.14); }
+html.mm-nye .mm-xmas-pop, html.mm-nye .mm-lightbox { background: rgba(5,6,18,.8); }
+html.mm-nye .mm-xmas-card { background: radial-gradient(420px 260px at 50% 0%, rgba(240,199,94,.28), transparent 70%), linear-gradient(170deg, #2a2466 0%, #14163a 48%, #080914 100%); box-shadow: 0 0 0 8px rgba(240,199,94,.2), 0 30px 70px rgba(0,0,0,.6); }
+html.mm-nye .mm-xmas-card::before { background: linear-gradient(90deg, #c8932b, #ffe9a8 18%, #f0c75e 36%, #fff6d8 50%, #f0c75e 64%, #ffe9a8 82%, #c8932b); }
+html.mm-nye .mm-lightbox-panel { background: #0b0c1f; }
+html.mm-nye .mm-holiday-strip { border-width: 4px; }
+html.mm-nye .mm-xmas-card::before { height: 6px; }
+html.mm-nye body.mm-xmas::before, html.mm-nye body.mm-xmas::after, html.mm-nye:has(body.mm-xmas)::after, html.mm-nye .mm-xmas-pop::before { content: none; }
+.mm-fireworks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.mm-xmas-pop > .mm-fireworks { z-index: 0; }
