@@ -25,7 +25,7 @@
       var c = hues[Math.floor(Math.random() * hues.length)], n = Math.round(rnd(60, 110)), v = rnd(0.17, 0.36) * (w < 600 ? 0.7 : 1), ring = Math.random() < 0.25, life = rnd(1500, 2400);
       for (var i = 0; i < n; i++) {
         var a = i / n * 6.283 + rnd(-0.05, 0.05), s = v * (ring ? rnd(0.93, 1) : Math.sqrt(rnd(0.08, 1)));
-        sparks.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: life * rnd(0.7, 1), c: c[Math.random() < 0.45 ? 0 : 1], r: rnd(1.3, 2.6) });
+        sparks.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, mark: 0, trail: [[x, y]], life: life * rnd(0.7, 1), c: c[Math.random() < 0.45 ? 0 : 1], r: rnd(1.3, 2.6) });
       }
     }
     function step(ms) {
@@ -33,17 +33,19 @@
       if (next <= 0 && rockets.length < 3) { rockets.push({ x: rnd(0.06, 0.94) * w, y: h + 5, top: rnd(0.12, 0.6) * h, v: rnd(0.5, 0.75) * h / 1000 }); next = rnd(350, 1300); }
       rockets = rockets.filter(function (r) { r.y -= r.v * ms; if (r.y > r.top) return true; burst(r.x, r.top); return false; });
       var drag = Math.pow(0.9985, ms);
-      sparks = sparks.filter(function (p) { p.t += ms; p.vx *= drag; p.vy = p.vy * drag + 0.00005 * ms; p.x += p.vx * ms; p.y += p.vy * ms; return p.t < p.life; });
+      sparks = sparks.filter(function (p) { p.t += ms; p.vx *= drag; p.vy = p.vy * drag + 0.00005 * ms; p.x += p.vx * ms; p.y += p.vy * ms; if (p.t - p.mark >= 32) { p.mark = p.t; p.trail.push([p.x, p.y]); if (p.trail.length > 9) p.trail.shift(); } return p.t < p.life; });
     }
     function draw() {
-      // Fade the last frame instead of wiping it, so every spark leaves a glowing trail; wipe once the sky is empty.
-      if (!sparks.length && !rockets.length) { g.clearRect(0, 0, w, h); return; }
-      g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.fillStyle = 'rgba(0,0,0,.13)'; g.fillRect(0, 0, w, h);
-      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-      rockets.forEach(function (r) { g.globalAlpha = 0.7; g.strokeStyle = '#ffe9a8'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x, r.y + 16); g.stroke(); });
+      // Wiped every frame, so nothing is left behind; each spark's trail is drawn from the places it has just been.
+      g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      rockets.forEach(function (r) {
+        g.strokeStyle = '#ffe9a8'; g.lineWidth = 1.6;
+        for (var i = 0; i < 4; i++) { g.globalAlpha = 0.7 - i * 0.17; g.beginPath(); g.moveTo(r.x, r.y + i * 14); g.lineTo(r.x, r.y + i * 14 + 14); g.stroke(); }
+      });
       sparks.forEach(function (p) {
-        var k = 1 - p.t / p.life; g.globalAlpha = Math.min(1, k * 1.5) * 0.9; g.strokeStyle = p.c; g.lineWidth = p.r;
-        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 30, p.y - p.vy * 30); g.stroke();
+        var k = Math.min(1, (1 - p.t / p.life) * 1.5) * 0.9, q = p.trail, n = q.length;
+        g.strokeStyle = p.c; g.lineWidth = p.r;
+        for (var i = n - 1; i > 0; i--) { g.globalAlpha = k * i / n; g.beginPath(); g.moveTo(q[i][0], q[i][1]); g.lineTo(q[i - 1][0], q[i - 1][1]); g.stroke(); }
       });
       g.globalAlpha = 1;
     }
