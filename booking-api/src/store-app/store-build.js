@@ -289,16 +289,22 @@ async function scheduleYearlyRebuilds(env, now = Date.now(), { force = false } =
 // back"): from Jan 1 to Jan 7 (Pacific) each 5-minute tick checks once per app and year; an app with a holiday icon
 // that is LIVE is queued for a rebuild, which draws the regular icon again. Not LIVE yet (in review, say) = tried on
 // the next tick. The owner still gets the usual store listing email to approve before anything goes to the stores.
+// Owner, Dec 23, 2026: a window marked switch_in (the New Year's gold gear from Dec 26) is switched in the same way:
+// from its first day to its last, once per app and year, a LIVE app is queued so the new build draws it.
 async function holidayIconRebuilds(env, now = Date.now()) {
   if (!env.DB) return { queued: 0 };
   const day = pacificDay(now);
-  if (day.slice(5) > "01-07") return { queued: 0 };
+  const md = day.slice(5);
   let queued = 0;
   for (const [bundle, key] of HYBRID_BUNDLES) {
-    if (!HOLIDAY_ICONS[key]) continue;
-    const mark = `holiday_icon_rebuild/${key}/${day.slice(0, 4)}`;
+    const windows = HOLIDAY_ICONS[key] || [];
+    if (!windows.length) continue;
+    const switching = windows.find((h) => h.switch_in && md >= h.from && md <= h.to);
+    if (!switching && md > "01-07") continue;
+    const mark = switching ? `holiday_icon_rebuild/${key}/${switching.name}/${day.slice(0, 4)}` : `holiday_icon_rebuild/${key}/${day.slice(0, 4)}`;
     if (await env.DB.prepare(`SELECT 1 FROM worker_settings WHERE key = ?`).bind(mark).first()) continue;
-    const r = await env.DB.prepare(`UPDATE store_apps SET status = 'READY_TO_BUILD', note = 'Holiday icon back to regular', updated_at = ? WHERE bundle_id = ? AND status = 'LIVE'`).bind(nowIso(), bundle).run();
+    const note = switching ? `Holiday icon: ${switching.name}` : "Holiday icon back to regular";
+    const r = await env.DB.prepare(`UPDATE store_apps SET status = 'READY_TO_BUILD', note = ?, updated_at = ? WHERE bundle_id = ? AND status = 'LIVE'`).bind(note, nowIso(), bundle).run();
     if (!r.meta?.changes) continue;
     queued += r.meta.changes;
     await env.DB.prepare(`INSERT INTO worker_settings (key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO NOTHING`).bind(mark, nowIso()).run();

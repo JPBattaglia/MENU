@@ -273,7 +273,13 @@ test('app opens are counted per app, phone type and day, only from the apps them
 test('the MΞNU icon is the Christmas gear from Nov 13 to Dec 31 (Pacific), the regular gear otherwise; Nino has none', () => {
   const at = (iso) => hybrid.hybridLookForBundle('com.menumade.menumade', Date.parse(iso)).icon_file;
   assert.equal(at('2026-11-14T06:30:00Z'), 'assets/own-apps/menumade-icon-logo-xmas.png');
-  assert.equal(at('2027-01-01T07:30:00Z'), 'assets/own-apps/menumade-icon-logo-xmas.png', 'still Dec 31 in San Francisco');
+  // Owner, Dec 23, 2026: the New Year's gold gear from Dec 26 to Dec 31, deep teal all the way through.
+  assert.equal(at('2026-12-26T07:30:00Z'), 'assets/own-apps/menumade-icon-logo-xmas.png', 'still Dec 25 in San Francisco');
+  assert.equal(at('2026-12-26T08:30:00Z'), 'assets/own-apps/menumade-icon-logo-newyear.png');
+  assert.equal(at('2027-01-01T07:30:00Z'), 'assets/own-apps/menumade-icon-logo-newyear.png', 'still Dec 31 in San Francisco');
+  const ny = hybrid.hybridLookForBundle('com.menumade.menumade', Date.parse('2026-12-28T20:00:00Z'));
+  assert.deepEqual([ny.icon_bg, ny.icon_pad, ny.icon_pad_android, ny.name, ny.switch_in], ['#012a30', 0.09, 0.2, undefined, undefined]);
+  assert.ok(existsSync(new URL('../assets/own-apps/menumade-icon-logo-newyear.png', import.meta.url)));
   assert.equal(at('2027-01-01T08:30:00Z'), 'assets/own-apps/menumade-icon-gear-2027.png');
   assert.equal(at('2027-11-12T20:00:00Z'), 'assets/own-apps/menumade-icon-gear-2027.png');
   // Owner, Dec 23, 2026: from Jan 1 the sticker gear, "a little bigger"; the Christmas gear keeps its own margins.
@@ -292,15 +298,18 @@ test('Jan 1: a LIVE app with a holiday icon is queued once for a rebuild (regula
   const env = { DB: { prepare: (sql) => ({ bind: (...a) => ({
     first: async () => (/FROM worker_settings/.test(sql) && marks.has(a[0]) ? { 1: 1 } : null),
     run: async () => {
-      if (/UPDATE store_apps/.test(sql)) { updates.push(a[1]); return { meta: { changes: a[1] === 'com.menumade.menumade' ? 1 : 0 } }; }
+      if (/UPDATE store_apps/.test(sql)) { updates.push(a.at(-1)); return { meta: { changes: a.at(-1) === 'com.menumade.menumade' ? 1 : 0 } }; }
       if (/INSERT INTO worker_settings/.test(sql)) marks.add(a[0]);
       return { meta: { changes: 1 } };
     }
   }) }) } };
   assert.equal((await holidayIconRebuilds(env, Date.parse('2026-12-20T20:00:00Z'))).queued, 0);
-  assert.equal(updates.length, 0, 'nothing touched before Jan 1');
+  assert.equal(updates.length, 0, 'nothing touched before Dec 26');
+  // Dec 26: the New Year's gold gear is switched in, once.
+  assert.equal((await holidayIconRebuilds(env, Date.parse('2026-12-26T18:00:00Z'))).queued, 1);
+  assert.equal((await holidayIconRebuilds(env, Date.parse('2026-12-27T18:00:00Z'))).queued, 0, 'once for the New Year window');
   assert.equal((await holidayIconRebuilds(env, Date.parse('2027-01-01T18:00:00Z'))).queued, 1);
-  assert.deepEqual(updates, ['com.menumade.menumade'], 'only the app with a holiday icon');
+  assert.deepEqual(updates, ['com.menumade.menumade', 'com.menumade.menumade'], 'only the app with a holiday icon');
   assert.equal((await holidayIconRebuilds(env, Date.parse('2027-01-01T18:05:00Z'))).queued, 0, 'once a year');
   assert.equal((await holidayIconRebuilds(env, Date.parse('2027-01-09T18:00:00Z'))).queued, 0);
 });
