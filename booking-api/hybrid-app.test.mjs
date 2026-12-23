@@ -274,8 +274,14 @@ test('the MΞNU icon is the Christmas gear from Nov 13 to Dec 31 (Pacific), the 
   const at = (iso) => hybrid.hybridLookForBundle('com.menumade.menumade', Date.parse(iso)).icon_file;
   assert.equal(at('2026-11-14T06:30:00Z'), 'assets/own-apps/menumade-icon-logo-xmas.png');
   assert.equal(at('2027-01-01T07:30:00Z'), 'assets/own-apps/menumade-icon-logo-xmas.png', 'still Dec 31 in San Francisco');
-  assert.equal(at('2027-01-01T08:30:00Z'), 'assets/own-apps/menumade-icon-logo.png');
-  assert.equal(at('2027-11-12T20:00:00Z'), 'assets/own-apps/menumade-icon-logo.png');
+  assert.equal(at('2027-01-01T08:30:00Z'), 'assets/own-apps/menumade-icon-gear-2027.png');
+  assert.equal(at('2027-11-12T20:00:00Z'), 'assets/own-apps/menumade-icon-gear-2027.png');
+  // Owner, Dec 23, 2026: from Jan 1 the sticker gear, "a little bigger"; the Christmas gear keeps its own margins.
+  const look = (iso) => hybrid.hybridLookForBundle('com.menumade.menumade', Date.parse(iso));
+  assert.deepEqual([look('2027-01-02T20:00:00Z').icon_pad, look('2027-01-02T20:00:00Z').icon_pad_android], [0.09, 0.2]);
+  assert.deepEqual([look('2026-12-20T20:00:00Z').icon_pad, look('2026-12-20T20:00:00Z').icon_pad_android], [0.14, 0.24]);
+  assert.equal(look('2026-12-20T20:00:00Z').from, undefined, 'the window dates are not part of the look');
+  assert.ok(existsSync(new URL('../assets/own-apps/menumade-icon-gear-2027.png', import.meta.url)));
   assert.equal(hybrid.hybridLookForBundle('com.menumade.ninobattaglia', Date.parse('2026-12-01T20:00:00Z')).icon_file, 'assets/own-apps/nino-icon-logo.png');
   assert.equal(hybrid.hybridLookForBundle('com.menumade.menumade', Date.parse('2026-12-01T20:00:00Z')).icon_bg, '#012a30');
 });
