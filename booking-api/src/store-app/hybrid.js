@@ -479,16 +479,21 @@ const HYBRID_LOOK = {
 // snowy holly wreath, through Dec 31, then back to the regular gear). A build made inside the window (Pacific
 // dates, month-day) draws the holiday picture; the first build after it draws the regular one again. The worker's
 // tick queues that rebuild on Jan 1 (holidayIconRebuilds in store-build.js), so the icon goes back by itself.
+// Owner, Dec 23, 2026: the New Year's gold sparkle gear (the website's New Year's nav gear, MENU-newyear-nav.png,
+// redrawn at 1024 px: gold glitter gear, purple bars with gold edges, deep teal "all the way through") from Dec 26,
+// switched in by the rebuild holidayIconRebuilds queues that day (switch_in), then the regular icon on Jan 1.
+// Each app's windows are in date order and must not overlap.
 const HOLIDAY_ICONS = {
-  // icon_pad / icon_pad_android: the margins the Christmas gear was drawn with (the defaults then), kept when the
-  // regular icon's margins changed on Dec 23, 2026.
-  menumade: { icon_file: "assets/own-apps/menumade-icon-logo-xmas.png", icon_pad: 0.14, icon_pad_android: 0.24, from: "11-13", to: "12-31" }
+  menumade: [
+    // icon_pad / icon_pad_android: the margins the Christmas gear was drawn with (the defaults then), kept when the
+    // regular icon's margins changed on Dec 23, 2026.
+    { name: "christmas", icon_file: "assets/own-apps/menumade-icon-logo-xmas.png", icon_pad: 0.14, icon_pad_android: 0.24, from: "11-13", to: "12-25" },
+    { name: "newyear", icon_file: "assets/own-apps/menumade-icon-logo-newyear.png", icon_bg: "#012a30", icon_pad: 0.09, icon_pad_android: 0.2, from: "12-26", to: "12-31", switch_in: true }
+  ]
 };
 const holidayIconOn = (key, now = Date.now()) => {
-  const h = HOLIDAY_ICONS[key];
-  if (!h) return null;
   const md = pacificDay(now).slice(5);
-  return md >= h.from && md <= h.to ? h : null;
+  return (HOLIDAY_ICONS[key] || []).find((h) => md >= h.from && md <= h.to) || null;
 };
 const hybridLookForBundle = (bundleId, now = Date.now()) => {
   const key = HYBRID_BUNDLES.get(String(bundleId || ""));
@@ -496,7 +501,7 @@ const hybridLookForBundle = (bundleId, now = Date.now()) => {
   if (!look) return null;
   const h = holidayIconOn(key, now);
   if (!h) return look;
-  const { from, to, ...holiday } = h;
+  const { from, to, name, switch_in, ...holiday } = h;
   return { ...look, ...holiday };
 };
 const hybridUrlForBundle = (bundleId) => hybridUrl(HYBRID_BUNDLES.get(String(bundleId || "")) || "");
