@@ -439,7 +439,13 @@ const HYBRID_LOOK = {
   // the brand teal #013f45 was too close to the gear's cyan). Of five shown he picked the second, #012a30 ("B").
   // icon_file: the gear brightened for the icon only (owner, Nov 10, 2026, after the darker background: "the logo
   // needs to be brighter"); made from MENU=.png (brightness 1.6, contrast 1.05, colour 1.15). In the app the gear is unchanged.
-  menumade: { logo_url: `${MM}/MENU%3D.png`, label: "M\u039eNU", icon_bg: "#012a30", icon_file: "assets/own-apps/menumade-icon-logo.png" },
+  // Superseded Dec 23, 2026 (owner, from Jan 1, after the Christmas icon): his MENU-logo-sticker-1.5in gear (Dropbox
+  // MENU site/Flyer), the gear brightened to cyan, the MΞNU wording taken out of the middle bar ("Plain no text": too
+  // small to read on a phone), and the centre behind the bars filled dark red #4a0008 on the deep teal icon_bg. He
+  // picked it from mock-ups as "t2", then "a little bigger": icon_pad 0.09 (the gear 82% of the icon), and 0.2 on
+  // Android (60%, inside the launcher's safe circle). The old file stays for builds that still ask for it.
+  menumade: { logo_url: `${MM}/MENU%3D.png`, label: "M\u039eNU", icon_bg: "#012a30", icon_file: "assets/own-apps/menumade-icon-gear-2027.png",
+    icon_pad: 0.09, icon_pad_android: 0.2 },
   // Owner, Nov 8: the logo animation plays once as the app opens (no sound); the ring of fire N (clip #6, NinoGif1,
   // background removed) shows whenever something is loading. Nov 10, 2026: "Replace splash with this one", his
   // Neon_Light_Rays_Intro_720p.mp4 (the red and black logo lighting up, 5 seconds, upright 720 x 1280), re-encoded
@@ -474,7 +480,9 @@ const HYBRID_LOOK = {
 // dates, month-day) draws the holiday picture; the first build after it draws the regular one again. The worker's
 // tick queues that rebuild on Jan 1 (holidayIconRebuilds in store-build.js), so the icon goes back by itself.
 const HOLIDAY_ICONS = {
-  menumade: { icon_file: "assets/own-apps/menumade-icon-logo-xmas.png", from: "11-13", to: "12-31" }
+  // icon_pad / icon_pad_android: the margins the Christmas gear was drawn with (the defaults then), kept when the
+  // regular icon's margins changed on Dec 23, 2026.
+  menumade: { icon_file: "assets/own-apps/menumade-icon-logo-xmas.png", icon_pad: 0.14, icon_pad_android: 0.24, from: "11-13", to: "12-31" }
 };
 const holidayIconOn = (key, now = Date.now()) => {
   const h = HOLIDAY_ICONS[key];
@@ -487,7 +495,9 @@ const hybridLookForBundle = (bundleId, now = Date.now()) => {
   const look = HYBRID_LOOK[key];
   if (!look) return null;
   const h = holidayIconOn(key, now);
-  return h ? { ...look, icon_file: h.icon_file } : look;
+  if (!h) return look;
+  const { from, to, ...holiday } = h;
+  return { ...look, ...holiday };
 };
 const hybridUrlForBundle = (bundleId) => hybridUrl(HYBRID_BUNDLES.get(String(bundleId || "")) || "");
 
