@@ -230,20 +230,25 @@ async function renderOverlays(captions, dir) {
   return { frame, strips };
 }
 
-// The opening card and poster (owner, Nov 15, 2026: "Use this"): his MΞNU logo on its deep red, the video's name
-// under it. brand/menu-logo-red.jpg is his artwork, trimmed of the screenshot edge.
+// The opening card and poster (owner, Dec 22, 2026: "change the red image that starts every instructual video to the
+// newer one we made for the postcard flyers"): the postcard front, brand/menu-postcard-front.png ("Your menu on any
+// device" over the MΞNU logo on its deep red), with the video's name in place of the card's "Scan the code on the
+// back" line, which is only for the printed card. Replaced Nov 15's brand/menu-logo-red.jpg.
 const TITLE_SECONDS = 2.5;
 async function titleCard(title, file) {
-  const logo = `data:image/jpeg;base64,${readFileSync(new URL('./brand/menu-logo-red.jpg', import.meta.url)).toString('base64')}`;
+  const art = `data:image/png;base64,${readFileSync(new URL('./brand/menu-postcard-front.png', import.meta.url)).toString('base64')}`;
   const browser = await chromium.launch({ channel: process.env.HOWTO_CHROME_CHANNEL || 'chrome' }).catch(() => chromium.launch());
   const page = await browser.newPage({ viewport: { width: W, height: H } });
-  await page.setContent(`<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&display=block"><style>
-    html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(#600400,#3a0000)}
-    img{position:absolute;left:0;top:0;width:${W}px;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}
-    p{position:absolute;left:0;right:0;top:880px;margin:0;text-align:center;font:700 64px/1.1 Philosopher,Georgia,serif;letter-spacing:1px;
-      color:#eaf6fb;text-shadow:0 2px 0 #0a3f55,0 8px 24px rgba(0,0,0,.55)}
-    small{display:block;margin-top:14px;font:400 30px Philosopher,Georgia,serif;letter-spacing:3px;color:#bfe3ef;text-transform:uppercase}
-  </style></head><body><img src="${logo}"><p>${title}<small>How it works · captioned, no sound</small></p></body></html>`, { waitUntil: 'load' });
+  // The postcard is 1152x768; its heading and logo sit in rows 60-560, shown here 1.5x (1728 wide), the rest of
+  // the card (the printed-only line) left out. Its red is near-flat #6c0000, so the page wears the same.
+  await page.setContent(`<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=block"><style>
+    html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#7c0000,#6c0000 55%,#640000)}
+    .art{position:absolute;left:${(W - 1728) / 2}px;top:30px;width:1728px;height:750px;background:url(${art}) 0 -90px/1728px 1152px no-repeat;
+      -webkit-mask:linear-gradient(#000 88%,transparent);mask:linear-gradient(#000 88%,transparent)}
+    p{position:absolute;left:0;right:0;top:820px;margin:0;text-align:center;font:700 66px/1.1 Inter,Arial,sans-serif;letter-spacing:1px;
+      color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.45)}
+    small{display:block;margin-top:20px;font:600 30px Inter,Arial,sans-serif;letter-spacing:4px;color:#f3dede;text-transform:uppercase}
+  </style></head><body><div class="art"></div><p>${title}<small>How it works · captioned, no sound</small></p></body></html>`, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: file, type: 'jpeg', quality: 90 });
   await browser.close();
