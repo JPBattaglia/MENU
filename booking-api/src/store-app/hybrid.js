@@ -147,13 +147,13 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
     // Home (owner, Nov 10, 2026: "looks wrong and needs to be better since it's the first thing a user sees"):
     // a picture, what the app does in one line, the two generators, real work, then the steps and plans.
     hero: {
-      title: "Your menu and your website, made from the menu you already have",
-      text: "Upload a PDF or a photo of your menu. See it as a phone menu and as a whole website, free, before you checkout.",
+      title: "Put your menu online yourself, in three steps",
+      text: "Upload a PDF or a photo of your menu, pick a design and see it on a phone, free, before you checkout.",
       image: `${MM}/home-digital-presence.webp`, action: "Try a free menu preview"
     },
     steps: [
       { title: "Upload your menu", text: "A PDF, a photo or a link to your menu" },
-      { title: "Pick a design", text: "Twelve for your menu, twelve for your website" },
+      { title: "Pick a design", text: "See your own menu in twelve of them" },
       { title: "Make it live", text: "Checkout only when it looks right" }
     ],
     // The two generators (the Preview tab). Each runs inside the app: the form, the wait, the designs in a frame on the

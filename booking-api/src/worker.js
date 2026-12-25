@@ -11,6 +11,7 @@ import { handleOrderCancel } from "./account/cancel.js";
 import { handleBuyerRevision } from "./approvals/buyer-revision.js";
 import { handleApprovalRequest, handleBatchApprovalRequest, handleApprovalPreview } from "./approvals/approvals.js";
 import { mmBookingEnvironment, mmBookingHandler } from "./booking/booking.js";
+import { handleCallAnswer, handleCallInvite, handleCallRequest, handleCallTimes } from "./booking/calls.js";
 import { getPublicOffers, getSiteCatalog } from "./checkout/catalog.js";
 import { recordFunnelEvent } from "./checkout/funnel.js";
 import { handleCheckoutResume, maybeFollowUpAbandonedCheckouts } from "./checkout/abandoned.js";
@@ -116,6 +117,12 @@ var worker_default = {
       return handleAdminQueue(request, env);
     }
     if (url.pathname === "/api/owner/outputs" && request.method === "GET") return handleOwnerOutputs(request, env);
+    // The 15-minute call calendar on the Contact page.
+    if (url.pathname === "/api/calls/times" && request.method === "GET") return handleCallTimes(request, env);
+    if (url.pathname === "/api/calls" && request.method === "POST") return handleCallRequest(request, env, ctx);
+    const callMatch = url.pathname.match(/^\/api\/calls\/([0-9a-f-]{36})(\/invite\.ics)?$/i);
+    if (callMatch && callMatch[2] && request.method === "GET") return handleCallInvite(request, env, callMatch[1].toLowerCase());
+    if (callMatch && !callMatch[2] && (request.method === "GET" || request.method === "POST")) return handleCallAnswer(request, env, callMatch[1].toLowerCase());
     const postPhotoMatch = url.pathname.match(/^\/api\/post-photo\/([0-9a-f-]{36})$/i);
     if (postPhotoMatch && request.method === "GET") return handlePostPhoto(request, env, postPhotoMatch[1].toLowerCase());
     const ninoLogoMatch = url.pathname.match(/^\/api\/nino-logo\/([0-9a-f-]{36})$/i);
