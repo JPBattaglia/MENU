@@ -23,7 +23,7 @@
     up: "M12 19V5 M5 12l7-7 7 7",
     expand: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"
   };
-  var LABELS = { home: "Home", preview: "Preview", plans: "Plans", account: "Account", shop: "Shop", work: "Work", rewards: "Rewards", cart: "Cart", ideas: "Ideas" };
+  var LABELS = { home: "Home", preview: "Preview", plans: "Pricing", account: "Account", shop: "Shop", work: "Work", rewards: "Rewards", cart: "Cart", ideas: "Ideas" };
 
   var t, cfg, data, root, screen, current = null, currentOpts = {}, interval = "month", chosenPlan = null, filter = "all", query = "";
 
@@ -930,7 +930,7 @@
       genForm(s, g); gen.error = "";
     },
     plans: function (s) {
-      s.appendChild(header("Plans", "Every plan starts with your menu"));
+      s.appendChild(header("Pricing", "Every plan starts with your menu"));
       var toggle = el("div", "hy-toggle"); toggle.setAttribute("role", "group"); toggle.setAttribute("aria-label", "Billing");
       [["month", "Monthly"], ["year", "Yearly, 2 months free"]].forEach(function (o) {
         var b = button(o[1], "hy-toggle-btn", function () { interval = o[0]; show("plans", { keep: true }); });
