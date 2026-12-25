@@ -130,7 +130,7 @@ function isCustomerEmail(to, purpose, env) {
   const owner = String(env?.OWNER_EMAIL || REPLY_TO_ADDRESS).trim().toLowerCase();
   if (!recipient || recipient === owner || recipient === String(REPLY_TO_ADDRESS).toLowerCase() || recipient === String(INTERNAL_BCC).toLowerCase()) return false;
   const kind = String(purpose || "");
-  return !(kind === "AUTOMATION_ALERT" || kind === "ACCOUNT_SIGN_IN" || kind === "MENU_PREVIEW" || kind === "WEBSITE_PREVIEW" || kind === "SITE_FORM" || kind.startsWith("OWNER") || kind.endsWith("_OWNER"));
+  return !(kind === "AUTOMATION_ALERT" || kind === "ACCOUNT_SIGN_IN" || kind === "MENU_PREVIEW" || kind === "WEBSITE_PREVIEW" || kind === "SITE_FORM" || kind === "CALL_BOOKING" || kind.startsWith("OWNER") || kind.endsWith("_OWNER"));
 }
 function withAccountLink(html, text) {
   const block = `<tr><td style="padding:20px 32px;border-top:1px solid ${MAIL.line};"><p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:${MAIL.text};">Your orders, deliveries and plan links are always in your account. Sign in with this email address; no password needed.</p><a href="${ACCOUNT_URL}" style="display:inline-block;background-color:${MAIL.bar};color:${MAIL.text};text-decoration:none;font-size:14px;font-weight:bold;padding:9px 17px;border:1px solid ${MAIL.cyan};border-radius:6px;">Your account</a></td></tr>`;
