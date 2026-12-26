@@ -96,7 +96,7 @@ body:not(.sample-menu-page) {
 
 :where(body:not(.sample-menu-page)) .brand-mark {
   width: 42px;
-  transition: transform 0.4s
+  transition: transform 1.6s ease-in-out
 }
 
 :where(body:not(.sample-menu-page)) .gear-link:hover .brand-mark {
