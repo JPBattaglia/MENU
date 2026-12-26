@@ -25,6 +25,11 @@
     'Conversion Fix': { slug: 'conversion_fix', backend: 'Conversion Fix' },
     'Google Visibility': { slug: 'google_visibility', backend: 'Google Visibility' },
     'Accessibility Upgrade': { slug: 'accessibility_upgrade', backend: 'Accessibility Upgrade' },
+    // The names in contact.html's list (Dec 25, 2026: these three were refused since the October redesign). The inbox
+    // files them as "Other project", and the first line of the notes says which one was picked.
+    'Plans and bundles': { slug: 'plans', backend: 'Other project', title: 'Plans and bundles' },
+    'Your Website': { slug: 'website', backend: 'Other project', title: 'Your Website' },
+    'Guest App': { slug: 'app', backend: 'Other project', title: 'Guest App' },
     website: { slug: 'website', backend: 'Other project', title: 'Website Design & Custom Builds' },
     app: { slug: 'app', backend: 'Other project', title: 'Mobile app project' },
     'Other project': { slug: 'other', backend: 'Other project' }
