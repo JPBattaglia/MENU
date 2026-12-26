@@ -85,9 +85,6 @@ async function session(local, { cookie = null } = {}) {
   if (cookie) await context.addCookies([cookie]);
   await context.addInitScript(CURSOR_SCRIPT);
   await context.addInitScript(NO_PRICES_SCRIPT);
-  // The full-screen holiday pop-up (holiday-popup.js) would cover each step; it already skips ad visitors, so the
-  // recording counts as one.
-  await context.addInitScript(() => { try { sessionStorage.setItem('mm-ad-visit', '1'); } catch {} });
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('  page error:', e.message));
 

@@ -3190,7 +3190,7 @@ body.mm-xmas .footer { background: #08261b; border-top: 6px solid transparent; b
 .service-card[data-code="HOLIDAY_MENU"] { border: 2px solid #f0c75e; background: linear-gradient(150deg, rgba(165,20,29,.55), rgba(13,59,42,.85)); }
 .service-card[data-code="HOLIDAY_MENU"] h3::before { content: "🎄 "; }
 
-/* Holiday popup (holiday-popup.js) */
+/* Holiday popup (removed Dec 25, 2026) */
 .mm-xmas-pop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(4,20,14,.72); }
 .mm-xmas-pop[hidden] { display: none; }
 .mm-xmas-card { position: relative; z-index: 1; width: min(460px, 100%); padding: 34px 28px 26px; text-align: center; color: #fff; border: 3px solid #f0c75e; border-radius: 24px;
@@ -3209,7 +3209,7 @@ body.mm-xmas .footer { background: #08261b; border-top: 6px solid transparent; b
 .mm-xmas-card .mm-xmas-later { background: none; border: 0; box-shadow: none; border-radius: 8px; color: #f6d983; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 8px; }
 .mm-xmas-card .mm-xmas-close { position: absolute; top: 16px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.5); background: rgba(0,0,0,.25); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
 /* Owner, Nov 17, 2026: the button takes the opposite colour of the side it sits on: berry red on the right (the strip's
-   green side), pine green when the strip wraps and it lands on the left (the red side). holiday-popup.js sets
+   green side), pine green when the strip wraps and it lands on the left (the red side). holiday-strip.js sets
    .mm-strip-btn-left. */
 .mm-holiday-strip .btn.primary { background: linear-gradient(135deg, #d4242f, #8e1119); color: #fff; border-color: #f0c75e; }
 .mm-holiday-strip.mm-strip-btn-left .btn.primary { background: linear-gradient(135deg, #1f7a52, #0d3b2a); }
