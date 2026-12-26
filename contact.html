@@ -12,7 +12,7 @@
   <link rel="shortcut icon" href="/icon-dark-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
   <script src="holiday-theme.js?v=20261225"></script>
-  <link rel="stylesheet" href="main.css?v=20261225-labels">
+  <link rel="stylesheet" href="main.css?v=20261225-dropdowns">
   <script src="funnel.js?v=20261016-service-measurement" defer></script>
   <script src="site-nav.js?v=20261113lock" defer></script>
 <script src="app-links.js?v=20261118sides" defer></script>
@@ -291,8 +291,10 @@
         <p>Pick a time and JP will call you. All times are Pacific. We’ll email you to confirm.</p>
         <p class="call-status" id="callStatus" role="status" aria-live="polite">Loading open times…</p>
         <div id="callFields" hidden>
-          <fieldset class="call-pick"><legend>Day</legend><div class="call-days" id="callDays"></div></fieldset>
-          <fieldset class="call-pick"><legend>Time</legend><div class="call-times" id="callTimes"></div></fieldset>
+          <div class="call-when">
+            <div class="field"><label class="sr-only" for="callDay">Date *</label><select id="callDay" name="day" required><option value="">Date *</option></select></div>
+            <div class="field"><label class="sr-only" for="callTime">Time *</label><select id="callTime" name="time" required disabled><option value="">Time *</option></select></div>
+          </div>
           <div class="two">
             <div class="field"><label class="sr-only" for="callName">Name *</label><input id="callName" placeholder="Name *" name="name" autocomplete="name" maxlength="100" required></div>
             <div class="field"><label class="sr-only" for="callBusiness">Business</label><input id="callBusiness" placeholder="Business" name="business" autocomplete="organization" maxlength="150"></div>
@@ -358,6 +360,6 @@
 <script src="document-upload.js?v=20261113lock" defer></script>
 <script src="start.js?v=20261208fullsite" defer></script>
 <script src="booking.js?v=20261016-buyer-flow" defer></script>
-<script src="call-calendar.js?v=20261225" defer></script>
+<script src="call-calendar.js?v=20261225-dropdowns" defer></script>
 </body>
 </html>

@@ -3405,14 +3405,7 @@ body.mm-xmas .service-price > span strong { display: inline; font: inherit; font
 @media (max-width: 480px) { #bookingForm .field-file input { padding-top: 60px; } }
 .call-card .call-status { color: #fff; font-weight: 700; margin: 12px 0; }
 .call-card .call-status:empty { display: none; }
-.call-pick { border: 0; margin: 18px 0; padding: 0; min-width: 0; }
-.call-pick legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
-.call-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
-.call-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.call-choice { position: relative; display: block; cursor: pointer; }
-.call-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.call-choice > span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; padding: 6px 4px; text-align: center; font-size: 15px; line-height: 1.3; color: #fff; background: var(--nav); border: 1px solid rgba(95, 242, 255, .45); border-radius: 12px; }
-.call-choice:hover > span { border-color: var(--cyan); }
-.call-choice input:checked + span { background: var(--cyan); border-color: var(--cyan); color: #012f34; font-weight: 700; }
-.call-choice input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
-@media (max-width: 480px) { .call-choice > span { font-size: 13px; } }
+/* Date and time: two dropdowns side by side, on phones too (owner, Dec 25, 2026). */
+.call-when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.call-when select { width: 100%; min-width: 0; padding: 12px; font: inherit; color: var(--text); background: var(--bg-deep); border: 1px solid rgba(0, 214, 230, .4); border-radius: 14px; }
+.call-when select:disabled { opacity: .7; }
