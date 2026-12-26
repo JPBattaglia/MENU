@@ -1,6 +1,6 @@
-// Owner, Nov 14, 2026 ("Yes" to closing the pay-$12-and-cancel loophole): a menu whose first year came free with
-// MΞNU Plus (or a yearly plan) is covered only while the plan is; when it ends the menu drops to the free plan
-// (still online, the badge, no print set) instead of keeping a paid year. Run: node --no-warnings --test booking-api/menu-plus-lapse.test.mjs
+// Owner, Dec 25, 2026: "people who cancel: the menu goes offline after 30 days". A menu whose setup came free with a plan
+// is covered while the plan is, then 30 days, then offline (it no longer drops to the free plan).
+// Run: node --no-warnings --test booking-api/menu-plus-lapse.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -37,22 +37,24 @@ async function setup({ waived }) {
   return { env, call, cancel };
 }
 
-test('Plus-waived menu: covered while Plus is active, then the free plan (online, badge, no print set), never offline, no renewal emails', async () => {
+for (const start of ['waived', 'free']) test(`a ${start} menu whose plan is cancelled: online for 30 days, then offline; a new plan brings it back`, async () => {
   const h = await setup({ waived: true });
+  if (start === 'free') h.env.DB.raw.exec(`UPDATE projects SET metadata_json = '{"free_plan":{"design":"classic"}}'`);
   assert.equal((await menuHostingState(h.env, 'b')).reason, 'menu_care');
-  assert.doesNotMatch(await (await h.call('/api/menu/lapse-cafe-abcd')).text(), /mm-made-with/);
   h.cancel(1);
-  const grace = await menuHostingState(h.env, 'b');
-  assert.equal(grace.reason, 'grace', 'a short grace after cancelling, as with Menu Care');
-  h.cancel(40);
-  assert.deepEqual(await menuHostingState(h.env, 'b'), { live: true, reason: 'free_plan' }, 'no paid year from a waived menu: the free plan');
-  const later = new Date(Date.now() + 400 * 864e5);
-  assert.deepEqual(await menuHostingState(h.env, 'b', later), { live: true, reason: 'free_plan' }, 'never offline');
+  assert.equal((await menuHostingState(h.env, 'b')).reason, 'grace');
+  assert.match(await (await h.call('/api/menu/lapse-cafe-abcd')).text(), /Toast/);
+  h.cancel(29);
+  assert.equal((await menuHostingState(h.env, 'b')).live, true, 'day 29: still online');
+  h.cancel(31);
+  const gone = await menuHostingState(h.env, 'b');
+  assert.deepEqual([gone.live, gone.reason], [false, 'offline'], 'day 31: offline');
   const page = await (await h.call('/api/menu/lapse-cafe-abcd')).text();
-  assert.match(page, /Toast/);
-  assert.match(page, /mm-made-with/);
-  assert.match(await (await h.call('/api/menu/lapse-cafe-abcd/tv')).text(), /Comes with MΞNU Plus/);
-  assert.equal((await remindMenuHostingRenewals(h.env, { now: new Date(Date.now() + 300 * 864e5), projectIds: ['p'] })).sent, 0);
+  assert.match(page, /currently offline/);
+  assert.doesNotMatch(page, /Toast/);
+  assert.equal((await remindMenuHostingRenewals(h.env, { now: new Date(Date.now() + 300 * 864e5), projectIds: ['p'] })).sent, 0, 'no first-year emails');
+  h.env.DB.raw.exec(`UPDATE entitlements SET status = 'ACTIVE', ends_at = NULL`);
+  assert.match(await (await h.call('/api/menu/lapse-cafe-abcd')).text(), /Toast/, 'back at the same address');
 });
 
 test('a menu bought with its own paid first year keeps that year after a plan ends (unchanged)', async () => {
