@@ -3434,3 +3434,14 @@ body.mm-xmas .service-price > span strong { display: inline; font: inherit; font
 /* Start page options (owner, Dec 25, 2026): the three categories are three separate panels, each with its own heading bar. */
 .start-page .optional-content > .service-choice-group { margin: 22px 0 0; padding: 0 12px 16px; border: 1px solid rgba(95, 242, 255, .55); border-radius: 18px; background: #012f34; overflow: hidden; }
 .start-page .optional-content > .service-choice-group > h3 { flex: 0 0 calc(100% + 24px); box-sizing: border-box; margin: 0 -12px 2px; padding: 13px 16px; font: 20px/1.25 Aldrich, sans-serif; color: #5ff2ff; background: #04525b; border-bottom: 1px solid rgba(95, 242, 255, .55); }
+
+/* Logo gear (owner, Dec 25, 2026): on hover (and when the phone menu opens) only the gear turns; the three bars stay
+   still. Both layers are the one logo picture: the img shows it without its middle, ::after shows only the middle. */
+.gear-link .brand-mark { display: block; }
+.gear-link { position: relative; --gear: url("MENU-gear-192.png"); }
+.gear-burger { position: relative; --gear: url("MENU-gear-192.png"); }
+body.mm-xmas .gear-link, body.mm-xmas .gear-burger { --gear: url("MENU-christmas-nav.png"); }
+html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --gear: url("MENU-newyear-nav.png"); }
+.gear-link .brand-mark, .gear-burger img { -webkit-mask: radial-gradient(circle closest-side, transparent 68.5%, #000 69%); mask: radial-gradient(circle closest-side, transparent 68.5%, #000 69%); }
+/* closest-side ends at the picture's edge; past it (the teeth's corners) the last colour carries on, so nothing is cut. */
+.gear-link::after, .gear-burger::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--gear) center / 100% 100% no-repeat; -webkit-mask: radial-gradient(circle closest-side, #000 68.5%, transparent 69%); mask: radial-gradient(circle closest-side, #000 68.5%, transparent 69%); }

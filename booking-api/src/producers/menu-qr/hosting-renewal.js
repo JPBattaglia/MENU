@@ -121,15 +121,12 @@ async function menuHostingState(env, businessId, now = new Date()) {
     `).bind(businessId).first();
   const ends = [qr?.first_delivered_at ? Date.parse(qr.first_delivered_at) + YEAR_DAYS * DAY : null, care?.ended_at ? Date.parse(care.ended_at) : null]
     .filter((t) => Number.isFinite(t));
-  // Free plan (stage 15, owner Nov 14, 2026: "Free plan, forever"): a business with a free menu never goes offline.
-  // Its live menu carries the "Made with MΞNU" badge whenever no paid year or Menu Care covers it (reason free_plan).
-  // A menu whose first year came free with MΞNU Plus or a yearly plan (owner, Nov 14, 2026: "Yes" to closing the
-  // pay-$12-and-cancel loophole) is covered only while the plan is, then drops to the free plan instead of offline.
-  const free = async () => await hasFreePlan(env, businessId) || await hasWaivedMenu(env, businessId);
-  if (!ends.length) return await free() ? { live: true, reason: "free_plan" } : { live: true, reason: "unknown" };
+  // A free menu that never had a plan stays online (reason free_plan, with the "Made with MΞNU" badge); no new ones are
+  // made since Nov 19, 2026. Anyone who had a plan and cancelled goes offline after the 30 days, however the menu
+  // started (owner, Dec 25, 2026: "people who cancel: the menu goes offline after 30 days").
+  if (!ends.length) return { live: true, reason: await hasFreePlan(env, businessId) ? "free_plan" : "unknown" };
   const coveredUntil = Math.max(...ends);
   const offlineAt = coveredUntil + GRACE_DAYS * DAY;
-  if (now.getTime() >= offlineAt && await free()) return { live: true, reason: "free_plan" };
   return {
     live: now.getTime() < offlineAt,
     reason: now.getTime() < coveredUntil ? "covered" : now.getTime() < offlineAt ? "grace" : "offline",
@@ -235,7 +232,7 @@ async function remindMenuHostingRenewals(env, { now = new Date(), projectIds = n
       if (!projectIds && project.environment !== "live") { skip("sandbox"); continue; }
       if (!isCustomerEmail(project.email, PURPOSE, env)) { skip("owner address"); continue; }
       if (await hasMenuCare(env, project.business_id)) { skip("has Menu Care"); continue; }
-      if (await hasFreePlan(env, project.business_id) || await hasWaivedMenu(env, project.business_id)) { skip("free plan: never goes offline"); continue; }
+      if (await hasFreePlan(env, project.business_id) || await hasWaivedMenu(env, project.business_id)) { skip("free, or covered by its plan: no first year"); continue; }
       const hostedBy = await env.DB.prepare(`SELECT json_extract(oi.metadata_json, '$.plan_hosted') AS plan FROM projects p JOIN order_items oi ON oi.id = p.order_item_id WHERE p.id = ?`).bind(id).first().catch(() => null);
       if (hostedBy?.plan) { skip("hosted by its plan: no first year"); continue; }
       const daysLeft = (Date.parse(yearEnd(project)) - now.getTime()) / DAY;
