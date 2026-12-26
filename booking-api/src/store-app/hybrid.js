@@ -77,8 +77,6 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
   // Early bird through Nov 30, then the regular price (checkout/holiday.js); free with MΞNU Plus.
   const hp = holidayPrices(now);
   const holidayPrice = dollars(hp.first_cents);
-  const early = hp.early_bird ? ` Early-bird price through ${hp.early_bird_ends} (then ${dollars(hp.regular_first_cents)}), or free when you start any MΞNU plan.` : " Or free when you start any MΞNU plan.";
-  const first = occasions[0]?.key;
   const which = occasions.map((o) => o.label).join(" or ");
   // The how-to video beside each generator on menu-made.com (owner, Nov 15, 2026: "Why are the instruction videos in
   // the menu site not on the menu app?"). Same files as the site; tools/howto-videos re-records them.
@@ -89,17 +87,9 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
     text: `A ${which} menu with its own link and QR code, apart from your regular menu.`,
     card_title: "Holiday Menu", card_text: `Your ${which} menu as a phone menu with its own QR code, in six holiday designs. Keep your regular menu as it is.`, card_action: "Try it free",
     occasions, occasion_label: "Which holiday is this menu for?", file_label: "Your holiday menu",
-    // The banner on Home and the pop-up a few seconds after the app opens (owner, Nov 11, 2026: "there's no holiday
-    // banner or pop up"), worded as on the website (index.html's holiday strip, holiday-popup.js).
+    // The banner on Home, worded as on the website (index.html's holiday strip). No pop-up (owner, Dec 25, 2026).
     // Holiday setup waiver (owner, Nov 20, 2026), as on the site's strip: leads with "no $149 setup" through Dec 31 PT.
     strip: { lead: "Holiday special:", text: `${waiverOn ? `Free setup on any MΞNU plan (normally ${dollars(MENU_PACKAGE_PRICING.setupCents)}) until ${SETUP_WAIVER.ends}. ` : ""}Get your ${occasions.map((o) => o.label).join(" and ")} ${occasions.length > 1 ? "menus" : "menu"} online with a QR code${waiverOn ? `: free with any plan, or ${holidayPrice} per holiday without a plan` : `, ${holidayPrice} per holiday`}.`, action: "See my holiday menu free" },
-    popup: {
-      icons: first === "christmas" ? "🎄🎁❄️" : "🥂✨🎉", kicker: "Holiday special",
-      title: `Get your ${OCCASION_NAMES[first]} menu online`,
-      text: "Your holiday menu as a phone page with its own QR code, a print PDF and a table tent. It sits beside the menu you already have.",
-      price: holidayPrice, price_note: (occasions.length > 1 ? `per holiday, or ${dollars(hp.both_cents)} for Christmas and New Year's Eve.` : "Nothing renews.") + early,
-      action: "See my holiday menu free", later: "Not now"
-    },
     // The six designs to look through before uploading (owner, Nov 11, 2026: "include the 6 templates available to
     // review first like the site offers"): the Holiday Menu page's "Six holiday designs" section, same words and
     // pictures (holiday-menu.html #designs, assets/holiday), each opening full size.

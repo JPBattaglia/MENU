@@ -262,8 +262,7 @@
           .replace(/per holiday, or \$\d+ for Christmas and New Year['\u2019]s Eve\. Or/, "or").replace(/ per holiday/g, "");
       }
       ["badge", "text", "card_text"].forEach(function (k) { say(g, k); });
-      say(g.strip, "text"); say(g.popup, "price_note");
-      if (g.popup) { g.popup.icons = "\ud83e\udd42\u2728\ud83c\udf89"; g.popup.title = "Get your New Year's Eve menu online"; }
+      say(g.strip, "text");
       if (Array.isArray(g.occasions)) g.occasions = g.occasions.filter(function (o) { return o.key !== "christmas"; });
       if (g.designs && Array.isArray(g.designs.groups)) {
         g.designs.groups = g.designs.groups.filter(function (x) { return x.title !== "Christmas"; });
@@ -824,34 +823,6 @@
       });
     }
     if (gen.state) draw(); else load();
-  }
-
-  // In season: the holiday pop-up, a few seconds after the app opens, once each time it is opened (as on the
-  // website's home page). Not over a generator's form, wait or designs.
-  var popShown = false, popTimer = null;
-  function holidayPop() {
-    if (popShown || popTimer || !data || data.kind !== "services") return;
-    popTimer = setTimeout(function () {
-      popTimer = null;
-      var g = seasonal().filter(function (x) { return x.popup; })[0];
-      if (popShown || !g || gen.kind || document.body.classList.contains("hy-sheet-open")) return;
-      popShown = true;
-      var p = g.popup, last = document.activeElement;
-      var pop = el("div", "hy-pop"); var card = el("div", "hy-pop-card");
-      card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", p.title);
-      function close() { if (pop.parentNode) pop.parentNode.removeChild(pop); document.body.classList.remove("hy-sheet-open"); if (last && last.focus) last.focus(); }
-      var x = button("\u00d7", "hy-pop-close", close); x.setAttribute("aria-label", "Close"); card.appendChild(x);
-      if (p.icons) { var ic = el("div", "hy-pop-icons", p.icons); ic.setAttribute("aria-hidden", "true"); card.appendChild(ic); }
-      card.appendChild(el("p", "hy-pop-kicker", p.kicker));
-      card.appendChild(el("h2", null, p.title));
-      card.appendChild(el("p", null, p.text));
-      var price = el("div", "hy-pop-price", p.price); price.appendChild(el("small", null, p.price_note)); card.appendChild(price);
-      var go = button(p.action, "hy-btn hy-btn-big", function () { close(); openGenerator(g.key); }); card.appendChild(go);
-      card.appendChild(button(p.later || "Not now", "hy-link", close));
-      pop.appendChild(card); pop.addEventListener("click", function (ev) { if (ev.target === pop) close(); });
-      document.body.appendChild(pop); if (newYear()) fireworks(pop, "hy-fireworks"); document.body.classList.add("hy-sheet-open");
-      try { go.focus(); } catch (e) {}
-    }, 3000);
   }
 
   var SERVICES = {
@@ -1670,7 +1641,6 @@
       var first = !data; data = c;
       if (first) { build(); show(c.tabs[0]); } else if (current) show(current, { keep: true, product: currentOpts.product });
       t.status("");
-      holidayPop();
       document.body.classList.add("hy-ready");
       hideLoader();
     }).catch(function () {
