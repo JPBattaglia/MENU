@@ -6,7 +6,7 @@
   if (!form) return;
   const $ = id => document.getElementById(id);
   const status = $('callStatus'), fields = $('callFields'), daysBox = $('callDays'), timesBox = $('callTimes'), submit = $('callSubmit');
-  const FALLBACK = 'The calendar isn’t available right now. Please call (415) 937-0669 or send the form above.';
+  const FALLBACK = 'The calendar isn’t available right now. Please call (415) 937-0669 or send the form on this page.';
   let days = [], day = '', start = '', id = '', sending = false;
   const say = text => { status.textContent = text; };
   const dayText = (value, options) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options }).format(new Date(value + 'T12:00:00Z'));

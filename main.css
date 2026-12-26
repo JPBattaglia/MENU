@@ -3383,14 +3383,26 @@ body.mm-xmas .service-price > span strong { display: inline; font: inherit; font
 
 /* The 15-minute call calendar on the Contact page (Dec 24, 2026). */
 #inquiry, #book-call { scroll-margin-top: 90px; }
-.call-card { max-width: 960px; }
+/* Owner, Dec 25, 2026: the call calendar sits in the left card under "pick a time below"; the "Ask about a plan" lines are
+   their own card under the two main ones. */
+.call-card { margin-top: 18px; }
+.call-card h3 { margin: 0 0 8px; font: 22px/1.25 Aldrich, sans-serif; color: #fff; }
+.contact-ask { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.contact-ask p { flex: 1 1 320px; margin: 0; }
+/* Side by side, the message box grows so the shorter form fills its card. */
+@media (min-width: 901px) {
+  #bookingForm { display: flex; flex-direction: column; }
+  #bookingForm > .field:has(#bookingNotes) { flex: 1 1 auto; display: flex; flex-direction: column; }
+  #bookingForm #bookingNotes { flex: 1 1 auto; }
+  #bookingForm > .btn { align-self: flex-start; }
+}
 .call-card .field { margin: 14px 0; }
 .call-card .field label { display: block; margin-bottom: 6px; }
 .call-card .call-status { color: #fff; font-weight: 700; margin: 12px 0; }
 .call-card .call-status:empty { display: none; }
 .call-pick { border: 0; margin: 18px 0; padding: 0; min-width: 0; }
 .call-pick legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
-.call-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.call-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
 .call-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .call-choice { position: relative; display: block; cursor: pointer; }
 .call-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }

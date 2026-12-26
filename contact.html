@@ -12,7 +12,7 @@
   <link rel="shortcut icon" href="/icon-dark-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
   <script src="holiday-theme.js?v=20261225"></script>
-  <link rel="stylesheet" href="main.css?v=20261224-calls">
+  <link rel="stylesheet" href="main.css?v=20261225-contact">
   <script src="funnel.js?v=20261016-service-measurement" defer></script>
   <script src="site-nav.js?v=20261113lock" defer></script>
 <script src="app-links.js?v=20261118sides" defer></script>
@@ -285,7 +285,29 @@
       <span class="pill inquiry-heading-pill" id="booking">MENU-MADE · Let’s connect</span>
       <h2 id="inquiry-heading">Tell us about your project</h2>
       <p>Have a question or need help choosing? Send your details and we’ll reply by email. If you’d prefer a call, <a href="#book-call">pick a time below</a>.</p>
-      <div class="booking-summary"><p>Ask about a plan, a service, or whether we’re the right fit for your business.</p><a href="mailto:info@menu-made.com">info@menu-made.com</a><br><a href="tel:+14159370669">(415) 937-0669</a></div>
+      <div id="book-call">
+      <form class="call-card" id="callForm" aria-labelledby="book-call-heading" novalidate>
+        <h3 id="book-call-heading">Book a 15-minute call</h3>
+        <p>Pick a time and JP will call you. All times are Pacific. We’ll email you to confirm.</p>
+        <p class="call-status" id="callStatus" role="status" aria-live="polite">Loading open times…</p>
+        <div id="callFields" hidden>
+          <fieldset class="call-pick"><legend>Day</legend><div class="call-days" id="callDays"></div></fieldset>
+          <fieldset class="call-pick"><legend>Time</legend><div class="call-times" id="callTimes"></div></fieldset>
+          <div class="two">
+            <div class="field"><label for="callName">Name *</label><input id="callName" name="name" autocomplete="name" maxlength="100" required></div>
+            <div class="field"><label for="callBusiness">Business</label><input id="callBusiness" name="business" autocomplete="organization" maxlength="150"></div>
+          </div>
+          <div class="two">
+            <div class="field"><label for="callPhone">Phone to call *</label><input id="callPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" required></div>
+            <div class="field"><label for="callEmail">Email *</label><input id="callEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="150" required></div>
+          </div>
+          <div class="field"><label for="callNotes">What would you like to talk about?</label><textarea id="callNotes" name="notes" maxlength="600"></textarea></div>
+          <div hidden aria-hidden="true"><label for="callWebsite">Leave this blank</label><input id="callWebsite" name="website" tabindex="-1" autocomplete="off"></div>
+          <button class="btn primary" type="submit" id="callSubmit">Request this time</button>
+        </div>
+        <noscript><p>Please call <a href="tel:+14159370669">(415) 937-0669</a>.</p></noscript>
+      </form>
+      </div>
     </div>
     <form class="booking-card booking-form" id="bookingForm" action="/api/inquiry" method="post">
       <div class="field"><label for="inquiryService">Service of interest *</label><select id="inquiryService" name="service" required><option value="">Choose a topic</option><option>Plans and bundles</option><option>Online Menu + QR</option><option>Your Website</option><option>Guest App</option><option value="Other project">Something else</option></select></div>
@@ -302,31 +324,7 @@
       <noscript><p>Please enable JavaScript to send an inquiry, or email <a href="mailto:info@menu-made.com">info@menu-made.com</a>.</p></noscript>
 
     </form>
-  </div>
-</section>
-<section class="section" id="book-call" aria-labelledby="book-call-heading">
-  <div class="container">
-    <form class="booking-card call-card" id="callForm" novalidate>
-      <h2 id="book-call-heading">Book a 15-minute call</h2>
-      <p>Pick a time and JP will call you. All times are Pacific. We’ll email you to confirm.</p>
-      <p class="call-status" id="callStatus" role="status" aria-live="polite">Loading open times…</p>
-      <div id="callFields" hidden>
-        <fieldset class="call-pick"><legend>Day</legend><div class="call-days" id="callDays"></div></fieldset>
-        <fieldset class="call-pick"><legend>Time</legend><div class="call-times" id="callTimes"></div></fieldset>
-        <div class="two">
-          <div class="field"><label for="callName">Name *</label><input id="callName" name="name" autocomplete="name" maxlength="100" required></div>
-          <div class="field"><label for="callBusiness">Business</label><input id="callBusiness" name="business" autocomplete="organization" maxlength="150"></div>
-        </div>
-        <div class="two">
-          <div class="field"><label for="callPhone">Phone to call *</label><input id="callPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" required></div>
-          <div class="field"><label for="callEmail">Email *</label><input id="callEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="150" required></div>
-        </div>
-        <div class="field"><label for="callNotes">What would you like to talk about?</label><textarea id="callNotes" name="notes" maxlength="600"></textarea></div>
-        <div hidden aria-hidden="true"><label for="callWebsite">Leave this blank</label><input id="callWebsite" name="website" tabindex="-1" autocomplete="off"></div>
-        <button class="btn primary" type="submit" id="callSubmit">Request this time</button>
-      </div>
-      <noscript><p>Please call <a href="tel:+14159370669">(415) 937-0669</a>.</p></noscript>
-    </form>
+    <div class="booking-card contact-ask"><p>Ask about a plan, a service, or whether we’re the right fit for your business.</p><a href="mailto:info@menu-made.com">info@menu-made.com</a><a href="tel:+14159370669">(415) 937-0669</a></div>
   </div>
 </section>
 
@@ -360,6 +358,6 @@
 <script src="document-upload.js?v=20261113lock" defer></script>
 <script src="start.js?v=20261208fullsite" defer></script>
 <script src="booking.js?v=20261016-buyer-flow" defer></script>
-<script src="call-calendar.js?v=20261224" defer></script>
+<script src="call-calendar.js?v=20261225" defer></script>
 </body>
 </html>
