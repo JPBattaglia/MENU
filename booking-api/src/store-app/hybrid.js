@@ -470,15 +470,16 @@ const HYBRID_LOOK = {
 // dates, month-day) draws the holiday picture; the first build after it draws the regular one again. The worker's
 // tick queues that rebuild on Jan 1 (holidayIconRebuilds in store-build.js), so the icon goes back by itself.
 // Owner, Dec 23, 2026: the New Year's gold sparkle gear (the website's New Year's nav gear, MENU-newyear-nav.png,
-// redrawn at 1024 px: gold glitter gear, purple bars with gold edges, deep teal "all the way through") from Dec 26,
+// redrawn at 1024 px: gold glitter gear, purple bars with gold edges, deep teal "all the way through") from Dec 25
+// (first planned for Dec 26; he asked for it on the evening of the 25th),
 // switched in by the rebuild holidayIconRebuilds queues that day (switch_in), then the regular icon on Jan 1.
 // Each app's windows are in date order and must not overlap.
 const HOLIDAY_ICONS = {
   menumade: [
     // icon_pad / icon_pad_android: the margins the Christmas gear was drawn with (the defaults then), kept when the
     // regular icon's margins changed on Dec 23, 2026.
-    { name: "christmas", icon_file: "assets/own-apps/menumade-icon-logo-xmas.png", icon_pad: 0.14, icon_pad_android: 0.24, from: "11-13", to: "12-25" },
-    { name: "newyear", icon_file: "assets/own-apps/menumade-icon-logo-newyear.png", icon_bg: "#012a30", icon_pad: 0.09, icon_pad_android: 0.2, from: "12-26", to: "12-31", switch_in: true }
+    { name: "christmas", icon_file: "assets/own-apps/menumade-icon-logo-xmas.png", icon_pad: 0.14, icon_pad_android: 0.24, from: "11-13", to: "12-24" },
+    { name: "newyear", icon_file: "assets/own-apps/menumade-icon-logo-newyear.png", icon_bg: "#012a30", icon_pad: 0.09, icon_pad_android: 0.2, from: "12-25", to: "12-31", switch_in: true }
   ]
 };
 const holidayIconOn = (key, now = Date.now()) => {
