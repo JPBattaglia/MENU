@@ -1,11 +1,11 @@
-// Holiday look by date (owner, Dec 21, 2026): Christmas through Dec 25, New Year's from Dec 26 (Pacific). Loaded in the
+// Holiday look by date (owner, Dec 21, 2026): New Year's from Dec 25 (Pacific), moved up from Dec 26 on Dec 25, 2026. Loaded in the
 // head before the page draws, so the page never flashes the wrong look. ?look=newyear shows the New Year's look early.
 (function () {
   'use strict';
   var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
   var early = false;
   try { early = new URLSearchParams(location.search).get('look') === 'newyear'; } catch (e) { /* old browser */ }
-  if (!early && (today < '2026-12-26' || today >= '2027-11-01')) return;
+  if (!early && (today < '2026-12-25' || today >= '2027-11-01')) return;
   document.documentElement.classList.add('mm-nye');
   // Random fireworks instead of falling snow (owner, Dec 21, 2026): each goes up at its own spot, time, size and colour.
   function fireworks(host, cls) {

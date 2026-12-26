@@ -193,12 +193,12 @@
   // builds from before that never read data.seasonal, so they keep showing the two they have words for.
   // Store listing pictures (scripts/store-screenshots.mjs sets MM_STORE_SHOTS) show the app as it is all year: nothing
   // seasonal, and no pop-up over the screens being photographed (build 86 failed on it, Nov 11, 2026).
-  // New Year's look from Dec 26, Pacific (owner, Dec 21, 2026), as holiday-theme.js does on the website: app.css html.hy-nye,
+  // New Year's look from Dec 25, Pacific (owner, Dec 21, 2026), as holiday-theme.js does on the website: app.css html.hy-nye,
   // and no Christmas wording, choice or designs once Christmas is over.
   function newYear() {
     var today = "";
     try { today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()); } catch (e) {}
-    return today >= "2026-12-26" && today < "2027-11-01";
+    return today >= "2026-12-25" && today < "2027-11-01";
   }
   // Random fireworks instead of falling snow (owner, Dec 21, 2026): each goes up at its own spot, time, size and colour.
   function fireworks(host, cls) {
