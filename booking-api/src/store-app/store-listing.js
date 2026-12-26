@@ -313,10 +313,10 @@ const OWN_APP_TEXT = {
     // title weighs most in Play search). 30 characters, Google's limit. The App Store name stays MENU-MADE (name).
     play_title: "M\u039eNU \u2013 QR Menu & Website Maker",
     subtitle: "Menu and website generator", keywords: "menu,qr,website,builder,generator,cafe,bar,bakery,food,online menu,business",
-    promo: "Turn a photo of your printed menu into a phone menu page or a whole website. Nine designs each, right in the app.",
+    promo: "Turn a photo of your printed menu into a phone menu page or a whole website. Twelve designs each, right in the app.",
     description: MENUMADE_ABOUT, play_short: "Turn your printed menu into a phone menu page or a whole website.", play_full: MENUMADE_ABOUT,
     // What's New for the next update (version 1.0.1, Nov 2026).
-    whats_new: "New: the Holiday menu generator. See your Christmas or New Year's Eve menu as a phone menu in six holiday designs, with its own link and QR code."
+    whats_new: "More designs: your menu and your website now come in twelve designs each. Already have a website? The website generator can rebuild it from its address. Plus a new app icon."
   },
   "com.menumade.ninobattaglia": {
     subtitle: "Shirts, rewards and ideas", keywords: "shirts,tees,art,artist,designs,san francisco,hoodie,rewards,shop,gifts",
