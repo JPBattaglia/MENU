@@ -102,7 +102,8 @@ async function syncSubscription(env, environment, stripeSubscriptionId, { overri
     `).bind(
     subscriptionId, owner.customer_id, owner.business_id, plan.offerId, plan.offerVersionId, stripeSub.id, providerCustomerId,
     status, plan.interval, amountCents, String(stripeSub.currency || plan.currency).toUpperCase(), period.start, period.end,
-    stripeSub.cancel_at_period_end ? 1 : 0, isoFromUnix(stripeSub.start_date) || now, isoFromUnix(stripeSub.canceled_at),
+    // Stripe marks a cancel at the period's end with cancel_at_period_end, or (flexible billing) with a cancel_at date.
+    stripeSub.cancel_at_period_end || stripeSub.cancel_at ? 1 : 0, isoFromUnix(stripeSub.start_date) || now, isoFromUnix(stripeSub.canceled_at),
     isoFromUnix(stripeSub.ended_at), isoFromUnix(stripeSub.trial_end), now, now
   ).run();
 

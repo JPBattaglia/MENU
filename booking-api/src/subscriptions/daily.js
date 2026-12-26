@@ -3,6 +3,7 @@
 // current month for monthly plans (normally already made by invoice.paid) and each started month
 // inside the paid year for annual plans.
 import { nowIso } from "../lib/http.js";
+import { noticeCancelledPlan } from "./cancel-notice.js";
 import { createPeriodJobs, serviceMonthsDue } from "./periods.js";
 import { PRODUCING, subscriptionEnvironment, syncSubscription } from "./sync.js";
 import { createReviewWeekJobs } from "../producers/review-replies/weeks.js";
@@ -35,6 +36,7 @@ async function runDailySubscriptionPass(env, { now = new Date(), force = false }
       if (subscription.previousStatus !== subscription.status) {
         summary.drift.push({ id: row.id, from: subscription.previousStatus, to: subscription.status });
       }
+      await noticeCancelledPlan(env, subscription, now).catch((error) => summary.errors.push({ id: row.id, error: `cancel notice: ${error?.message || error}` }));
       if (!PRODUCING.has(subscription.status)) continue;
       const months = subscription.plan.interval === "YEAR"
         ? serviceMonthsDue(subscription.period.start, subscription.period.end, now)

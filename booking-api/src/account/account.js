@@ -8,6 +8,7 @@ import { brandedEmailHtml, escapeHtml, looksLikeEmail, sendTransactionalEmail } 
 import { normalizeEmail, nowIso, parseJsonOrNull, simplePage } from "../lib/http.js";
 import { signLinkToken, verifyLinkToken } from "../lib/links.js";
 import { billingPortalLink } from "../subscriptions/portal.js";
+import { menuCancelState, restartLink } from "../subscriptions/cancel-notice.js";
 import { settingsLink } from "../subscriptions/settings.js";
 import { activeConnection, googleConnectUrl } from "../google/connect.js";
 import { menuCareLink } from "../producers/menu-care/care-step.js";
@@ -327,6 +328,9 @@ async function accountSummary(env, customerId) {
       if (state?.menuQrProjectId && ["covered", "grace", "offline"].includes(state.reason) && (soon || state.reason !== "covered")) {
         menuHosting = { status: state.reason === "offline" ? "OFFLINE" : "ENDING", offline_at: state.offlineAt, renew_url: await renewalLink(env, state.menuQrProjectId) };
       }
+      // A cancelled plan: the same dates and button as the email (subscriptions/cancel-notice.js).
+      const cancelled = await menuCancelState(env, business.id).catch(() => null);
+      if (cancelled) menuHosting = { status: cancelled.status, offline_at: cancelled.offline_at, plan_ends_at: cancelled.plan_ends_at, cancelled: true, scheduled: cancelled.scheduled, renew_url: await restartLink(env, cancelled.subscriptionId) };
     }
     // The owner's own store apps (MΞNU and Nino, own-apps.js) have no plan, so their notification page is linked here
     // (owner, Nov 17, 2026: he had no way to reach it).

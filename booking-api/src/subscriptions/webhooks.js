@@ -1,6 +1,7 @@
 // Stripe subscription events (stage 3). The webhook router has already verified the signature,
 // worked out the environment from which secret matched, and logged the event in provider_events.
 import { addMonths, createPeriodJobs } from "./periods.js";
+import { noticeCancelledPlan } from "./cancel-notice.js";
 import { sendSubscriptionWelcome } from "./portal.js";
 import { ForeignSubscriptionError, PRODUCING, isoFromUnix, syncSubscription } from "./sync.js";
 
@@ -84,6 +85,8 @@ async function onSubscriptionChanged(subscriptionObject, env, environment) {
   if (subscription.previousStatus === null && PRODUCING.has(subscription.status)) {
     await sendSubscriptionWelcome(env, subscription).catch(() => null);
   }
+  // Cancelled: say when the menu goes offline. The daily pass retries a send that failed.
+  await noticeCancelledPlan(env, subscription).catch((error) => console.error("Cancel notice failed:", error?.message || error));
   return subscription;
 }
 
