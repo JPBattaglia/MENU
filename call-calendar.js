@@ -12,13 +12,24 @@
   const dayText = (value, options) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options }).format(new Date(value + 'T12:00:00Z'));
 
   // Date and time are two dropdowns side by side (owner, Dec 25, 2026); the first line of each is its label.
+  // Each item is [value, text, section]: dates by week, times by morning and afternoon (dropdowns.js draws them).
   function fill(select, label, items, chosen) {
-    select.replaceChildren(new Option(label, ''), ...items.map(([value, text]) => new Option(text, value)));
+    const sections = new Map();
+    items.forEach(([value, text, section]) => {
+      if (!sections.has(section)) { const group = document.createElement('optgroup'); group.label = section; sections.set(section, group); }
+      sections.get(section).append(new Option(text, value));
+    });
+    select.replaceChildren(new Option(label, ''), ...sections.values());
     select.value = chosen;
+  }
+  function weekOf(value) {
+    const monday = new Date(value + 'T12:00:00Z');
+    monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+    return 'Week of ' + dayText(monday.toISOString().slice(0, 10), { month: 'short', day: 'numeric' });
   }
   function drawTimes() {
     const found = days.find(d => d.day === day);
-    fill(timeBox, 'Time *', found ? found.times.map(t => [t.start, t.label]) : [], start);
+    fill(timeBox, 'Time *', found ? found.times.map(t => [t.start, t.label, /AM/i.test(t.label) ? 'Morning' : 'Afternoon']) : [], start);
     timeBox.disabled = !found;
   }
   dayBox.addEventListener('change', () => { day = dayBox.value; start = ''; say(''); drawTimes(); });
@@ -32,7 +43,7 @@
       if (!days.length) throw new Error('full');
       if (!days.some(d => d.day === day)) day = '';
       start = '';
-      fill(dayBox, 'Date *', days.map(d => [d.day, dayText(d.day, { weekday: 'short', month: 'short', day: 'numeric' })]), day);
+      fill(dayBox, 'Date *', days.map(d => [d.day, dayText(d.day, { weekday: 'short', month: 'short', day: 'numeric' }), weekOf(d.day)]), day);
       drawTimes();
       fields.hidden = false;
       return true;
