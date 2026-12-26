@@ -12,7 +12,7 @@
   <link rel="shortcut icon" href="/icon-dark-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
   <script src="holiday-theme.js?v=20261225"></script>
-  <link rel="stylesheet" href="main.css?v=20261225-contact">
+  <link rel="stylesheet" href="main.css?v=20261225-labels">
   <script src="funnel.js?v=20261016-service-measurement" defer></script>
   <script src="site-nav.js?v=20261113lock" defer></script>
 <script src="app-links.js?v=20261118sides" defer></script>
@@ -294,14 +294,14 @@
           <fieldset class="call-pick"><legend>Day</legend><div class="call-days" id="callDays"></div></fieldset>
           <fieldset class="call-pick"><legend>Time</legend><div class="call-times" id="callTimes"></div></fieldset>
           <div class="two">
-            <div class="field"><label for="callName">Name *</label><input id="callName" name="name" autocomplete="name" maxlength="100" required></div>
-            <div class="field"><label for="callBusiness">Business</label><input id="callBusiness" name="business" autocomplete="organization" maxlength="150"></div>
+            <div class="field"><label class="sr-only" for="callName">Name *</label><input id="callName" placeholder="Name *" name="name" autocomplete="name" maxlength="100" required></div>
+            <div class="field"><label class="sr-only" for="callBusiness">Business</label><input id="callBusiness" placeholder="Business" name="business" autocomplete="organization" maxlength="150"></div>
           </div>
           <div class="two">
-            <div class="field"><label for="callPhone">Phone to call *</label><input id="callPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" required></div>
-            <div class="field"><label for="callEmail">Email *</label><input id="callEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="150" required></div>
+            <div class="field"><label class="sr-only" for="callPhone">Phone to call *</label><input id="callPhone" placeholder="Phone to call *" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" required></div>
+            <div class="field"><label class="sr-only" for="callEmail">Email *</label><input id="callEmail" placeholder="Email *" name="email" type="email" autocomplete="email" inputmode="email" maxlength="150" required></div>
           </div>
-          <div class="field"><label for="callNotes">What would you like to talk about?</label><textarea id="callNotes" name="notes" maxlength="600"></textarea></div>
+          <div class="field"><label class="sr-only" for="callNotes">What would you like to talk about?</label><textarea id="callNotes" placeholder="What would you like to talk about?" name="notes" maxlength="600"></textarea></div>
           <div hidden aria-hidden="true"><label for="callWebsite">Leave this blank</label><input id="callWebsite" name="website" tabindex="-1" autocomplete="off"></div>
           <button class="btn primary" type="submit" id="callSubmit">Request this time</button>
         </div>
@@ -310,15 +310,15 @@
       </div>
     </div>
     <form class="booking-card booking-form" id="bookingForm" action="/api/inquiry" method="post">
-      <div class="field"><label for="inquiryService">Service of interest *</label><select id="inquiryService" name="service" required><option value="">Choose a topic</option><option>Plans and bundles</option><option>Online Menu + QR</option><option>Your Website</option><option>Guest App</option><option value="Other project">Something else</option></select></div>
+      <div class="field"><label class="sr-only" for="inquiryService">Service of interest *</label><select id="inquiryService" name="service" required><option value="">Service of interest *</option><option>Plans and bundles</option><option>Online Menu + QR</option><option>Your Website</option><option>Guest App</option><option value="Other project">Something else</option></select></div>
       <div class="two">
-        <div class="field"><label for="bookingName">Name *</label><input id="bookingName" name="name" autocomplete="name" maxlength="100" required></div>
-        <div class="field"><label for="bookingEmail">Email *</label><input id="bookingEmail" name="email" type="email" autocomplete="email" maxlength="150" required></div>
+        <div class="field"><label class="sr-only" for="bookingName">Name *</label><input id="bookingName" placeholder="Name *" name="name" autocomplete="name" maxlength="100" required></div>
+        <div class="field"><label class="sr-only" for="bookingEmail">Email *</label><input id="bookingEmail" placeholder="Email *" name="email" type="email" autocomplete="email" maxlength="150" required></div>
       </div>
-      <div class="field"><label for="bookingBusiness">Business</label><input id="bookingBusiness" name="business" autocomplete="organization" maxlength="150"></div>
-      <div class="field"><label for="bookingNotes">Project details *</label><textarea id="bookingNotes" name="notes" maxlength="1200" required placeholder="What would you like help with?"></textarea></div>
+      <div class="field"><label class="sr-only" for="bookingBusiness">Business</label><input id="bookingBusiness" placeholder="Business" name="business" autocomplete="organization" maxlength="150"></div>
+      <div class="field"><label class="sr-only" for="bookingNotes">Project details *</label><textarea id="bookingNotes" placeholder="Project details *&#10;What would you like help with?" name="notes" maxlength="1200" required></textarea></div>
 
-      <div class="field"><label for="bookingDocument">Attach a menu or project document (optional)</label><input id="bookingDocument" type="file" name="document" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp" aria-describedby="bookingDocumentHelp"><p class="mini" id="bookingDocumentHelp">One PDF (up to 20 MB), a photo (PNG, JPEG or WebP), or a Word or text file (up to 5 MB). Uploaded with your inquiry and reviewed by Menu-Made.</p></div>
+      <div class="field field-file"><label for="bookingDocument">Attach a menu or project document (optional)</label><input id="bookingDocument" type="file" name="document" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp" aria-describedby="bookingDocumentHelp"><p class="mini" id="bookingDocumentHelp">One PDF (up to 20 MB), a photo (PNG, JPEG or WebP), or a Word or text file (up to 5 MB). Uploaded with your inquiry and reviewed by Menu-Made.</p></div>
       <div hidden aria-hidden="true"><label for="bookingWebsite">Leave this blank</label><input id="bookingWebsite" name="website" tabindex="-1" autocomplete="off"></div>
       <button class="btn primary" type="submit" id="bookingSubmit">Send inquiry</button>
       <noscript><p>Please enable JavaScript to send an inquiry, or email <a href="mailto:info@menu-made.com">info@menu-made.com</a>.</p></noscript>
