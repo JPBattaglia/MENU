@@ -49,6 +49,12 @@ async function hasProFeatures(env, businessId) {
   return newest?.plan !== "MENU_PLUS";
 }
 
+async function hadPro(env, businessId) {
+  return Boolean(await env.DB.prepare(`
+      SELECT 1 FROM subscriptions s JOIN offers o ON o.id = s.offer_id WHERE s.business_id = ? AND o.code = 'MENU_PRO' LIMIT 1
+    `).bind(businessId).first().catch(() => null));
+}
+
 async function planPrices(env, code, fallback) {
   const t = new Date().toISOString();
   const rows = (await env.DB.prepare(`
@@ -100,13 +106,9 @@ async function freePlanUpgradeUrl(env, businessId) {
   return row?.token ? `https://menu-made.com/api/menu-preview/view/${row.token}` : "https://menu-made.com/online-menu";
 }
 
-// Is this business's hosted menu still online? Covered while Menu Care is active, during the first year of its
-// newest Online Menu + QR, and for 30 days after whichever of those ended last. A business with neither is left
-// online (nothing to measure against).
-async function menuHostingState(env, businessId, now = new Date()) {
-  if (await hasMenuCare(env, businessId)) return { live: true, reason: "menu_care" };
-  if (await hasComp(env, businessId)) return { live: true, reason: "comp" };
-  const qr = await env.DB.prepare(`
+// The newest regular menu bought with its own paid first year (before plans hosted the menu), or null.
+async function paidFirstYear(env, businessId) {
+  return env.DB.prepare(`
       SELECT p.id, MIN(d.delivered_at) AS first_delivered_at FROM projects p JOIN deliverables d ON d.project_id = p.id
       WHERE p.business_id = ? AND p.workflow_key = 'MENU_QR_V1' AND d.deliverable_type = 'MENU_DRAFT' AND d.status = 'FINAL' AND d.customer_visible = 1
         AND json_extract(COALESCE(p.metadata_json, '{}'), '$.holiday_menu') IS NULL   -- Holiday Menus have no hosting year
@@ -116,6 +118,19 @@ async function menuHostingState(env, businessId, now = new Date()) {
         AND json_extract((SELECT oi.metadata_json FROM order_items oi WHERE oi.id = p.order_item_id), '$.plan_hosted') IS NULL   -- nor one hosted by its plan (Nov 19, 2026)
       GROUP BY p.id ORDER BY first_delivered_at DESC LIMIT 1
     `).bind(businessId).first();
+}
+async function paidYearEnd(env, businessId) {
+  const qr = await paidFirstYear(env, businessId);
+  return qr?.first_delivered_at ? new Date(Date.parse(qr.first_delivered_at) + YEAR_DAYS * DAY).toISOString() : null;
+}
+
+// Is this business's hosted menu still online? Covered while Menu Care is active, during the first year of its
+// newest Online Menu + QR, and for 30 days after whichever of those ended last. A business with neither is left
+// online (nothing to measure against).
+async function menuHostingState(env, businessId, now = new Date()) {
+  if (await hasMenuCare(env, businessId)) return { live: true, reason: "menu_care" };
+  if (await hasComp(env, businessId)) return { live: true, reason: "comp" };
+  const qr = await paidFirstYear(env, businessId);
   const care = await env.DB.prepare(`
       SELECT MAX(COALESCE(ends_at, updated_at)) AS ended_at FROM entitlements WHERE business_id = ? AND entitlement_type IN ('MENU_CARE', 'MENU_PLUS')
     `).bind(businessId).first();
@@ -152,6 +167,15 @@ async function loadMenuProject(env, projectId) {
     `).bind(projectId).first();
   if (!row) return null;
   return { ...row, environment: parseJsonOrNull(row.item_metadata)?.environment === "sandbox" ? "sandbox" : "live" };
+}
+
+// The business's newest regular menu, as the project id its restart page needs, or null.
+async function newestMenuProject(env, businessId) {
+  const rows = (await env.DB.prepare(`
+      SELECT id FROM projects WHERE business_id = ? AND workflow_key = 'MENU_QR_V1' AND status <> 'CANCELLED' ORDER BY created_at DESC LIMIT 10
+    `).bind(businessId).all()).results || [];
+  for (const row of rows) if ((await loadMenuProject(env, row.id))?.first_delivered_at) return row.id;
+  return null;
 }
 
 function yearEnd(project) {
@@ -282,18 +306,25 @@ async function handleMenuHostingRenewal(request, env, projectId) {
   const prices = await menuCarePrices(env);
   const plus = await plusPrices(env);
   const done = await donePrices(env);
+  // Someone whose cancelled plan was MΞNU Pro can restart that plan here too.
+  const pro = await hadPro(env, project.business_id) ? await planPrices(env, "MENU_PRO", { month: 3900, year: 39000 }) : { onSale: false };
   if (request.method !== "POST") {
     const button = (interval, label, plan = "MENU_CARE") => `<form method="post" style="display:inline"><input type="hidden" name="t" value="${escapeHtml(token)}"><input type="hidden" name="interval" value="${interval}"><input type="hidden" name="plan" value="${plan}"><button type="submit">${escapeHtml(label)}</button></form>`;
     const plusBlock = plus.onSale ? `<h2 style="font-size:18px;margin:18px 0 6px">MΞNU Plus</h2><p>Keeps <strong>${escapeHtml(project.business_name)}</strong>'s menu online at the same address and QR code. Edit it yourself any time from your account, in any design, with the print set and translations.</p>
-${button("month", `${dollars(plus.month)} a month`, "MENU_PLUS")}${button("year", `${dollars(plus.year)} a year (2 months free)`, "MENU_PLUS")}<h2 style="font-size:18px;margin:22px 0 6px">${done.onSale ? "Or MΞNU Max: we do the work" : "Or Menu Care: we make the changes"}</h2>` : "";
+${button("month", `${dollars(plus.month)} a month`, "MENU_PLUS")}${button("year", `${dollars(plus.year)} a year (2 months free)`, "MENU_PLUS")}${pro.onSale ? `<h2 style="font-size:18px;margin:22px 0 6px">MΞNU Pro</h2><p>The plan you had: everything in Plus, with other languages, the tri-fold and QR table tents.</p>
+${button("month", `${dollars(pro.month)} a month`, "MENU_PRO")}${button("year", `${dollars(pro.year)} a year (2 months free)`, "MENU_PRO")}` : ""}<h2 style="font-size:18px;margin:22px 0 6px">${done.onSale ? "Or MΞNU Max: we do the work" : "Or Menu Care: we make the changes"}</h2>` : "";
+    // Dates that fit how this menu is kept online: by a plan that ended, or by its own paid first year.
+    const state = await menuHostingState(env, project.business_id);
+    const firstYear = state.menuQrProjectId ? `<dt>First year ends</dt><dd>${escapeHtml(formatDate(yearEnd(project)))}</dd>` : "";
+    const dates = state.offlineAt ? `${firstYear}<dt>${state.live ? "Without a plan, offline from" : "Offline since"}</dt><dd>${escapeHtml(formatDate(state.offlineAt))}</dd>` : "";
     return page(200, "Keep your menu online",
       `${plusBlock}<p>${done.onSale ? `MΞNU Max keeps <strong>${escapeHtml(project.business_name)}</strong>'s menu online at the same address and QR code with everything in Plus, and we make every change you send, keep your Google profile current and reply to your reviews.` : `Menu Care keeps <strong>${escapeHtml(project.business_name)}</strong>'s menu online at the same address and QR code, and we make every change you send.`} Cancel any time.</p>
-<dl><dt>Your menu</dt><dd>${escapeHtml(hostedMenuUrl(project.id, project.business_name))}</dd>${project.first_delivered_at ? `<dt>First year ends</dt><dd>${escapeHtml(formatDate(yearEnd(project)))}</dd><dt>Without a plan, offline from</dt><dd>${escapeHtml(formatDate(new Date(Date.parse(yearEnd(project)) + GRACE_DAYS * DAY).toISOString()))}</dd>` : ""}</dl>
+<dl><dt>Your menu</dt><dd>${escapeHtml(hostedMenuUrl(project.id, project.business_name))}</dd>${dates}</dl>
 ${done.onSale ? `${button("month", `${dollars(done.month)} a month`, "BUNDLE_PREMIUM")}${button("year", `${dollars(done.year)} a year (2 months free)`, "BUNDLE_PREMIUM")}` : `${button("month", `${dollars(prices.month)} a month`)}${button("year", `${dollars(prices.year)} a year (2 months free)`)}`}
 <p>Payment is handled by Stripe.</p>`);
   }
   const interval = form?.get("interval") === "year" ? "year" : "month";
-  const planCode = form?.get("plan") === "MENU_PLUS" && plus.onSale ? "MENU_PLUS" : form?.get("plan") === "BUNDLE_PREMIUM" && done.onSale ? "BUNDLE_PREMIUM" : "MENU_CARE";
+  const planCode = form?.get("plan") === "MENU_PLUS" && plus.onSale ? "MENU_PLUS" : form?.get("plan") === "MENU_PRO" && pro.onSale ? "MENU_PRO" : form?.get("plan") === "BUNDLE_PREMIUM" && done.onSale ? "BUNDLE_PREMIUM" : "MENU_CARE";
   const response = await createCheckout(new Request(`${publicBaseUrl(env)}/api/create-checkout`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -321,4 +352,4 @@ ${done.onSale ? `${button("month", `${dollars(done.month)} a month`, "BUNDLE_PRE
   return new Response(null, { status: 303, headers: { Location: result.url, "Cache-Control": "no-store" } });
 }
 
-export { GRACE_DAYS, PURPOSE as MENU_HOSTING_PURPOSE, freePlanUpgradeUrl, hasFreePlan, hasProFeatures, menuHostingState, remindMenuHostingRenewals, handleMenuHostingRenewal, renewalLink };
+export { GRACE_DAYS, formatDate, newestMenuProject, paidYearEnd, PURPOSE as MENU_HOSTING_PURPOSE, freePlanUpgradeUrl, hasFreePlan, hasProFeatures, menuHostingState, remindMenuHostingRenewals, handleMenuHostingRenewal, renewalLink };

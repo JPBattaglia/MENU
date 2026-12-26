@@ -807,3 +807,115 @@ test('holiday push (Nov 17, 2026): a holiday menu is free when the same checkout
     assert.ok(meta.setup_waived_cents > 0, 'the line stays on the order so the menu is made');
   } finally { h.restore(); }
 });
+
+// Owner, Dec 25, 2026: a customer who cancels is told when the menu goes offline, by email and on the account page.
+async function plusWithMenu(h, { start, code = 'MENU_PLUS', amount = 1999, id = 'sub_c' }) {
+  for (const f of ['0009_website_package.sql', '0017_customer_accounts.sql', '0018_menu_hosting_index.sql']) h.env.DB.raw.exec(readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8'));
+  for (const f of ['0059_menu_plus.sql', '0060_four_choices.sql', '0061_menu_pro_name.sql', '0065_plus_pro_max.sql']) h.env.DB.raw.exec(readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8'));
+  const res = await h.checkout({ items: [{ key: code }, { key: 'ONLINE_MENU_QR' }], interval: 'month', menu_pages: 2, customer: buyer });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  const sub = h.makeSub({ id, orderId: res.body.order_id, plan: code, amount, start });
+  assert.equal((await h.webhook('customer.subscription.created', sub)).status, 200);
+  const row = h.one(`SELECT * FROM subscriptions WHERE provider_subscription_id = ?`, id);
+  const item = h.one(`SELECT i.id FROM order_items i JOIN offers o ON o.id = i.offer_id WHERE i.order_id = ? AND o.code = 'ONLINE_MENU_QR'`, res.body.order_id).id;
+  const run = (q, ...a) => h.env.DB.raw.prepare(q).run(...a);
+  const project = '11111111-1111-4111-8111-111111111111';
+  run(`INSERT INTO projects (id, order_id, order_item_id, business_id, customer_id, project_type, status, workflow_key, workflow_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'MENU', 'DELIVERED', 'MENU_QR_V1', 1, ?, ?)`, project, res.body.order_id, item, row.business_id, row.customer_id, start, start);
+  run(`INSERT INTO project_inputs (id, project_id, input_key, input_type, status, value_text, created_at, updated_at) VALUES ('pi_c', ?, 'qr_destination', 'URL', 'VALID', 'https://menu-made.com/api/menu/casa-ana-1111', ?, ?)`, project, start, start);
+  run(`INSERT INTO assets (id, business_id, customer_id, project_id, asset_type, storage_provider, storage_key, original_filename, mime_type, size_bytes, checksum, status, uploaded_at) VALUES ('a_c', ?, ?, ?, 'DELIVERABLE', 'R2', 'r/c.html', 'c.html', 'text/html', 1, 'x', 'VALID', ?)`, row.business_id, row.customer_id, project, start);
+  run(`INSERT INTO deliverables (id, project_id, asset_id, deliverable_type, version, status, customer_visible, delivered_at, created_at) VALUES ('d_c', ?, 'a_c', 'MENU_DRAFT', 1, 'FINAL', 1, ?, ?)`, project, start, start);
+  h.emails.length = 0;
+  const notices = () => h.emails.filter((e) => /goes offline on/.test(e.subject));
+  const account = async () => (await accountSummary(h.env, row.customer_id)).businesses.find((b) => b.id === row.business_id).menu_hosting;
+  const link = (e) => new URL(/https:\/\/menu-made\.com\/api\/plan-restart\/\S+/.exec(e.text)[0]);
+  return { sub, row, notices, account, link };
+}
+const { accountSummary } = await import('./src/account/account.js');
+const pacific = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' });
+
+for (const how of ['cancel_at_period_end', 'cancel_at']) test(`a scheduled cancel (${how}): one email with the offline date and a restart button, the same on the account page; nothing before or after undoing it`, async () => {
+  const h = setup();
+  try {
+    const start = new Date(Date.now() - 5 * 864e5).toISOString();
+    const { sub, row, notices, account, link } = await plusWithMenu(h, { start });
+    await h.webhook('customer.subscription.updated', sub);
+    assert.equal(notices().length, 0, 'an active plan gets no notice');
+    assert.equal(await account(), null);
+    const end = sub.items.data[0].current_period_end;
+    sub[how] = how === 'cancel_at' ? end : true; sub.canceled_at = Math.floor(Date.now() / 1000);
+    assert.equal((await h.webhook('customer.subscription.updated', sub)).status, 200);
+    await h.webhook('customer.subscription.updated', sub);
+    await runDailySubscriptionPass(h.env, { force: true });
+    assert.equal(notices().length, 1, 'once');
+    const mail = notices()[0], offline = pacific((end + 30 * DAY) * 1000);
+    assert.equal(mail.subject, `Casa Ana's online menu goes offline on ${offline}`);
+    assert.ok(mail.text.includes(`runs until ${pacific(end * 1000)}`));
+    assert.match(mail.html, /Restart my plan/);
+    assert.match(mail.html, /color-scheme/);
+    const shown = await account();
+    assert.deepEqual([shown.status, shown.cancelled, shown.scheduled, pacific(shown.offline_at)], ['ENDING', true, true, offline]);
+    // The plan still runs: the button opens the billing page, where the cancel is undone.
+    const res = await h.call(link(mail).pathname + link(mail).search);
+    assert.equal(res.status, 303);
+    assert.match(res.headers.get('location'), new RegExp(`/api/billing-portal/${row.id}\\?t=`));
+    assert.equal((await h.call(link(mail).pathname + '?t=bad')).status, 404);
+    // Undone: the notice leaves the account page.
+    sub[how] = how === 'cancel_at' ? null : false; sub.canceled_at = null;
+    await h.webhook('customer.subscription.updated', sub);
+    assert.equal(await account(), null);
+    assert.equal(notices().length, 1);
+  } finally { h.restore(); }
+});
+
+test('a scheduled cancel that then ends sends no second email; the button then opens the page that starts a plan for the same menu, Pro included', async () => {
+  const h = setup();
+  try {
+    const start = new Date(Date.now() - 40 * 864e5).toISOString();
+    const { sub, notices, account, link } = await plusWithMenu(h, { start, code: 'MENU_PRO', amount: 3900 });
+    sub.cancel_at_period_end = true;
+    await h.webhook('customer.subscription.updated', sub);
+    assert.equal(notices().length, 1);
+    sub.status = 'canceled'; sub.ended_at = sub.items.data[0].current_period_end;
+    await h.webhook('customer.subscription.deleted', sub);
+    assert.equal(notices().length, 1, 'no second email');
+    const shown = await account();
+    assert.deepEqual([shown.status, shown.scheduled], ['ENDING', false]);
+    const res = await h.call(link(notices()[0]).pathname + link(notices()[0]).search);
+    assert.match(res.headers.get('location'), /\/api\/menu-hosting\/11111111-1111-4111-8111-111111111111\?t=/);
+    const page = await (await h.call(new URL(res.headers.get('location')).pathname + new URL(res.headers.get('location')).search)).text();
+    assert.match(page, /MΞNU Pro/);
+    assert.match(page, /\$39 a month/);
+    assert.match(page, /Without a plan, offline from/);
+    assert.doesNotMatch(page, /First year ends/);
+    // Choosing Pro there opens a checkout for Pro alone, with no new setup, bound to the same business.
+    const to = new URL(res.headers.get('location'));
+    const go = await h.call(to.pathname, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ t: to.searchParams.get('t'), interval: 'month', plan: 'MENU_PRO' }).toString() });
+    assert.equal(go.status, 303, await go.clone().text());
+    assert.match(go.headers.get('location'), /checkout\.stripe\.com/);
+    const params = h.stripe.sessions.at(-1).params;
+    assert.equal(params.get('line_items[0][price_data][unit_amount]'), '3900');
+    assert.equal(params.get('line_items[1][price_data][unit_amount]'), null);
+  } finally { h.restore(); }
+});
+
+test('a plan that stops at once still sends the notice; another plan covering the menu, or no menu, sends none', async () => {
+  const h = setup();
+  try {
+    const start = new Date(Date.now() - 5 * 864e5).toISOString();
+    const { sub, row, notices } = await plusWithMenu(h, { start });
+    sub.status = 'canceled'; sub.canceled_at = sub.ended_at = Math.floor(Date.now() / 1000);
+    await h.webhook('customer.subscription.deleted', sub);
+    assert.equal(notices().length, 1);
+    assert.match(notices()[0].text, /plan ended on/);
+    assert.equal(notices()[0].subject, `Casa Ana's online menu goes offline on ${pacific((sub.ended_at + 30 * DAY) * 1000)}`);
+    assert.ok(row.id);
+  } finally { h.restore(); }
+  const g = setup();
+  try {
+    const { sub } = await growthSubscriber(g);
+    g.emails.length = 0;
+    sub.cancel_at_period_end = true;
+    await g.webhook('customer.subscription.updated', sub);
+    assert.equal(g.emails.length, 0, 'no menu with us: no menu notice');
+  } finally { g.restore(); }
+});

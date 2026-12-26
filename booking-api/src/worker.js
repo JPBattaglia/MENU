@@ -94,6 +94,7 @@ import { advanceRoutingSelfTests } from "./selftest/routing-selftest.js";
 import { advanceSubscriptionSelfTests } from "./selftest/subscription-selftest.js";
 import { runDailySubscriptionPass } from "./subscriptions/daily.js";
 import { handleBillingPortal } from "./subscriptions/portal.js";
+import { handlePlanRestart } from "./subscriptions/cancel-notice.js";
 import { databaseHealthCheck } from "./lib/db.js";
 import { corsHeaders, jsonResponse } from "./lib/http.js";
 import { startProductionNow } from "./onboarding/extras.js";
@@ -353,6 +354,9 @@ var worker_default = {
     // Product samples: the newest real self-test output of each product, renamed "Sample Cafe", private links removed.
     const sampleMatch = url.pathname.match(/^\/api\/samples\/(menu|accessibility|conversion|social|google-visibility|google-care|website|app)(?:\/(.*))?$/);
     if (sampleMatch && (request.method === "GET" || request.method === "HEAD")) return handleSample(request, env, sampleMatch[1], sampleMatch[2] || "");
+    // A cancelled plan's "Restart my plan" button (email and account page).
+    const restartMatch = url.pathname.match(/^\/api\/plan-restart\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+    if (restartMatch && request.method === "GET") return handlePlanRestart(request, env, restartMatch[1].toLowerCase());
     const portalMatch = url.pathname.match(/^\/api\/billing-portal\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
     if (portalMatch && (request.method === "GET" || request.method === "POST")) {
       return handleBillingPortal(request, env, portalMatch[1].toLowerCase());

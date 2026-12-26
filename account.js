@@ -7,6 +7,8 @@
   const API = /(^|\.)menu-made\.com$/.test(location.hostname) ? '' : 'https://menu-made.com';
   const money = (cents, currency = 'USD') => (cents / 100).toLocaleString('en-US', { style: 'currency', currency });
   const day = iso => iso ? new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+  // The same day as in the emails, wherever the owner opens the page.
+  const dayPacific = iso => iso ? new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }) : '';
   const STATUS = { ACTIVE: 'Active', TRIALING: 'Free trial', PAST_DUE: 'Payment due', CANCELLED: 'Cancelled', EXPIRED: 'Ended', INCOMPLETE: 'Not started', UNPAID: 'Unpaid', PAUSED: 'Paused' };
   const ORDER_STATUS = { PAID: 'Paid', ONBOARDING_REQUIRED: 'Waiting for your details', READY_FOR_PRODUCTION: 'In the queue', IN_PRODUCTION: 'Being made', QC_REQUIRED: 'Being checked', CUSTOMER_APPROVAL_REQUIRED: 'Waiting for your approval', DELIVERED: 'Delivered', COMPLETED: 'Completed', REFUND_PENDING: 'Refund pending', REFUNDED: 'Refunded' };
 
@@ -47,8 +49,11 @@
     biz.replaceChildren();
     for (const b of me.businesses || []) {
       const hosting = b.menu_hosting;
-      const links = [b.menu && { label: 'Your online menu', url: b.menu }, b.menu && !(hosting && hosting.status === 'OFFLINE') && { label: 'Edit your menu', url: `https://menu-made.com/menu-editor.html?business=${encodeURIComponent(b.id)}` }, hosting && { label: hosting.status === 'OFFLINE' ? 'Bring your menu back with MΞNU Plus' : 'Keep your menu online with MΞNU Plus', url: hosting.renew_url }, b.website && { label: 'Your website', url: b.website }, b.app && !b.app_push && { label: 'Your Guest App', url: b.app }, b.app_push && { label: 'Send a notification to app users', url: b.app_push }].filter(Boolean);
-      const lines = hosting ? [hosting.status === 'OFFLINE' ? `Your online menu is offline (since ${day(hosting.offline_at)}).` : `Your online menu goes offline on ${day(hosting.offline_at)} unless you add MΞNU Plus.`] : [];
+      const links = [b.menu && { label: 'Your online menu', url: b.menu }, b.menu && !(hosting && hosting.status === 'OFFLINE') && { label: 'Edit your menu', url: `https://menu-made.com/menu-editor.html?business=${encodeURIComponent(b.id)}` }, hosting && { label: hosting.cancelled ? 'Restart my plan' : hosting.status === 'OFFLINE' ? 'Bring your menu back with MΞNU Plus' : 'Keep your menu online with MΞNU Plus', url: hosting.renew_url }, b.website && { label: 'Your website', url: b.website }, b.app && !b.app_push && { label: 'Your Guest App', url: b.app }, b.app_push && { label: 'Send a notification to app users', url: b.app_push }].filter(Boolean);
+      const lines = hosting?.cancelled ? [
+        hosting.status === 'OFFLINE' ? `Your plan ended ${dayPacific(hosting.plan_ends_at)}, and your online menu went offline ${dayPacific(hosting.offline_at)}.` : `Your plan ${hosting.scheduled ? 'ends' : 'ended'} ${dayPacific(hosting.plan_ends_at)}. Your online menu goes offline ${dayPacific(hosting.offline_at)}.`,
+        'Nothing is deleted. Restart your plan and it keeps the same link and QR code.'
+      ] : hosting ? [hosting.status === 'OFFLINE' ? `Your online menu is offline (since ${day(hosting.offline_at)}).` : `Your online menu goes offline on ${day(hosting.offline_at)} unless you add MΞNU Plus.`] : [];
       // MΞNU free plan (Nov 14, 2026): the free menu says so and offers every design.
       if (b.free_plan) {
         lines.push('Free plan: the Classic design with a small Made with MΞNU badge, free for as long as you keep it.');
