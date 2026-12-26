@@ -3438,8 +3438,8 @@ body.mm-xmas .service-price > span strong { display: inline; font: inherit; font
 /* Logo gear (owner, Dec 25, 2026): on hover (and when the phone menu opens) only the gear turns; the three bars stay
    still. Both layers are the one logo picture: the img shows it without its middle, ::after shows only the middle. */
 .gear-link .brand-mark { display: block; }
-.gear-link { position: relative; --gear: url("MENU-gear-192.png"); }
-.gear-burger { position: relative; --gear: url("MENU-gear-192.png"); }
+.gear-link { position: relative; --gear: url("MENU-gear-nav.png"); }
+.gear-burger { position: relative; --gear: url("MENU-gear-nav.png"); }
 body.mm-xmas .gear-link, body.mm-xmas .gear-burger { --gear: url("MENU-christmas-nav.png"); }
 html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --gear: url("MENU-newyear-nav.png"); }
 .gear-link .brand-mark, .gear-burger img { -webkit-mask: radial-gradient(circle closest-side, transparent 68.5%, #000 69%); mask: radial-gradient(circle closest-side, transparent 68.5%, #000 69%); }
