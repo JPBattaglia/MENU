@@ -12,7 +12,7 @@
   <link rel="shortcut icon" href="/icon-dark-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
   <script src="holiday-theme.js?v=20261225"></script>
-  <link rel="stylesheet" href="main.css?v=20261225-dropdowns">
+  <link rel="stylesheet" href="main.css?v=20261225-sections">
   <script src="funnel.js?v=20261016-service-measurement" defer></script>
   <script src="site-nav.js?v=20261113lock" defer></script>
 <script src="app-links.js?v=20261118sides" defer></script>
@@ -292,8 +292,8 @@
         <p class="call-status" id="callStatus" role="status" aria-live="polite">Loading open times…</p>
         <div id="callFields" hidden>
           <div class="call-when">
-            <div class="field"><label class="sr-only" for="callDay">Date *</label><select id="callDay" name="day" required><option value="">Date *</option></select></div>
-            <div class="field"><label class="sr-only" for="callTime">Time *</label><select id="callTime" name="time" required disabled><option value="">Time *</option></select></div>
+            <div class="field"><label class="sr-only" for="callDay">Date *</label><select data-dropdown id="callDay" name="day" required><option value="">Date *</option></select></div>
+            <div class="field"><label class="sr-only" for="callTime">Time *</label><select data-dropdown id="callTime" name="time" required disabled><option value="">Time *</option></select></div>
           </div>
           <div class="two">
             <div class="field"><label class="sr-only" for="callName">Name *</label><input id="callName" placeholder="Name *" name="name" autocomplete="name" maxlength="100" required></div>
@@ -312,7 +312,7 @@
       </div>
     </div>
     <form class="booking-card booking-form" id="bookingForm" action="/api/inquiry" method="post">
-      <div class="field"><label class="sr-only" for="inquiryService">Service of interest *</label><select id="inquiryService" name="service" required><option value="">Service of interest *</option><option>Plans and bundles</option><option>Online Menu + QR</option><option>Your Website</option><option>Guest App</option><option value="Other project">Something else</option></select></div>
+      <div class="field"><label class="sr-only" for="inquiryService">Service of interest *</label><select data-dropdown id="inquiryService" name="service" required><option value="">Service of interest *</option><option>Plans and bundles</option><option>Online Menu + QR</option><option>Your Website</option><option>Guest App</option><option value="Other project">Something else</option></select></div>
       <div class="two">
         <div class="field"><label class="sr-only" for="bookingName">Name *</label><input id="bookingName" placeholder="Name *" name="name" autocomplete="name" maxlength="100" required></div>
         <div class="field"><label class="sr-only" for="bookingEmail">Email *</label><input id="bookingEmail" placeholder="Email *" name="email" type="email" autocomplete="email" maxlength="150" required></div>
@@ -360,6 +360,7 @@
 <script src="document-upload.js?v=20261113lock" defer></script>
 <script src="start.js?v=20261208fullsite" defer></script>
 <script src="booking.js?v=20261016-buyer-flow" defer></script>
-<script src="call-calendar.js?v=20261225-dropdowns" defer></script>
+<script src="call-calendar.js?v=20261225-sections" defer></script>
+<script src="dropdowns.js?v=20261225" defer></script>
 </body>
 </html>
