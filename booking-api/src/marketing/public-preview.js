@@ -44,6 +44,7 @@ import { MENU_DESIGNS, designStyle, designsFor, menuDesignFor } from "../produce
 import { HOLIDAY_PRICING, OCCASION_NAMES, holidayDollars, holidayFirstCents, holidayPrices, holidayOnSale, holidayQuote, isOccasion, otherOccasion, prepaidCover } from "../checkout/holiday.js";
 import { completePrepaidHoliday } from "../checkout/session.js";
 import { frameAware, wantsJson, preflight } from "./framed.js";
+import { customizeAware } from "./customize-form.js";
 import { sniffImage } from "../producers/website/intake.js";
 import { MENU_PACKAGE_PRICING, SETUP_WAIVER, setupWaiverOn } from "../checkout/quote.js";
 import { getSiteCatalog } from "../checkout/catalog.js";
@@ -612,7 +613,7 @@ async function handlePreviewView(request, env, token, { now = Date.now(), design
   if (!isOccasion(row.occasion)) page = page.replace(/(<a class="mm-gen-pick"[^>]*>)[^<]*(<\/a>)/g, (_, open, close) => `${open}${escapeHtml(makeLiveLabel(null))}${close}`);
   // Rep mode (Nov 19, 2026): "All formats" shows the QR code, table tent, tri-fold, print menu and TV screen on the spot.
   if (row.campaign === "rep") page = addShowcaseButton(page, token, key);
-  return new Response(frameAware(stackSizePrices(page)), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
+  return new Response(customizeAware(frameAware(stackSizePrices(page))), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
 }
 
 // The Menu-made app's generator screen (app-shell/www/hybrid.js): which designs there are, where each one's page is,
@@ -644,7 +645,7 @@ async function handlePreviewState(request, env, token, { now = Date.now() } = {}
       url: `${SITE}/api/menu-preview/customize/${token}`, title: "Customize your menu", submit: `Update all ${n} designs`,
       busy: "Updating your menu. This takes a few seconds.", left: Math.max(0, MAX_CUSTOMIZE - Number(data.customized || 0)),
       fields: [
-        { name: "logo", type: "file", label: "Logo", hint: custom.logo ? "A new logo replaces the one in use. PNG, JPG or WebP, up to 1.5 MB" : "PNG, JPG or WebP, up to 1.5 MB", accept: "image/png,image/jpeg,image/webp", measure: true },
+        { name: "logo", type: "file", label: "Logo", hint: custom.logo ? "A new logo replaces the one in use. PNG, JPG or WebP, up to 1.5 MB" : "PNG, JPG or WebP, up to 1.5 MB", accept: "image/png,image/jpeg,image/webp", measure: true, max_bytes: MAX_LOGO_BYTES, ...(custom.logo ? { current: `${SITE}/api/menu-preview/logo/${token}?v=${Number(data.customized || 0)}`, remove: "remove_logo" } : {}) },
         { name: "logo_bg", type: "select", label: "Logo background", hint: "Automatic picks one per design so the logo stands out", value: custom.logo_bg || "auto", options: [["auto", "Automatic"], ["none", "None"], ["light", "Light badge"], ["dark", "Dark badge"], ["accent", "Highlight colour badge"]] },
         { name: "business_name", type: "text", label: "Business name", hint: "As it shows on the menu", max: 80, value: custom.name || data.business || "" },
         { name: "hide_name", type: "checkbox", label: "Hide the name (my logo already shows it)", value: custom.hide_name === true },
@@ -662,13 +663,25 @@ async function handlePreviewState(request, env, token, { now = Date.now() } = {}
   });
 }
 
+// The logo in use, for the app's Customize form (the menu page itself carries it inline). GET /api/menu-preview/logo/<token>.
+async function handlePreviewLogo(env, token, { now = Date.now() } = {}) {
+  const none = () => new Response("Not found", { status: 404 });
+  if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return none();
+  const row = await env.DB.prepare(`SELECT status, expires_at, free_project_id FROM menu_previews WHERE token = ?`).bind(token).first();
+  if (!row || row.status !== "READY" || (row.expires_at <= new Date(now).toISOString() && !row.free_project_id)) return none();
+  const custom = parseJsonOrNull(await (await env.ASSETS.get(`menu-previews/${token}/data.json`))?.text())?.custom;
+  const object = custom?.logo && /^image\/(png|jpeg|webp)$/.test(custom.logo.mime) ? await env.ASSETS.get(`menu-previews/${token}/logo`) : null;
+  if (!object) return none();
+  return new Response(object.body, { status: 200, headers: { "Content-Type": custom.logo.mime, "Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" } });
+}
+
 // "Customize": a logo (stored beside the preview), a brand colour and the line under the name, applied to every
 // design from the stored read (no AI call); back to the design the buyer was on.
 async function handlePreviewCustomize(request, env, token, { now = Date.now() } = {}) {
   if (request.method === "OPTIONS") return preflight();
   const app = wantsJson(request);   // the Menu-made app's own Customize form reads the answer; the web form follows the redirect
   const gone = () => app ? json({ ok: false, ended: true, error: "This preview has ended." }, 410) : plainPage(410, "This preview has ended", `<a href="${escapeHtml(`${SITE}/online-menu`)}">Start a new one</a>.`);
-  const oops = (text) => app ? json({ ok: false, error: text }, 400) : plainPage(400, "That didn't work", `${escapeHtml(text)} <a href="javascript:history.back()">Go back</a> and try again.`);
+  const oops = (text, field = "") => app ? json({ ok: false, error: text, ...(field ? { field } : {}) }, 400) : plainPage(400, "That didn't work", `${escapeHtml(text)} <a href="javascript:history.back()">Go back</a> and try again.`);
   if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return gone();
   const row = await env.DB.prepare(`SELECT status, expires_at, free_project_id FROM menu_previews WHERE token = ?`).bind(token).first();
   if (!row || row.status !== "READY" || (row.expires_at <= new Date(now).toISOString() && !row.free_project_id)) return gone();
@@ -682,15 +695,15 @@ async function handlePreviewCustomize(request, env, token, { now = Date.now() } 
   const custom = { ...(data.custom || {}) };
   const file = form.get("logo");
   if (file && typeof file === "object" && typeof file.arrayBuffer === "function" && file.size > 0) {
-    if (file.size > MAX_LOGO_BYTES) return oops("That logo is over 1.5 MB. Try a smaller PNG or JPG.");
+    if (file.size > MAX_LOGO_BYTES) return oops("That logo is over 1.5 MB. Try a smaller PNG or JPG.", "logo");
     const bytes = new Uint8Array(await file.arrayBuffer());
     const type = sniffImage(bytes);
-    if (!type) return oops("The logo has to be a PNG, JPG or WebP image.");
+    if (!type) return oops("The logo has to be a PNG, JPG or WebP image.", "logo");
     await env.ASSETS.put(`menu-previews/${token}/logo`, bytes, { httpMetadata: { contentType: type.mime } });
     custom.logo = { mime: type.mime };
     // The browser's measurement of this logo (none if its script didn't run: a JPEG is then treated as a solid box).
     custom.logo_info = parseLogoInfo(form.get("logo_info")) || (type.mime === "image/jpeg" ? { t: 0, l: null, c: null, b: 1 } : null);
-  }
+  } else if (form.get("remove_logo") === "1") { delete custom.logo; delete custom.logo_info; }
   const bg = String(form.get("logo_bg") || "");
   if (LOGO_MODES.includes(bg)) custom.logo_bg = bg;
   if (form.has("business_name")) {
@@ -716,7 +729,7 @@ async function handlePreviewCustomize(request, env, token, { now = Date.now() } 
     try { parsed = JSON.parse(typed); } catch { parsed = null; }
     if (parsed && typeof parsed === "object") {
       const { menu: next, problems } = cleanMenu(parsed);
-      if (problems.length) return oops(problems[0]);
+      if (problems.length) return oops(problems[0], "menu_json");
       const same = (m) => JSON.stringify({ s: (m.sections || []).map((s) => [s.name, (s.items || []).map((i) => [i.name, i.description || "", i.price || ""])]), n: m.notes || "" });
       if (diffMenus(data.menu, next).length || same(data.menu) !== same(next)) { menu = { ...data.menu, sections: next.sections, notes: next.notes }; edited = true; }
     }
@@ -730,7 +743,7 @@ async function handlePreviewCustomize(request, env, token, { now = Date.now() } 
     edited = true;
   }
   await storeMenuDesigns(env, token, { ...data, menu, ...(edited ? { menu_edited: true } : {}), custom, customized: Number(data.customized || 0) + 1 });
-  if (app) return json({ ok: true, design: design.key });
+  if (app) return json({ ok: true, design: design.key, url: designUrl(token, design.key) });
   return new Response(null, { status: 303, headers: { Location: designUrl(token, design.key), "Cache-Control": "no-store" } });
 }
 
@@ -846,4 +859,4 @@ async function handlePreviewShowcase(request, env, token, design, format, opts =
 }
 
 export { handleRepLink, handlePreviewShowcase, repUrl, REP_PER_DAY };
-export { runPreviewReminders, handlePreviewCreate, handlePreviewView, handlePreviewState, handlePreviewHandoff, handlePreviewCustomize, handlePreviewChoose, menuPreviewChoice, publicPreviewPage, renderMenuDesign, loadPreviewLogo, storeMenuDesigns, viewUrl, PREVIEW_HOURS, PROSPECT_DAYS, PER_DAY, PER_NETWORK_DAY, PER_EMAIL };
+export { runPreviewReminders, handlePreviewCreate, handlePreviewView, handlePreviewState, handlePreviewLogo, handlePreviewHandoff, handlePreviewCustomize, handlePreviewChoose, menuPreviewChoice, publicPreviewPage, renderMenuDesign, loadPreviewLogo, storeMenuDesigns, viewUrl, PREVIEW_HOURS, PROSPECT_DAYS, PER_DAY, PER_NETWORK_DAY, PER_EMAIL };

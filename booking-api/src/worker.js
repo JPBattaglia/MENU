@@ -1,7 +1,7 @@
 import { handleAdminQueue } from "./admin/queue.js";
 import { handleCompConfirm, handleCompStart, handleFreeConfirm, handleFreeStart } from "./marketing/free-menu.js";
 import { handleMenuLink } from "./marketing/menu-link.js";
-import { handlePreviewCreate, handlePreviewView, handlePreviewState, handlePreviewHandoff, handlePreviewCustomize, handlePreviewChoose, handleRepLink, handlePreviewShowcase, runPreviewReminders } from "./marketing/public-preview.js";
+import { handlePreviewCreate, handlePreviewView, handlePreviewState, handlePreviewLogo, handlePreviewHandoff, handlePreviewCustomize, handlePreviewChoose, handleRepLink, handlePreviewShowcase, runPreviewReminders } from "./marketing/public-preview.js";
 import { handleSiteForm } from "./producers/site-files/site-form.js";
 import { handleDomainLookup } from "./producers/website/registrar.js";
 import { handleDomainTestBuy, runDomainPurchases } from "./producers/website/domain-purchase.js";
@@ -201,6 +201,8 @@ var worker_default = {
     if (siteState && (request.method === "GET" || request.method === "OPTIONS")) return handleWebsitePreviewState(request, env, siteState[1]);
     const menuState = url.pathname.match(/^\/api\/menu-preview\/state\/([a-f0-9]{36})$/);
     if (menuState && (request.method === "GET" || request.method === "OPTIONS")) return handlePreviewState(request, env, menuState[1]);
+    const menuLogo = url.pathname.match(/^\/api\/menu-preview\/logo\/([a-f0-9]{36})$/);
+    if (menuLogo && request.method === "GET") return handlePreviewLogo(env, menuLogo[1]);
     const ownImage = url.pathname.match(/^\/api\/website-preview\/view\/([a-f0-9]{36})\/d\/[a-z]+\/img\/([a-z0-9-]+\.[a-z]+)$/);
     if (ownImage && (request.method === "GET" || request.method === "HEAD")) return handleWebsitePreviewImage(env, ownImage[1], ownImage[2]);
     const sitePreview = url.pathname.match(/^\/api\/website-preview\/(view|handoff)\/([a-f0-9]{36})(?:\/((?:d\/[a-z]+\/|d\/)?(?:[a-z]+|p-[a-z0-9][a-z0-9-]{0,39})\.html))?$/);

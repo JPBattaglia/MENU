@@ -12,6 +12,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:https';
+import { createServer as createProxy } from 'node:http';
+import { connect } from 'node:net';
+import { chromium } from './pw.mjs';
 import { fileURLToPath } from 'node:url';
 import { createD1, createR2 } from '../../booking-api/test-support/d1.mjs';
 import { SAMPLE_MENU, SAMPLE_TRANSLATIONS } from './sample.mjs';
@@ -37,6 +40,15 @@ export async function startLocalSite({ fontsDir = process.env.HOWTO_FONTS_DIR ||
   const env = { DB, ASSETS: createR2(), ANTHROPIC_API_KEY: 'sk-ant-local', RESEND_API_KEY: 're_local', PRODUCTION_RUNNER_SECRET: 'local-runner',
     BOOKING_FROM: 'Menu-made <updates@menu-made.example>', BOOKING_TO: 'owner@menu-made.example', BOOKING_RATE_SALT: 'local-salt' };
   const emails = [];
+  // The logo on a website preview is stamped by Cloudflare's browser on the live site; here by the recorder's own.
+  let drawer = null;
+  env.BROWSER = { async quickAction(kind, { html, selector, viewport }) {
+    if (kind !== 'screenshot' || !selector) return new Response('', { status: 501 });
+    drawer ||= chromium.launch();
+    const page = await (await drawer).newPage({ viewport });
+    try { await page.setContent(html, { waitUntil: 'load' }); return new Response(await page.locator(selector).screenshot({ type: 'png', omitBackground: true })); }
+    finally { await page.close(); }
+  } };
   let menu = SAMPLE_MENU;
   const { default: worker } = await import('../../booking-api/src/worker.js');
 
@@ -109,7 +121,7 @@ export async function startLocalSite({ fontsDir = process.env.HOWTO_FONTS_DIR ||
     return staticFile(url);
   }
 
-  // A local HTTPS server (self-signed) that Chrome is pointed at for menu-made.com with --host-resolver-rules, so
+  // A local HTTPS server (self-signed) that Chrome is pointed at for menu-made.com through the proxy below, so
   // uploads reach the worker byte for byte (Playwright's request interception drops file bodies).
   const dir = mkdtempSync(join(tmpdir(), 'howto-'));
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=menu-made.com',
@@ -123,7 +135,7 @@ export async function startLocalSite({ fontsDir = process.env.HOWTO_FONTS_DIR ||
       headers.set('CF-Connecting-IP', '192.0.2.10'); // what Cloudflare adds in front of the live worker (a documentation address)
       const body = ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks);
       const out = await handle(new Request(`https://${host}${req.url}`, { method: req.method, headers, body }));
-      const h = {}; out.headers.forEach((v, k) => { if (k !== 'set-cookie') h[k] = v; });
+      const h = { 'x-howto-local': '1' }; out.headers.forEach((v, k) => { if (k !== 'set-cookie') h[k] = v; });
       const cookies = out.headers.getSetCookie?.() || []; if (cookies.length) h['set-cookie'] = cookies;
       res.writeHead(out.status, h); res.end(Buffer.from(await out.arrayBuffer()));
     } catch (error) { res.writeHead(500); res.end(String(error?.stack || error)); }
@@ -132,8 +144,26 @@ export async function startLocalSite({ fontsDir = process.env.HOWTO_FONTS_DIR ||
   const port = server.address().port;
   const mapped = ['menu-made.com', 'www.menu-made.com', ...(fontsDir ? ['fonts.googleapis.com', 'fonts.gstatic.com'] : [])];
   // Launch options for Chrome, and a route that refuses every other host (analytics, ads tags, Stripe).
-  const launchArgs = [`--host-resolver-rules=${mapped.map((h) => `MAP ${h} 127.0.0.1:${port}`).join(', ')}`, '--ignore-certificate-errors', '--no-proxy-server'];
+  // Where the machine sends Chrome through a proxy of its own, host-resolver-rules are ignored and "menu-made.com" was
+  // the live site (found Dec 27, 2026: tests made real previews). So Chrome gets our own proxy instead: it knows only
+  // the names above, all of them this server, and refuses everything else. checkLocal() stops a run that still got out.
+  const proxy = createProxy((req, res) => { res.writeHead(403); res.end(); });
+  proxy.on('connect', (req, socket) => {
+    socket.on('error', () => socket.destroy());
+    if (!mapped.includes(String(req.url).split(':')[0])) { socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
+    const to = connect(port, '127.0.0.1', () => { socket.write('HTTP/1.1 200 Connection Established\r\n\r\n'); to.pipe(socket); socket.pipe(to); });
+    to.on('error', () => socket.destroy());
+  });
+  await new Promise((ok) => proxy.listen(0, '127.0.0.1', ok));
+  const launchOptions = { args: ['--ignore-certificate-errors'], proxy: { server: `http://127.0.0.1:${proxy.address().port}` } };
+  async function checkLocal(context) {
+    const page = await context.newPage();
+    const answer = await page.goto('https://menu-made.com/robots.txt').catch(() => null);
+    const mark = answer ? (await answer.allHeaders())['x-howto-local'] : '';
+    await page.close();
+    if (mark !== '1') throw new Error('The browser is not on the local stand-in (it may be on the live site). Stopped before touching anything.');
+  }
   const blockOthers = (context) => context.route((u) => !mapped.includes(u.host) && !/^(data|blob):/.test(u.protocol), (r) => r.abort());
 
-  return { env, emails, worker, handle, setMenu: (m) => { menu = m; }, launchArgs, blockOthers, close: () => { server.close(); globalThis.fetch = realFetch; } };
+  return { env, emails, worker, handle, setMenu: (m) => { menu = m; }, launchOptions, checkLocal, blockOthers, close: () => { drawer?.then((b) => b.close()).catch(() => {}); proxy.close(); server.close(); globalThis.fetch = realFetch; } };
 }

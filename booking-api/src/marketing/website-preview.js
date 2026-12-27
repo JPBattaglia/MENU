@@ -15,6 +15,7 @@
 import { logoBgSelect, logoMeasureScript } from "./logo-measure.js";
 import { sandboxPass } from "../lib/owner-sandbox.js";
 import { frameAware, wantsJson, preflight } from "./framed.js";
+import { customizeAware } from "./customize-form.js";
 import { STAMP_VERSION, watermarkLogo, LOGO_PLACEHOLDER } from "./logo-watermark.js";
 import { LOGO_MODES, parseLogoInfo } from "../producers/menu-qr/design.js";
 import { nowIso, parseJsonOrNull } from "../lib/http.js";
@@ -257,24 +258,24 @@ function applyDetails(site, form) {
   if (form.has("drink_note")) site.drink_note = form.getAll("drink_note").includes("1");
   if (form.has("email")) {
     const email = oneLineText(form.get("email"), 150).toLowerCase();
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That email address doesn't look right." };
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That email address doesn't look right.", field: "email" };
     site.email = email;
   }
   for (const [name, label, hosts, handleBase] of SOCIAL_FIELDS) {
     if (!form.has(name)) continue;
     const r = linkFrom(form.get(name), hosts, handleBase);
-    if (r.error) return { error: `${label}: ${r.error}` };
+    if (r.error) return { error: `${label}: ${r.error}`, field: name };
     site[name] = r.value;
   }
   if (form.has("order_url")) {
     const r = linkFrom(form.get("order_url"), [], "");
-    if (r.error) return { error: `Order or booking link: ${r.error}` };
+    if (r.error) return { error: `Order or booking link: ${r.error}`, field: "order_url" };
     site.order_url = r.value;
   }
   if (form.has("events")) site.events = form.getAll("events").includes("1");
   if (form.has("events_url")) {
     const r = linkFrom(form.get("events_url"), [], "");
-    if (r.error) return { error: `Event booking link: ${r.error}` };
+    if (r.error) return { error: `Event booking link: ${r.error}`, field: "events_url" };
     site.events_url = r.value;
   }
   if (form.has("order_label")) site.order_label = labelsFor(site).includes(form.get("order_label")) ? form.get("order_label") : labelsFor(site)[0];
@@ -884,7 +885,7 @@ async function handleWebsitePreviewView(request, env, token, page, { now = Date.
     await env.DB.prepare(`UPDATE website_previews SET open_count = open_count + 1, first_opened_at = COALESCE(first_opened_at, ?) WHERE token = ?`).bind(t, token).run();
     if (row.source === "prospect") await env.DB.prepare(`UPDATE prospect_demos SET open_count = open_count + 1, first_opened_at = COALESCE(first_opened_at, ?), last_opened_at = ? WHERE token = ?`).bind(t, t, token).run();
   }
-  return new Response(request.method === "HEAD" ? null : frameAware(await object.text()), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
+  return new Response(request.method === "HEAD" ? null : customizeAware(frameAware(await object.text())), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
 }
 
 // The Menu-made app's site generator screen (app-shell/www/hybrid.js): the designs, the three buttons and what
@@ -911,7 +912,7 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
       busy: `Updating all ${DESIGNS.length} designs. This can take up to a minute; keep the app open.`, left: Math.max(0, MAX_CUSTOMIZE - Number(data.customized || 0)),
       fields: [
         { group: "Logo and name" },
-        { name: "logo", type: "file", label: "Logo", hint: site.logo ? "A new logo replaces the one in use. PNG, JPG or WebP" : "PNG, JPG or WebP", accept: "image/png,image/jpeg,image/webp", measure: true },
+        { name: "logo", type: "file", label: "Logo", hint: site.logo ? "A new logo replaces the one in use. PNG, JPG or WebP" : "PNG, JPG or WebP", accept: "image/png,image/jpeg,image/webp", measure: true, max_bytes: MAX_OWN_IMAGE, ...(site.logo ? { current: `${designUrl(token, DESIGNS[0].key).replace(/[^/]*$/, "")}${site.logo.path}?v=${Number(data.customized || 0)}`, remove: "remove_logo" } : {}) },
         { name: "logo_bg", type: "select", label: "Logo background", hint: "Automatic picks one per design so the logo stands out", value: site.logo_bg || "auto", options: LOGO_MODES.map((m) => [m, { auto: "Automatic", none: "None", light: "Light badge", dark: "Dark badge", accent: "Brand colour badge" }[m] || m]) },
         { name: "hide_name", type: "checkbox", label: "Hide the business name (my logo shows it)", value: site.hide_name === true, off: "0" },
         { group: "Photos and colour" },
@@ -988,16 +989,16 @@ async function applyOwnForm(env, token, site, form) {
   };
   const logoFile = files("logo")[0];
   const logo = logoFile ? await read(logoFile) : null;
-  if (logo?.error) return { error: logo.error };
+  if (logo?.error) return { error: logo.error, field: "logo" };
   const photos = await readPhotoFiles(form);
-  if (photos.error) return { error: photos.error };
+  if (photos.error) return { error: photos.error, field: "photos" };
   const put = (name, img) => env.ASSETS.put(`website-previews/${token}/img/${name}.${img.type.ext}`, img.bytes, { httpMetadata: { contentType: img.type.mime } });
   if (logo) {
     await put("logo", logo);
     // The browser's measurement of the logo (Customize; none on the after-purchase page): a JPEG is a solid box.
     const info = parseLogoInfo(form.get("logo_info")) || (logo.type.mime === "image/jpeg" ? { t: 0, l: null, c: null, b: 1 } : null);
     site.logo = { path: `img/logo.${logo.type.ext}`, ...(info ? { info } : {}) };
-  }
+  } else if (form.get("remove_logo") === "1") delete site.logo;
   if (LOGO_MODES.includes(String(form.get("logo_bg") || ""))) site.logo_bg = String(form.get("logo_bg"));
   if (form.has("hide_name")) site.hide_name = form.getAll("hide_name").includes("1");
   // New photos go first and the photos already in use stay after them (owner, Dec 2, 2026: "if a prospective client
@@ -1018,7 +1019,7 @@ async function handleWebsitePreviewCustomize(request, env, token, { now = Date.n
   if (request.method === "OPTIONS") return preflight();
   const app = wantsJson(request);   // the Menu-made app's own Customize form reads the answer; the web form follows the redirect
   const gone = () => app ? json({ ok: false, ended: true, error: "This preview has ended." }, 410) : plainGone(410, "This preview has ended", `<a href="${escapeHtml(`${SITE}/website-design.html#try-free`)}">Start a new one</a>.`);
-  const oops = (text) => app ? json({ ok: false, error: text }, 400) : plainGone(400, "That didn't work", `${escapeHtml(text)} <a href="javascript:history.back()">Go back</a> and try again.`);
+  const oops = (text, field = "") => app ? json({ ok: false, error: text, ...(field ? { field } : {}) }, 400) : plainGone(400, "That didn't work", `${escapeHtml(text)} <a href="javascript:history.back()">Go back</a> and try again.`);
   if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return gone();
   const row = await env.DB.prepare(`SELECT token, source, status, expires_at FROM website_previews WHERE token = ?`).bind(token).first();
   if (!row || row.status !== "READY" || row.expires_at <= new Date(now).toISOString()) return gone();
@@ -1030,9 +1031,9 @@ async function handleWebsitePreviewCustomize(request, env, token, { now = Date.n
   const design = DESIGNS.find((d) => d.key === form.get("design")) || DESIGNS[0];
   const site = { ...data.site };
   const applied = await applyOwnForm(env, token, site, form);
-  if (applied.error) return oops(applied.error);
+  if (applied.error) return oops(applied.error, applied.field);
   await storeDesigns(env, token, site, data.copy, { prospect: row.source === "prospect" || row.source === "rep", extra: { customized: Number(data.customized || 0) + 1 } });
-  if (app) return json({ ok: true, design: design.key });
+  if (app) return json({ ok: true, design: design.key, url: designUrl(token, design.key) });
   return new Response(null, { status: 303, headers: { Location: designUrl(token, design.key), "Cache-Control": "no-store" } });
 }
 
@@ -1141,7 +1142,9 @@ async function handleWebsitePreviewImage(env, token, file, { now = Date.now(), d
   const headers = { "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" };
   // The logo is a paid item (owner, Dec 8, 2026): the preview only ever shows it small and stamped "PREVIEW"; the clean
   // file stays in R2 for the site they buy. Drawn once per logo (keyed by its etag) and kept beside it.
+  // Always asked for again: a new logo keeps the same address, so a kept copy showed the old one for minutes.
   if (m[1] === "logo") {
+    headers["Cache-Control"] = "private, no-cache";
     const key = `website-previews/${token}/img-wm/logo-v${STAMP_VERSION}-${String(object.etag || object.httpEtag || "x").replace(/[^a-z0-9]/gi, "")}.png`;
     const kept = await env.ASSETS.get(key);
     if (kept) return new Response(kept.body, { status: 200, headers: { ...headers, "Content-Type": "image/png" } });

@@ -37,7 +37,7 @@ function formHtml(action, site, note = "", copy = {}) {
 <label style="display:grid;gap:4px;font-weight:bold">Logo background <small style="font-weight:normal">(Automatic picks one per design so the logo stands out)</small>${logoBgSelect(site.logo_bg, { style: "font:15px Arial,sans-serif;padding:10px;border:1px solid #c5d6dc;border-radius:6px" })}</label>
 ${hideNameField(site, { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" })}
 <label style="display:grid;gap:4px;font-weight:bold">Photos (up to ${MAX_PHOTOS}, 5 MB each)<input type="file" name="photos" accept="image/png,image/jpeg,image/webp" multiple></label>
-<label style="display:flex;gap:10px;align-items:center;font-weight:bold">Brand colour <input type="color" name="brand" value="${escapeHtml(site.brand || "#00a7b5")}"></label>
+<label style="display:flex;gap:10px;align-items:center;font-weight:bold">Brand colour <input type="color" name="brand" oninput="this.form.elements.use_brand.checked = true" value="${escapeHtml(site.brand || "#00a7b5")}"></label>
 <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="use_brand" value="1"${site.brand ? " checked" : ""}> Use this colour</label>
 <style>.own-details details{border-top:1px solid #dce8ec;padding:10px 0}.own-details summary{font-weight:bold;cursor:pointer;color:#071f2c}.own-details label{display:grid;gap:4px;font-weight:bold;margin-top:10px}.own-details small{font-weight:normal;color:#45616c}.own-details input,.own-details textarea,.own-details select{font:15px Arial,sans-serif;padding:10px;border:1px solid #c5d6dc;border-radius:6px;width:100%;box-sizing:border-box}</style>
 <div class="own-details">${detailFields(site, copy)}</div>

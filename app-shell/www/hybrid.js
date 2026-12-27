@@ -793,15 +793,54 @@
           input.id = id; box.appendChild(input);
           if (f.hint) box.appendChild(el("p", "hy-hint", f.hint));
         }
-        inputs.push({ f: f, input: input });
+        var it = { f: f, input: input, removed: false };
+        if (f.type === "file" && f.measure) box.appendChild(logoRow(it));
+        // Picking a colour turns "Use it" on (Dec 27, 2026: the colour was dropped when the box was missed).
+        if (f.name === "use_brand") inputs.forEach(function (o) {
+          if (o.f.name === "brand") ["input", "change"].forEach(function (ev) { o.input.addEventListener(ev, function () { input.checked = true; }); });
+        });
+        inputs.push(it);
       });
+      // The logo in use (or just chosen), small, with Remove / Undo, as in the website's Customize window.
+      function logoRow(it) {
+        var f = it.f, i = it.input, row = el("div", "hy-logo-row"), pic = el("img"), words = el("span"); pic.alt = "";
+        var act = button("Remove", "hy-link", function () { if (i.files && i.files[0]) i.value = ""; else it.removed = !it.removed; paint(); });
+        row.appendChild(pic); row.appendChild(words); row.appendChild(act);
+        function paint() {
+          var file = i.files && i.files[0];
+          row.hidden = !file && !f.current; if (row.hidden) return;
+          // Read as data:, not blob: (installed apps' index.html allows only https: and data: pictures).
+          if (file) { var read = new FileReader(); read.onload = function () { if (i.files && i.files[0] === file) pic.src = read.result; }; read.readAsDataURL(file); } else pic.src = f.current;
+          pic.style.opacity = it.removed && !file ? ".35" : "";
+          words.textContent = file ? "New logo, added when you update" : it.removed ? "Removed when you update" : "Your logo now";
+          act.textContent = file ? "Cancel" : it.removed ? "Undo" : "Remove";
+        }
+        i.addEventListener("change", function () {
+          var file = i.files && i.files[0], bad = ""; if (file) clearError();
+          if (file && ["image/png", "image/jpeg", "image/webp"].indexOf(file.type) < 0) bad = "The logo has to be a PNG, JPG or WebP image.";
+          else if (file && f.max_bytes && file.size > f.max_bytes) bad = "That logo is over " + Math.round(f.max_bytes / 104857.6) / 10 + " MB. Try a smaller PNG or JPG.";
+          if (bad) { i.value = ""; fail(bad, "logo"); } else if (file) it.removed = false;
+          paint();
+        });
+        paint(); return row;
+      }
+      // A mistake is shown beside its field; anything else goes under the button.
+      var wrong = null;
+      function clearError() { if (wrong && wrong.parentNode) wrong.parentNode.removeChild(wrong); wrong = null; msg.textContent = ""; msg.className = "hy-status"; }
+      function fail(text, name) {
+        clearError();
+        var at = inputs.filter(function (o) { return o.f.name === name; })[0], node = at && (at.input.node || at.input);
+        if (!node || !node.parentNode) { msg.textContent = text; msg.className = "hy-status is-error"; msg.scrollIntoView({ block: "center" }); return; }
+        wrong = el("p", "hy-status is-error", text); wrong.setAttribute("role", "alert");
+        node.parentNode.insertBefore(wrong, node.nextSibling); wrong.scrollIntoView({ block: "center" });
+      }
       var msg = el("p", "hy-status"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
       var send = button(c.submit || "Update the designs", "hy-btn hy-btn-big"); send.type = "submit"; send.disabled = !c.left;
       box.appendChild(send); box.appendChild(msg);
       sheet.appendChild(box); document.body.appendChild(sheet); document.body.classList.add("hy-sheet-open");
       function close() { if (sheet.parentNode) sheet.parentNode.removeChild(sheet); document.body.classList.remove("hy-sheet-open"); }
       box.addEventListener("submit", function (ev) {
-        ev.preventDefault();
+        ev.preventDefault(); clearError();
         var body = new FormData(); body.append("design", d.key);
         var logo = null, tooMany = "";
         inputs.forEach(function (it) {
@@ -810,11 +849,11 @@
             var files = Array.prototype.slice.call(i.files || []);
             if (f.max_files && files.length > f.max_files) tooMany = "Choose up to " + f.max_files + " photos.";
             files.forEach(function (file) { body.append(f.name, file, file.name || f.name); });
-            if (f.measure && files[0]) logo = files[0];
+            if (f.measure && files[0]) logo = files[0]; else if (f.remove && it.removed) body.append(f.remove, "1");
           } else if (f.type === "checkbox") { if (i.checked) body.append(f.name, "1"); else if (f.off != null) body.append(f.name, f.off); }
           else body.append(f.name, i.value);
         });
-        if (tooMany) { msg.textContent = tooMany; msg.className = "hy-status is-error"; return; }
+        if (tooMany) { fail(tooMany, "photos"); return; }
         box.hidden = true; var wait = busyScreen([c.busy || "Updating your designs…"]); wait.classList.add("hy-sheet-box"); sheet.appendChild(wait);
         measureLogo(logo).then(function (info) {
           body.append("logo_info", info);
@@ -822,7 +861,7 @@
         }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
           if (j.ok) { gen.rev = (gen.rev || 0) + 1; close(); load(); return; }
           if (wait.parentNode) wait.parentNode.removeChild(wait); box.hidden = false;
-          msg.textContent = j.error || "That didn't update. Please try again."; msg.className = "hy-status is-error";
+          fail(j.error || "That didn't update. Please try again.", j.field);
         }).catch(function () { if (wait.parentNode) wait.parentNode.removeChild(wait); box.hidden = false; msg.textContent = "You need a connection to update your designs."; msg.className = "hy-status is-error"; });
       });
     }
