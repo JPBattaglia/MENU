@@ -787,6 +787,9 @@ test('four choices (owner, Nov 15, 2026): MΞNU Pro is $79/mo, brings the menu f
 
 test('holiday push (Nov 17, 2026): a holiday menu is free when the same checkout starts MΞNU Plus, one or both holidays', async () => {
   const h = setup();
+  // Holiday menus are on sale only before the holiday: the test runs on a December day before Christmas, whatever today is.
+  const realNow = Date.now;
+  Date.now = () => Date.parse('2026-12-10T20:00:00Z');
   try {
     h.env.DB.raw.exec(readFileSync(new URL('./migrations/0059_menu_plus.sql', import.meta.url), 'utf8'));
     const holidayMigration = readFileSync(new URL('./migrations/0054_holiday_menu.sql', import.meta.url), 'utf8');
@@ -805,7 +808,7 @@ test('holiday push (Nov 17, 2026): a holiday menu is free when the same checkout
     assert.equal(meta.holiday_menu.waived_reason, 'MΞNU Plus');
     assert.equal(meta.holiday_menu.both_other, 'newyear', 'both holidays still owed, so the second menu is sent later at $0');
     assert.ok(meta.setup_waived_cents > 0, 'the line stays on the order so the menu is made');
-  } finally { h.restore(); }
+  } finally { Date.now = realNow; h.restore(); }
 });
 
 // Owner, Dec 25, 2026: a customer who cancels is told when the menu goes offline, by email and on the account page.
