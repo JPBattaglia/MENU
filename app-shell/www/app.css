@@ -317,6 +317,9 @@ body.hy-sheet-open { overflow: hidden; }
 .hy-check { display: flex !important; align-items: center; gap: 12px; font-weight: 600; }
 .hy-check input { width: 24px; height: 24px; flex: none; accent-color: var(--hy-accent); }
 .hy-hint { margin: 4px 0 0; font-size: 13px; color: var(--hy-muted); }
+.hy-logo-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; } .hy-logo-row[hidden] { display: none; }
+.hy-logo-row img { width: 72px; height: 48px; padding: 4px; box-sizing: border-box; object-fit: contain; border-radius: 8px; background: repeating-conic-gradient(#8fa3ab 0 25%, #b9c7cc 0 50%) 0 0 / 14px 14px; }
+.hy-logo-row span { flex: 1; font-size: 14px; }
 .hy-color { width: 64px; height: 44px; padding: 0; border: 1px solid var(--hy-card-line); border-radius: 8px; background: none; }
 .hy-form input[type=file] { width: 100%; font: inherit; font-size: 15px; color: var(--hy-ink); }
 .hy-form input[type=tel], .hy-form input[type=email] { width: 100%; font: inherit; font-size: 16px; padding: 13px 14px; border: 1px solid var(--hy-card-line); border-radius: var(--hy-btn-radius); background: var(--hy-field); color: var(--hy-ink); }

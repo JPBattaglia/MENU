@@ -407,10 +407,24 @@ test('the app reads a site preview\'s designs, buttons and Customize fields, and
   const form = new FormData();
   form.set('design', 'night'); form.set('motto', 'Slices till late');
   const res = await f.call(`/api/website-preview/customize/${out.token}`, { method: 'POST', body: form, headers: { Accept: 'application/json' } });
-  assert.deepEqual(await res.json(), { ok: true, design: 'night' });
-  const bad = new FormData(); bad.set('design', 'night'); bad.set('email', 'not an email');
-  const refused = await f.call(`/api/website-preview/customize/${out.token}`, { method: 'POST', body: bad, headers: { Accept: 'application/json' } });
-  assert.equal(refused.status, 400); assert.equal((await refused.json()).ok, false);
+  assert.deepEqual(await res.json(), { ok: true, design: 'night', url: `https://menu-made.com/api/website-preview/view/${out.token}/d/night/index.html` });
+  const send = (fields) => { const b = new FormData(); for (const [k, v] of Object.entries({ design: 'night', ...fields })) b.set(k, v); return f.call(`/api/website-preview/customize/${out.token}`, { method: 'POST', body: b, headers: { Accept: 'application/json' } }); };
+  const refused = await send({ email: 'not an email' });
+  assert.equal(refused.status, 400);
+  const why = await refused.json(); assert.equal(why.ok, false); assert.equal(why.field, 'email', 'the form is told which field to show it at');
+  assert.equal((await (await send({ order_url: 'nonsense' })).json()).field, 'order_url');
+  assert.equal((await (await send({ logo: new File([JPG.slice(4)], 'x.png', { type: 'image/png' }) })).json()).field, 'logo');
+  // Links typed without https:// are fine, and a logo can be taken out again (Dec 27, 2026).
+  assert.equal((await (await send({ order_url: 'doordash.com/store/sample', logo: new File([PNG], 'l.png', { type: 'image/png' }) })).json()).ok, true);
+  const stored = async () => JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text()).site;
+  assert.equal((await stored()).order_url, 'https://doordash.com/store/sample');
+  const logoField = async () => (await f.get(`/api/website-preview/state/${out.token}`).then((r) => r.json())).customize.fields.find((x) => x.name === 'logo');
+  assert.match((await logoField()).current, /\/d\/bistro\/img\/logo\.png\?v=\d+$/);
+  assert.equal((await logoField()).remove, 'remove_logo');
+  assert.equal((await (await send({ remove_logo: '1' })).json()).ok, true);
+  assert.equal((await stored()).logo, undefined);
+  assert.equal((await logoField()).current, undefined);
+  assert.match(await (await f.get(`/api/website-preview/view/${out.token}/d/night/index.html`)).text(), /function customizeForm\(\)/, 'the page carries the Customize script');
   assert.match(await (await f.get(`/api/website-preview/view/${out.token}/d/night/index.html`)).text(), /mm-framed \.mm-preview, \.mm-framed \.mm-gen/);
   assert.equal((await f.get(`/api/website-preview/state/${out.token}`).then((r) => r.json())).customize.fields.find((x) => x.name === 'motto').value, 'Slices till late');
 });

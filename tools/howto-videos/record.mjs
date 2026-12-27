@@ -78,10 +78,11 @@ const NO_PRICES_SCRIPT = `(() => {
 
 // ---- a recording session: Chrome, screencast frames, captions with times ---------------------------------------
 async function session(local, { cookie = null } = {}) {
-  const browser = await chromium.launch({ channel: process.env.HOWTO_CHROME_CHANNEL || 'chrome', args: local.launchArgs })
-    .catch(() => chromium.launch({ args: local.launchArgs }));
+  const browser = await chromium.launch({ channel: process.env.HOWTO_CHROME_CHANNEL || 'chrome', ...local.launchOptions })
+    .catch(() => chromium.launch(local.launchOptions));
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, ignoreHTTPSErrors: true, locale: 'en-US', timezoneId: 'America/Los_Angeles' });
   await local.blockOthers(context);
+  await local.checkLocal(context);
   if (cookie) await context.addCookies([cookie]);
   await context.addInitScript(CURSOR_SCRIPT);
   await context.addInitScript(NO_PRICES_SCRIPT);
@@ -436,7 +437,7 @@ async function websiteVideo(local) {
   await s.page.waitForLoadState('load'); await s.sync(); await s.wait(2200);
   s.cap(E, 'Tap Change photo on any picture to pick which of your photos goes there.');
   await s.tap(s.page.locator('.mm-spot-btn').first(), { after: 900 });
-  await s.tap(s.page.locator('.mm-pick-grid button').nth(1), { after: 0 });
+  await s.tap(s.page.locator('.mm-pick-cell > button:first-child').nth(1), { after: 0 });
   await s.page.waitForLoadState('load'); await s.wait(800); await s.sync(); await s.wait(1800);
   s.cap(E, 'Choose this site on the one you want, then checkout.');
   await s.moveTo('.mm-gen-pick'); await s.wait(3000);

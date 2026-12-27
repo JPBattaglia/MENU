@@ -292,6 +292,16 @@ test('Customize: logo, colour and the line under the name reach every design, wi
   assert.doesNotMatch(/<meta name="mm-style" content="([^"]*)"/.exec(plain)[1], /#1d4e89/, 'unticked colour goes back to the design\'s own');
   assert.match(plain, /<p>Menu<\/p>/);
   assert.match(plain, /<img src="data:image\/png/, 'the logo stays');
+  assert.match(plain, /function customizeForm\(\)/, 'the page carries the Customize script');
+
+  // The logo in use can be looked at and taken out again (Dec 27, 2026); a new file wins over "remove".
+  const seen = await f.get(`/api/menu-preview/logo/${token}`);
+  assert.equal(seen.status, 200); assert.equal(seen.headers.get('content-type'), 'image/png');
+  await customize({ design: 'classic', remove_logo: '1', logo: new File([PNG], 'new.png', { type: 'image/png' }) });
+  assert.equal((await f.get(`/api/menu-preview/logo/${token}`)).status, 200);
+  await customize({ design: 'classic', remove_logo: '1' });
+  assert.doesNotMatch(await (await f.get(`/api/menu-preview/view/${token}/classic`)).text(), /<img src="data:image\/png/, 'no logo in the menu');
+  assert.equal((await f.get(`/api/menu-preview/logo/${token}`)).status, 404);
 });
 
 test('"Make it live" saves the design and opens checkout; the paid menu finds the choice from the order', async (t) => {
@@ -443,7 +453,7 @@ test('the app reads a preview\'s designs, buttons and Customize fields, and its 
   form.set('design', 'diner'); form.set('subtitle', 'Dinner Menu'); form.set('business_name', 'Sample Cafe');
   const res = await worker.fetch(new Request(`https://menu-made.com/api/menu-preview/customize/${token}`, { method: 'POST', body: form, headers: { Accept: 'application/json' } }), f.env, {});
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { ok: true, design: 'diner' });
+  assert.deepEqual(await res.json(), { ok: true, design: 'diner', url: `https://menu-made.com/api/menu-preview/view/${token}/diner` });
   assert.equal(res.headers.get('Access-Control-Allow-Origin'), '*');
   const after = await (await f.get(`/api/menu-preview/state/${token}`)).json();
   assert.equal(after.customize.fields.find((x) => x.name === 'subtitle').value, 'Dinner Menu');
