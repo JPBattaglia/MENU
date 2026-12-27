@@ -344,6 +344,8 @@ async function handleHybridContent(request, env, key, { fetchImpl = fetch, cache
   // Website pages the MENU-MADE app opens carry mm_app=1, so the site leaves out its "Get the app" buttons there
   // (owner, Nov 13, 2026). The Nino app already adds its own ?app=<member key> to every ninobattaglia.com link.
   if (key === "menumade") content = tagAppPages(content);
+  // Today's app icon: a holiday's name (the iPhone app shows its alternate icon AppIcon-<name>) or "" (the regular icon).
+  content = { ...content, app_icon: holidayIconOn(key)?.name || "" };
   const response = jsonOut({ ...content, updated_at: new Date().toISOString() }, 200, TTL);
   if (cacheStore) await cacheStore.put(cacheKey, response.clone()).catch(() => null);
   return response;
@@ -486,18 +488,33 @@ const holidayIconOn = (key, now = Date.now()) => {
   const md = pacificDay(now).slice(5);
   return (HOLIDAY_ICONS[key] || []).find((h) => md >= h.from && md <= h.to) || null;
 };
-const hybridLookForBundle = (bundleId, now = Date.now()) => {
+// regular: the look without any holiday icon (the iPhone build's main icon, Dec 26, 2026, below).
+const hybridLookForBundle = (bundleId, now = Date.now(), { regular = false } = {}) => {
   const key = HYBRID_BUNDLES.get(String(bundleId || ""));
   const look = HYBRID_LOOK[key];
   if (!look) return null;
-  const h = holidayIconOn(key, now);
+  const h = regular ? null : holidayIconOn(key, now);
   if (!h) return look;
   const { from, to, name, switch_in, ...holiday } = h;
   return { ...look, ...holiday };
 };
+// Owner, Dec 26, 2026 ("It should not require any user to force update"): a phone's icon used to change only when it
+// installed the store update built on the holiday's first day. Now every holiday icon is built into the iPhone app as
+// an alternate icon (AppIcon-<name>), the main icon is always the regular one, and the app switches itself by date: the
+// live content says which icon today is (app_icon, below) and the app asks iOS for it (app-shell/patch-ios.mjs,
+// MMAppIcon). iOS shows its own short "You have changed the icon" note each time; apps can't turn that off. A new
+// holiday picture still needs one store build before its first day; new dates only need a merge here.
+// Android keeps the store rebuild on each switch day (Google Play updates apps by itself): Android has no supported way
+// to change the icon that keeps it on the home screen.
+const holidayIconsForBundle = (bundleId) => {
+  const key = HYBRID_BUNDLES.get(String(bundleId || ""));
+  const look = HYBRID_LOOK[key];
+  if (!look) return [];
+  return (HOLIDAY_ICONS[key] || []).map(({ from, to, name, switch_in, ...holiday }) => ({ name, look: { ...look, ...holiday } }));
+};
 const hybridUrlForBundle = (bundleId) => hybridUrl(HYBRID_BUNDLES.get(String(bundleId || "")) || "");
 
-export { appPlatform, countAppOpen, pacificDay, HOLIDAY_ICONS, holidayIconOn, tagAppPages, announceNinoDrops, hybridLookForBundle, HYBRID_BUNDLES, HYBRID_KEYS, hybridUrlForBundle, TTL as HYBRID_TTL, handleHybridContent, hybridUrl, menumadeContent, ninoContent };
+export { appPlatform, countAppOpen, pacificDay, HOLIDAY_ICONS, holidayIconOn, holidayIconsForBundle, tagAppPages, announceNinoDrops, hybridLookForBundle, HYBRID_BUNDLES, HYBRID_KEYS, hybridUrlForBundle, TTL as HYBRID_TTL, handleHybridContent, hybridUrl, menumadeContent, ninoContent };
 
 // Store links for the owner's own apps, for the "Get the app" buttons on menu-made.com and ninobattaglia.com
 // (owner, Nov 10, 2026). A store's link is given only once that store has the app public (store_app_listings:

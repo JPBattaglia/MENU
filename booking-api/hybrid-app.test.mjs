@@ -292,6 +292,29 @@ test('the MΞNU icon is the Christmas gear from Nov 13 to Dec 31 (Pacific), the 
   assert.equal(hybrid.hybridLookForBundle('com.menumade.menumade', Date.parse('2026-12-01T20:00:00Z')).icon_bg, '#012a30');
 });
 
+test('iPhone icons switch in the app: every holiday icon is built in, the main one stays regular, content names today\'s', async () => {
+  // Owner, Dec 26, 2026: "It should not require any user to force update".
+  const regular = hybrid.hybridLookForBundle('com.menumade.menumade', Date.parse('2026-12-28T20:00:00Z'), { regular: true });
+  assert.equal(regular.icon_file, 'assets/own-apps/menumade-icon-gear-2027.png');
+  const alts = hybrid.holidayIconsForBundle('com.menumade.menumade');
+  assert.deepEqual(alts.map((a) => a.name), ['christmas', 'newyear']);
+  assert.equal(alts[1].look.icon_file, 'assets/own-apps/menumade-icon-logo-newyear.png');
+  assert.equal(alts[0].look.from, undefined);
+  for (const a of alts) assert.ok(existsSync(new URL(`../${a.look.icon_file}`, import.meta.url)));
+  assert.deepEqual(hybrid.holidayIconsForBundle('com.menumade.ninobattaglia'), []);
+  const realNow = Date.now;
+  try {
+    Date.now = () => Date.parse('2026-12-28T20:00:00Z');
+    const ok = await hybrid.handleHybridContent(new Request('https://menu-made.com/api/app-hybrid/nino'), {}, 'nino', { cacheStore: null, fetchImpl: async () => Response.json(NINO_CATALOG) });
+    assert.equal((await ok.json()).app_icon, '', 'Nino has no holiday icons');
+  } finally { Date.now = realNow; }
+  assert.equal(hybrid.holidayIconOn('menumade', Date.parse('2026-12-28T20:00:00Z')).name, 'newyear');
+  // The app side: switches only through the native MMAppIcon plugin, to a built-in AppIcon-<name>.
+  const js = readFileSync(new URL('../app-shell/www/hybrid.js', import.meta.url), 'utf8');
+  assert.match(js, /matchIcon\(c\.app_icon\)/);
+  assert.match(js, /"AppIcon-" \+ name/);
+});
+
 test('Jan 1: a LIVE app with a holiday icon is queued once for a rebuild (regular icon back); not in December', async () => {
   const { holidayIconRebuilds } = await import('./src/store-app/store-build.js');
   const marks = new Set(); const updates = [];
