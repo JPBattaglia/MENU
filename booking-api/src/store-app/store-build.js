@@ -27,7 +27,7 @@ import { keysReady, storeScope } from "./restaurant-keys.js";
 import { OWNER, OWNER_BUNDLE_ID } from "./keys.js";
 import { pausedWorkflows } from "../lib/switches.js";
 import { dispatchRefused } from "../lib/dispatch-alert.js";
-import { HOLIDAY_ICONS, HYBRID_BUNDLES, hybridLookForBundle, hybridUrlForBundle, pacificDay } from "./hybrid.js";
+import { HOLIDAY_ICONS, HYBRID_BUNDLES, holidayIconsForBundle, hybridLookForBundle, hybridUrlForBundle, pacificDay } from "./hybrid.js";
 
 const BUILD_AUDIENCE = "menu-made-store-build";
 const BUILD_WORKFLOW = "JPBattaglia/MENU/.github/workflows/store-app-build.yml@refs/heads/master";
@@ -93,7 +93,17 @@ async function buildConfigFor(env, storeApp, packageId = storeApp.bundle_id) {
   // the placeholder (scripts/store-icons.mjs), so the icon never depends on an upload.
   const look = hybridLookForBundle(storeApp.bundle_id);
   const repoLogo = look?.icon_file || null;
-  const draw = (pad) => { const svg = storeIconSvg(data, { hasLogo: Boolean(logoUri || repoLogo), pad, background: look?.icon_bg || "" }); return repoLogo ? svg : logoUri ? svg.replace(LOGO_PLACEHOLDER, logoUri) : svg; };
+  const drawLook = (l, pad) => { const file = l?.icon_file || null; const svg = storeIconSvg(data, { hasLogo: Boolean(logoUri || file), pad, background: l?.icon_bg || "" }); return file ? svg : logoUri ? svg.replace(LOGO_PLACEHOLDER, logoUri) : svg; };
+  const draw = (pad) => drawLook(look, pad);
+  const iosPad = (l) => (Number.isFinite(l?.icon_pad) ? l.icon_pad : 0.14);
+  // iPhone (Dec 26, 2026, hybrid.js holidayIconsForBundle): the main icon is always the regular one and each holiday
+  // icon is built in as an alternate the app switches to by date. Android and the Play listing keep the dated look.
+  const regular = hybridLookForBundle(storeApp.bundle_id, Date.now(), { regular: true });
+  const alternates = holidayIconsForBundle(storeApp.bundle_id).filter((h) => /^[a-z0-9]{1,20}$/.test(h.name));
+  const iosIcons = regular && alternates.length ? [
+    { name: "", ...(regular.icon_file ? { logo_file: regular.icon_file } : {}), svg: drawLook(regular, iosPad(regular)) },
+    ...alternates.map((h) => ({ name: h.name, ...(h.look.icon_file ? { logo_file: h.look.icon_file } : {}), svg: drawLook(h.look, iosPad(h.look)) }))
+  ] : null;
   return { status: 200, body: {
     ok: true,
     config: {
@@ -118,6 +128,7 @@ async function buildConfigFor(env, storeApp, packageId = storeApp.bundle_id) {
     ...(look?.icon_bg ? { icon_background: look.icon_bg } : {}),
     // The picture's margin inside the icon; a look whose picture is made to fill the icon sets its own (hybrid.js).
     icon_svg: draw(Number.isFinite(look?.icon_pad) ? look.icon_pad : 0.14),
+    ...(iosIcons ? { ios_icons: iosIcons } : {}),
     android_foreground_svg: draw(Number.isFinite(look?.icon_pad_android) ? look.icon_pad_android : 0.24),
     feature_svg: repoLogo ? featureSvg(data, LOGO_PLACEHOLDER) : featureSvg(data, logoUri)
   } };

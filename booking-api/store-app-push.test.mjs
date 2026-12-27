@@ -12,7 +12,7 @@ const { default: worker } = await import('./src/worker.js');
 const engage = await import('./src/producers/guest-app/engage.js');
 const native = await import('./src/store-app/native-push.js');
 const keys = await import('./src/store-app/keys.js');
-const { patch } = await import('../app-shell/patch-ios.mjs');
+const { patch, patchStoryboard } = await import('../app-shell/patch-ios.mjs');
 const read = (name) => readFileSync(new URL(`./migrations/${name}`, import.meta.url), 'utf8');
 
 const APP_ID = '11111111-2222-4333-8444-555555555555';
@@ -173,6 +173,14 @@ test('iOS project patch adds the push callbacks once', () => {
   assert.ok(once.trimEnd().endsWith('}'));
   assert.equal(patch(once), once);
   assert.throws(() => patch('struct Nope {}'));
+  // Dec 26, 2026: the app icon switch (MMAppIcon) and the view controller that registers it.
+  assert.match(once, /class MMAppIconPlugin: CAPPlugin, CAPBridgedPlugin[\s\S]*setAlternateIconName/);
+  assert.match(once, /class MMBridgeViewController: CAPBridgeViewController[\s\S]*registerPluginInstance\(MMAppIconPlugin\(\)\)/);
+  const board = '<viewController id="BYZ-38-t0r" customClass="CAPBridgeViewController" customModule="Capacitor" sceneMemberID="viewController"/>';
+  const patched = patchStoryboard(board);
+  assert.match(patched, /customClass="MMBridgeViewController" customModule="App" customModuleProvider="target"/);
+  assert.equal(patchStoryboard(patched), patched);
+  assert.throws(() => patchStoryboard('<document/>'));
 });
 
 test('app shell: config carries the bundle id and push environment; the page has the opt-in', () => {

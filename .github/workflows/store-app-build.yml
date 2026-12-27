@@ -249,6 +249,9 @@ jobs:
           node app-shell/configure.mjs "$CONFIG"
           cd app-shell && npx cap add ios && npx cap sync ios
           node patch-ios.mjs
+          # One alternate icon (a copy of the default) proves the icon switch builds like the store build's holiday icons.
+          mkdir -p ios/App/App/Assets.xcassets/AppIcon-test.appiconset
+          cp ios/App/App/Assets.xcassets/AppIcon.appiconset/* ios/App/App/Assets.xcassets/AppIcon-test.appiconset/
           ls ios/App
       - name: Build for the iOS simulator (unsigned)
         working-directory: app-shell/ios/App
@@ -257,9 +260,10 @@ jobs:
           if [ -d App.xcworkspace ]; then target="-workspace App.xcworkspace"; else target="-project App.xcodeproj"; fi
           xcodebuild $target -scheme App -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO build -quiet
+            CODE_SIGNING_ALLOWED=NO ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES="AppIcon-test" build -quiet
           echo "IOS_BUILD_SECONDS=$(( $(date +%s) - start ))" | tee -a "$GITHUB_STEP_SUMMARY"
           ls build/Build/Products/Release-iphonesimulator/
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons" build/Build/Products/Release-iphonesimulator/App.app/Info.plist
 
   # Signed iOS build uploaded to TestFlight (manual runs with upload ticked only). Signing is Xcode's automatic signing
   # with the App Store Connect API key (Admin), so certificates and profiles are created and kept by Apple; nothing is
@@ -321,7 +325,23 @@ jobs:
             done
             echo "App icon set from the restaurant's icon"
           fi
+          # Alternate icons (Dec 26, 2026): each holiday icon is built in as AppIcon-<name>, and the app switches to it
+          # by date (patch-ios.mjs MMAppIcon), so the icon changes with no store update. The archive step names them.
+          alts=""
+          for png in restaurant/ios/alt/*.png; do
+            [ -f "$png" ] || continue
+            name=$(basename "$png" .png)
+            set_dir="ios/App/App/Assets.xcassets/AppIcon-$name.appiconset"
+            mkdir -p "$set_dir"
+            sips -s format jpeg -s formatOptions best -z 1024 1024 "$png" --out "$RUNNER_TEMP/alt.jpg" >/dev/null
+            sips -s format png "$RUNNER_TEMP/alt.jpg" --out "$set_dir/icon.png" >/dev/null
+            printf '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}\n' > "$set_dir/Contents.json"
+            alts="$alts AppIcon-$name"
+          done
+          echo "ALT_ICONS=${alts# }" >> "$GITHUB_ENV"
+          echo "Alternate icons:${alts:- none}"
           grep -q capacitorDidRegisterForRemoteNotifications ios/App/App/AppDelegate.swift
+          grep -q MMAppIconPlugin ios/App/App/AppDelegate.swift
           plist=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$plist"
           # Hybrid apps (hybrid.js) let a business owner take a photo of a menu for the free preview: Apple requires
@@ -344,7 +364,11 @@ jobs:
           xcodebuild $target -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             TARGETED_DEVICE_FAMILY=1 DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGN_ENTITLEMENTS=App/App.entitlements PRODUCT_BUNDLE_IDENTIFIER="$app_id" \
-            MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="${{ github.run_number }}" archive -quiet
+            MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="${{ github.run_number }}" ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES="$ALT_ICONS" archive -quiet
+          if [ -n "$ALT_ICONS" ]; then
+            /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons" "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app/Info.plist" >/dev/null \
+              && echo "Alternate icons in the app: $ALT_ICONS" || { echo "The alternate icons are missing from the app"; exit 1; }
+          fi
       - name: Upload to TestFlight
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST

@@ -1643,10 +1643,40 @@
       t.status("");
       document.body.classList.add("hy-ready");
       hideLoader();
+      matchIcon(c.app_icon);
     }).catch(function () {
       hideLoader();
       t.status(data ? "You're offline. Showing what we had last time." : "Couldn't load. Check your connection and try again.");
     });
+  }
+
+  // The app icon by date (owner, Dec 26, 2026: "It should not require any user to force update"). The live content
+  // names today's icon (app_icon: a holiday's name, or "" for the regular one, booking-api/src/store-app/hybrid.js);
+  // an iPhone build with the holiday icons built in (MMAppIcon, app-shell/patch-ios.mjs) switches to it while the app
+  // is on screen. iOS then shows its own short note. Older builds and Android don't have the switch and keep their icon.
+  var iconAsked = null;
+  function iconPlugin() {
+    var C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null;
+    if (C.Plugins && C.Plugins.MMAppIcon) return C.Plugins.MMAppIcon;
+    return C.isPluginAvailable && C.isPluginAvailable("MMAppIcon") && C.registerPlugin ? C.registerPlugin("MMAppIcon") : null;
+  }
+  function matchIcon(name) {
+    if (typeof name !== "string") return;
+    var plugin = iconPlugin();
+    if (!plugin) return;
+    var want = /^[a-z0-9]{1,20}$/.test(name) ? "AppIcon-" + name : "";
+    if (iconAsked === want) return;
+    iconAsked = want;
+    setTimeout(function () {
+      if (document.hidden) { iconAsked = null; return; }
+      plugin.get().then(function (now) {
+        var have = (now && now.name) || "";
+        var target = want && now && Array.isArray(now.available) && now.available.indexOf(want) >= 0 ? want : "";
+        if (!now || !now.supported || have === target) return;
+        return plugin.set(target ? { name: target } : {});
+      }).catch(function () { iconAsked = null; });
+    }, 1500);
   }
 
   // The loading screen: the app's own picture, spinning, until the first content is on screen.
