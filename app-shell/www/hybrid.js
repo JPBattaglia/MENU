@@ -125,7 +125,11 @@
     } else if (logo) {
       // The gear is the website's menu button; the app has no menu behind it, so it sits left of the MENU logo as part
       // of the brand (owner, Nov 10, 2026) and not on the right, where it looked like a button that did nothing.
-      if (data.assets.mark) { var g = el("img", "hy-gear"); g.src = data.assets.mark; g.alt = ""; bar.appendChild(g); }
+      // The gear is the website's header gear with its brighter teeth (mirrors menu-made.com #487, Dec 25, 2026).
+      if (data.assets.mark) {
+        var g = el("img", "hy-gear"); g.src = data.theme === "menumade" ? "https://menu-made.com/MENU-gear-nav.png" : data.assets.mark;
+        g.alt = ""; g.addEventListener("error", function () { if (g.src !== data.assets.mark) g.src = data.assets.mark; }); bar.appendChild(g);
+      }
       var l = el("img", "hy-logo"); l.src = logo; l.alt = data.name; bar.appendChild(l);
     }
     else bar.appendChild(el("strong", "hy-word", data.name));
