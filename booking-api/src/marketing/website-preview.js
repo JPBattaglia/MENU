@@ -15,7 +15,7 @@
 import { logoBgSelect, logoMeasureScript } from "./logo-measure.js";
 import { sandboxPass } from "../lib/owner-sandbox.js";
 import { frameAware, wantsJson, preflight } from "./framed.js";
-import { customizeAware } from "./customize-form.js";
+import { DRAFT_LOGO, DRAFT_PHOTO, customizeAware, draftPage } from "./customize-form.js";
 import { STAMP_VERSION, watermarkLogo, LOGO_PLACEHOLDER } from "./logo-watermark.js";
 import { LOGO_MODES, parseLogoInfo } from "../producers/menu-qr/design.js";
 import { nowIso, parseJsonOrNull } from "../lib/http.js";
@@ -61,9 +61,10 @@ const SITE_FILES_PRICE = "$299";
 const EXTRA_PAGE_CENTS = 5000;
 const extraPageCount = (site) => Math.min(30, Array.isArray(site?.extra_pages) ? site.extra_pages.length : 0);
 const sitePrice = (site) => `$${(29900 + EXTRA_PAGE_CENTS * extraPageCount(site)) / 100}`;
-// "Customize" (owner, Nov 6, 2026; was "Make it yours"): a logo, up to MAX_PHOTOS photos and a brand colour, applied to every design.
+// "Customize" (owner, Nov 6, 2026; was "Make it yours"): a logo, up to MAX_PHOTOS photos and a brand color, applied to every design.
 const MAX_PHOTOS = 6;
 const MAX_OWN_IMAGE = 5 * 1024 * 1024;
+const IMG_EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 const MAX_CUSTOMIZE = 15;        // rebuilds per preview (no AI involved, just storage)
 const MAX_SPOT_CHANGES = 60;     // "Change photo" picks per preview (also just storage)
 const IMG = /^(logo|photo-[1-6]|mood-[1-6])\.(png|jpg|webp)$/;
@@ -186,7 +187,7 @@ function wrapPage(html, token, { prospect = false } = {}) {
 // The site generator (owner, Nov 6, 2026): the same business in each of the designs. "Generate site" goes to the
 // next design, "Choose this site" goes to checkout with that design. Same watermark, noindex and no-print rules.
 // Customize details (owner, Nov 6, 2026): motto, About text, contact details, social links and an order/booking
-// link, on top of the logo, photos and colour. Used in the generator's popup and on the after-purchase page.
+// link, on top of the logo, photos and color. Used in the generator's popup and on the after-purchase page.
 const SOCIAL_FIELDS = [
   ["instagram", "Instagram", ["instagram.com"], "https://www.instagram.com/"],
   ["facebook", "Facebook", ["facebook.com", "fb.com"], ""],
@@ -290,7 +291,7 @@ function hideNameField(site = {}, { style = "", boxStyle = "" } = {}) {
 
 function ownPanel(token, key, site = {}, copy = {}) {
   const n = ownPhotoCount(site), brand = hexOk(site.brand) ? String(site.brand).toLowerCase() : "";
-  const have = [site.logo ? "your logo" : "", n ? `${n} photo${n === 1 ? "" : "s"}` : "", brand ? "your colour" : ""].filter(Boolean);
+  const have = [site.logo ? "your logo" : "", n ? `${n} photo${n === 1 ? "" : "s"}` : "", brand ? "your color" : ""].filter(Boolean);
   const sample = hasSamplePhotos(site) ? " The photos are samples until you add yours." : "";
   // A popup in the middle of the screen, opened by the "Customize" button in the bar (owner, Nov 6, 2026). Rebuilding
   // every design takes a while, so sending shows a "please wait" panel in place of the form until the page reloads.
@@ -298,20 +299,20 @@ function ownPanel(token, key, site = {}, copy = {}) {
   <div class="mm-own-head"><h2 id="mm-own-title">Customize your site</h2><button type="button" class="mm-own-x" aria-label="Close" onclick="this.closest('dialog').close()">&times;</button></div>
   <form method="post" enctype="multipart/form-data" action="/api/website-preview/customize/${token}" onsubmit="var b = this.parentNode; b.classList.add('busy'); b.querySelector('.mm-own-busy').hidden = false; this.hidden = true; b.closest('dialog').addEventListener('cancel', function (e) { e.preventDefault(); });">
   <input type="hidden" name="design" value="${escapeHtml(key)}">
-  <p class="mm-own-now">${have.length ? `Using ${escapeHtml(have.join(", "))}. A new logo replaces the old one; new photos go first and the others stay.` : "Add your logo, photos, colour and details. Every design updates."}${sample}</p>
+  <p class="mm-own-now">${have.length ? `Using ${escapeHtml(have.join(", "))}. A new logo replaces the old one; new photos go first and the others stay.` : "Add your logo, photos, color and details. Every design updates."}${sample}</p>
   <details class="mm-own-group" name="mm-own-g" open><summary>Logo and name</summary>
   <label>Logo <small>(PNG, JPG or WebP)</small><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
   <input type="hidden" name="logo_info" value="">
   <label>Logo background <small>(Automatic picks one per design so the logo stands out)</small>${logoBgSelect(site.logo_bg)}</label>
   ${hideNameField(site)}</details>
-  <details class="mm-own-group" name="mm-own-g"><summary>Photos and colour</summary>
+  <details class="mm-own-group" name="mm-own-g"><summary>Photos and color</summary>
   <label>Photos <small>(up to ${MAX_PHOTOS}, 5 MB each)</small><input type="file" name="photos" accept="image/png,image/jpeg,image/webp" multiple></label>
-  <label class="mm-own-colour">Brand colour <input type="color" name="brand" value="${brand || "#00a7b5"}"></label>
-  <label class="mm-own-check"><input type="checkbox" name="use_brand" value="1"${brand ? " checked" : ""}> Use this colour</label></details>
+  <label class="mm-own-color">Brand color <input type="color" name="brand" value="${brand || "#00a7b5"}"></label>
+  <label class="mm-own-check"><input type="checkbox" name="use_brand" value="1"${brand ? " checked" : ""}> Use this color</label></details>
   ${detailFields(site, copy)}
   <button type="submit">Update all ${DESIGNS.length} designs</button>
   </form>
-  <div class="mm-own-busy" role="status" aria-live="polite" hidden><span class="mm-spin" aria-hidden="true"></span><p><strong>Updating all ${DESIGNS.length} designs…</strong></p><p>Adding your logo, photos and colour to every design. This can take up to a minute. Keep this page open: it reloads by itself when they're ready.</p></div>
+  <div class="mm-own-busy" role="status" aria-live="polite" hidden><span class="mm-spin" aria-hidden="true"></span><p><strong>Updating all ${DESIGNS.length} designs…</strong></p><p>Adding your logo, photos and color to every design. This can take up to a minute. Keep this page open: it reloads by itself when they're ready.</p></div>
   </div></dialog>
   ${logoMeasureScript("#mm-own input[name=logo]")}
   <script>window.addEventListener("pageshow", function () { var b = document.querySelector(".mm-own-box"); if (!b) return; b.classList.remove("busy"); b.querySelector("form").hidden = false; b.querySelector(".mm-own-busy").hidden = true; });</script>`;
@@ -636,7 +637,7 @@ ${textEditor(token, d.key, site, copy)}`;
   .mm-spin { width: 52px; height: 52px; border: 5px solid #ffffff2e; border-top-color: #00a7b5; border-radius: 50%; animation: mm-spin .9s linear infinite; } @keyframes mm-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .mm-spin { animation: mm-spin 2.4s linear infinite !important; } }
   .mm-own label { display: grid; gap: 4px; font-weight: 600; } .mm-own small { font-weight: 400; opacity: .8; } .mm-own input[type=file] { color: #e8f6f7; max-width: 100%; } .mm-own input[type=file]::file-selector-button { margin-right: 12px; padding: 10px 18px; border: 0; border-radius: 8px; background: #00a7b5; color: #fff; font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; } .mm-own input[type=file]::file-selector-button:hover { background: #00bccb; }
-  .mm-own .mm-own-colour, .mm-own .mm-own-check { display: flex; align-items: center; gap: 10px; } .mm-own input[type=color] { width: 52px; height: 36px; border: 0; padding: 0; background: none; }
+  .mm-own .mm-own-color, .mm-own .mm-own-check { display: flex; align-items: center; gap: 10px; } .mm-own input[type=color] { width: 52px; height: 36px; border: 0; padding: 0; background: none; }
   .mm-own p { margin: 0; } .mm-own button { padding: 12px 18px; border: 0; border-radius: 8px; background: #00a7b5; color: #fff; font: 700 15px system-ui, sans-serif; cursor: pointer; }
   .mm-spot-btn { position: absolute; z-index: 39; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-radius: 999px; background: #071f2ce6; color: #fff; font: 700 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,.35); cursor: pointer; } .mm-spot-btn svg { width: 16px; height: 16px; }
   .mm-pick { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); margin: auto; padding: 18px 20px 20px; border: 0; border-radius: 14px; background: #071f2c; color: #e8f6f7; box-shadow: 0 24px 60px rgba(0,0,0,.45); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: auto; }
@@ -672,7 +673,7 @@ function fallbackCopy(site, place) {
   };
 }
 
-// Their logo, photos, colour and links from their current website (site-look.js), stored beside the preview the way
+// Their logo, photos, color and links from their current website (site-look.js), stored beside the preview the way
 // Customize stores an upload, so the designs open looking like their place; Customize can still change any of it.
 async function applyLook(env, token, site, look) {
   const ext = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
@@ -807,7 +808,7 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
     const needsListing = city && !(body?.phone && body?.address && body?.hours && body?.website);
     const listing = needsListing ? await lookupListing(business, city).catch(() => null) : null;
     const website = oneLine(body?.website, 300) || listing?.website || "";
-    // Their own look from the same website (Nov 19, 2026): logo, photos, colour and links, found while the menu is read.
+    // Their own look from the same website (Nov 19, 2026): logo, photos, color and links, found while the menu is read.
     const [site, look, read] = await Promise.all([
       website ? factsFromWebsite(env, website, scope, deps, { general }).catch(() => null) : null,
       website ? (deps.siteLook || findSiteLook)(website, env, { fetcher: deps.fetcher || fetch }).catch(() => null) : null,
@@ -913,12 +914,12 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
       fields: [
         { group: "Logo and name" },
         { name: "logo", type: "file", label: "Logo", hint: site.logo ? "A new logo replaces the one in use. PNG, JPG or WebP" : "PNG, JPG or WebP", accept: "image/png,image/jpeg,image/webp", measure: true, max_bytes: MAX_OWN_IMAGE, ...(site.logo ? { current: `${designUrl(token, DESIGNS[0].key).replace(/[^/]*$/, "")}${site.logo.path}?v=${Number(data.customized || 0)}`, remove: "remove_logo" } : {}) },
-        { name: "logo_bg", type: "select", label: "Logo background", hint: "Automatic picks one per design so the logo stands out", value: site.logo_bg || "auto", options: LOGO_MODES.map((m) => [m, { auto: "Automatic", none: "None", light: "Light badge", dark: "Dark badge", accent: "Brand colour badge" }[m] || m]) },
+        { name: "logo_bg", type: "select", label: "Logo background", hint: "Automatic picks one per design so the logo stands out", value: site.logo_bg || "auto", options: LOGO_MODES.map((m) => [m, { auto: "Automatic", none: "None", light: "Light badge", dark: "Dark badge", accent: "Brand color badge" }[m] || m]) },
         { name: "hide_name", type: "checkbox", label: "Hide the business name (my logo shows it)", value: site.hide_name === true, off: "0" },
-        { group: "Photos and colour" },
+        { group: "Photos and color" },
         { name: "photos", type: "file", label: "Photos", hint: `${photos ? `${photos} in use; new ones go first and the others stay. ` : ""}Up to ${MAX_PHOTOS}, 5 MB each`, accept: "image/png,image/jpeg,image/webp", multiple: true, max_files: MAX_PHOTOS },
-        { name: "brand", type: "color", label: "Brand colour", value: brand || "#00a7b5" },
-        { name: "use_brand", type: "checkbox", label: "Use this colour", value: Boolean(brand) },
+        { name: "brand", type: "color", label: "Brand color", value: brand || "#00a7b5" },
+        { name: "use_brand", type: "checkbox", label: "Use this color", value: Boolean(brand) },
         { group: "Motto and About" },
         text("motto", "Motto", site.motto || copy.tagline, { hint: "The line under your name", max: 80 }),
         { name: "about", type: "textarea", label: "About your business", hint: "Blank line between paragraphs", max: 1500, value: aboutText(site, copy) },
@@ -975,7 +976,24 @@ function removePhoto(site, path) {
   if (site.photo_spots) site.photo_spots = Object.fromEntries(Object.entries(site.photo_spots).filter(([, v]) => v !== path));
 }
 
-// The logo, photos and colour from a "Customize" form, stored beside the preview and set on `site` (in place).
+// The same choices for the live view: set on `site` with stand-in picture addresses, nothing stored.
+function applyDraftLook(site, form) {
+  const type = String(form.get("logo_new") || "");
+  if (IMG_EXT[type]) site.logo = { path: `img/${DRAFT_LOGO}.${IMG_EXT[type]}`, ...((info) => (info ? { info } : {}))(parseLogoInfo(form.get("logo_info")) || (type === "image/jpeg" ? { t: 0, l: null, c: null, b: 1 } : null)) };
+  else if (form.get("remove_logo") === "1") delete site.logo;
+  if (LOGO_MODES.includes(String(form.get("logo_bg") || ""))) site.logo_bg = String(form.get("logo_bg"));
+  if (form.has("hide_name")) site.hide_name = form.getAll("hide_name").includes("1");
+  const fresh = Math.max(0, Math.min(MAX_PHOTOS, Math.floor(Number(form.get("photos_new")) || 0)));
+  if (fresh) {
+    const kept = (site.photos || []).filter((p) => !p.sample).slice(0, MAX_PHOTOS - fresh), paths = new Set(kept.map((p) => p.path));
+    if (site.photo_spots) site.photo_spots = Object.fromEntries(Object.entries(site.photo_spots).filter(([, v]) => v === "none" || paths.has(v)));
+    site.photos = [...Array.from({ length: fresh }, (_, i) => ({ path: `img/${DRAFT_PHOTO}-${i + 1}.jpg` })), ...kept].map((p, i) => ({ ...p, alt: `Photo ${i + 1} of ${site.name}` }));
+  }
+  const brand = String(form.get("brand") || "").trim().toLowerCase();
+  site.brand = form.get("use_brand") === "1" && hexOk(brand) ? brand : "";
+}
+
+// The logo, photos and color from a "Customize" form, stored beside the preview and set on `site` (in place).
 // Also used after payment (site-files/own.js), when the buyer adds them from the link in the delivery email.
 async function applyOwnForm(env, token, site, form) {
   const details = applyDetails(site, form);   // text first: a bad link stops the update before any file is stored
@@ -1017,7 +1035,10 @@ async function applyOwnForm(env, token, site, form) {
 // New photos go in front of the ones in use (up to MAX_PHOTOS); no new files keeps what was there. The paid site is built from the same data.json.
 async function handleWebsitePreviewCustomize(request, env, token, { now = Date.now() } = {}) {
   if (request.method === "OPTIONS") return preflight();
-  const app = wantsJson(request);   // the Menu-made app's own Customize form reads the answer; the web form follows the redirect
+  // ?draft=1&page=<file>: the Customize panel's live view (owner, Dec 27, 2026). The page on screen is drawn with the
+  // form's values and sent back; nothing is stored or counted. New pictures are stand-in addresses the page fills in.
+  const ask = new URL(request.url).searchParams, draft = ask.get("draft") === "1";
+  const app = draft || wantsJson(request);   // the panel and the app read the answer; the plain web form follows the redirect
   const gone = () => app ? json({ ok: false, ended: true, error: "This preview has ended." }, 410) : plainGone(410, "This preview has ended", `<a href="${escapeHtml(`${SITE}/website-design.html#try-free`)}">Start a new one</a>.`);
   const oops = (text, field = "") => app ? json({ ok: false, error: text, ...(field ? { field } : {}) }, 400) : plainGone(400, "That didn't work", `${escapeHtml(text)} <a href="javascript:history.back()">Go back</a> and try again.`);
   if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return gone();
@@ -1025,11 +1046,18 @@ async function handleWebsitePreviewCustomize(request, env, token, { now = Date.n
   if (!row || row.status !== "READY" || row.expires_at <= new Date(now).toISOString()) return gone();
   const data = parseJsonOrNull(await (await env.ASSETS.get(`website-previews/${token}/data.json`))?.text());
   if (!data?.site || !data?.copy) return gone();
-  if (Number(data.customized || 0) >= MAX_CUSTOMIZE) return oops("This preview has been updated as many times as a free preview allows.");
+  if (!draft && Number(data.customized || 0) >= MAX_CUSTOMIZE) return oops("This preview has been updated as many times as a free preview allows.");
   const form = await request.formData().catch(() => null);
   if (!form) return oops("We couldn't read the upload.");
   const design = DESIGNS.find((d) => d.key === form.get("design")) || DESIGNS[0];
   const site = { ...data.site };
+  if (draft) {
+    // A field that isn't right yet (half a link) is left out of the picture; Update still reports it.
+    for (let tries = 0; tries < 8; tries++) { const r = applyDetails(site, form); if (!r.error || !r.field) break; form.delete(r.field); }
+    applyDraftLook(site, form);
+    const files = buildDesignSite(site, data.copy, design.key, { spotMarks: true }), file = files[ask.get("page")] && /\.html$/.test(ask.get("page")) ? ask.get("page") : "index.html";
+    return json({ ok: true, html: draftPage(wrapDesign(files[file], files["styles.css"], token, DESIGNS.indexOf(design), { site: { name: site.name }, copy: {} })) });
+  }
   const applied = await applyOwnForm(env, token, site, form);
   if (applied.error) return oops(applied.error, applied.field);
   await storeDesigns(env, token, site, data.copy, { prospect: row.source === "prospect" || row.source === "rep", extra: { customized: Number(data.customized || 0) + 1 } });
@@ -1295,7 +1323,7 @@ async function runWebsitePreviewReminders(env, { now = Date.now(), force = false
         heading: `${row.business}'s website preview ends soon`,
         paragraphs: [
           `Your free website preview ends <strong>${escapeHtml(ends)}</strong> (Pacific time).`,
-          `Haven't picked a design yet? Tap <strong>Generate site</strong> to see all ${DESIGNS.length}, and <strong>Customize</strong> to add your logo, photos, colour and details.`,
+          `Haven't picked a design yet? Tap <strong>Generate site</strong> to see all ${DESIGNS.length}, and <strong>Customize</strong> to add your logo, photos, color and details.`,
           `When one looks right, tap <strong>Choose this site</strong>: ${SITE_FILES_PRICE} for the whole site as files you own, or add Website Care and we host it for you.`
         ],
         buttons: [{ label: "See my website designs", url, primary: true }],

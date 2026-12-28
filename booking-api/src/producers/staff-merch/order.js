@@ -126,7 +126,7 @@ async function handleMerchQuote(request, env) {
   const logoId = data?.logo_id ? String(data.logo_id) : null;
   const head = logoId && /^[0-9a-f-]{36}\.(png|jpg)$/.test(logoId) ? await env.ASSETS.head(`merch-uploads/${logoId}`) : null;
   if (logoId && !head) return fail(400, "Upload the logo again.");
-  // Embroidery threads matched to the logo's colours by the page (the Nino shop keeps only Printful's thread colours).
+  // Embroidery threads matched to the logo's colors by the page (the Nino shop keeps only Printful's thread colors).
   const threads = Array.isArray(data?.thread_colors) ? data.thread_colors.slice(0, 6).map((c) => String(c).slice(0, 7)) : [];
   const logo = head ? { url: await uploadUrlFor(env, logoId), width: Number(head.customMetadata?.width) || 1000, height: Number(head.customMetadata?.height) || 1000, thread_colors: threads } : null;
   const ninoItems = Array.isArray(data?.items) ? data.items : [];

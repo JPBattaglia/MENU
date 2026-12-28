@@ -175,7 +175,7 @@ async function followUpAbandonedCheckouts(env, { now = new Date(), orderIds = nu
       if (!loaded || loaded.order.status !== "PAYMENT_PENDING" || !["PENDING", "UNPAID"].includes(loaded.order.payment_status)) { skip("no longer unpaid"); continue; }
       if (!orderIds && loaded.environment !== "live") { skip("sandbox order"); continue; }
       if (!isCustomerEmail(loaded.order.email, PURPOSE, env)) { skip("owner address"); continue; }
-      // Staff merch carts carry sizes, colours and a shipping quote that expire; the merch page rebuilds them instead.
+      // Staff merch carts carry sizes, colors and a shipping quote that expire; the merch page rebuilds them instead.
       if (loaded.items.some((item) => parseJsonOrNull(item.metadata_json)?.staff_merch)) { skip("staff merch order"); continue; }
       if (!orderIds && await boughtOrRetriedSince(env, row)) { skip("buyer came back since"); continue; }
       // The webhook may be late: never remind someone who actually paid.

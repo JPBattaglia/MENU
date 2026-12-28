@@ -57,7 +57,7 @@ function paginate(sections, size, limit = Infinity) {
 }
 
 // The chosen design on the TV screen (owner, Nov 12, 2026: the other formats "should all match the exact same style
-// and theme as the online menu that was chosen"): its paper, text and heading colours, its fonts, its heading case
+// and theme as the online menu that was chosen"): its paper, text and heading colors, its fonts, its heading case
 // and its background pattern, over the screen's own layout. Empty for a menu with no stored design.
 function designCss(style) {
   const s = toStyle(style);
@@ -84,7 +84,7 @@ function designCss(style) {
   footer .qr svg { padding: .5vh; }`;
 }
 
-// The colour of the header band behind the logo and name.
+// The color of the header band behind the logo and name.
 const bandColor = (s) => (s.dark ? mix(s.paper, "#000000", 0.28) : s.heading);
 
 // logo: { info, mode } as stored in the menu page (design.js logoTreatment). A logo that would not show against the

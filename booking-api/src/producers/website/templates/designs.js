@@ -1,4 +1,4 @@
-// The twelve site designs (nine since Nov 7, 2026; Studio, Lounge and Neon added Dec 2, 2026). Each one: its own layout and type, using the business's brand colour as the accent (text in
+// The twelve site designs (nine since Nov 7, 2026; Studio, Lounge and Neon added Dec 2, 2026). Each one: its own layout and type, using the business's brand color as the accent (text in
 // the accent only where it reads at 4.5:1). Works with no photos (most generator sites have only a menu): each design
 // has its own photo-free hero.
 import { aboutHtml, brandOr, head, callBtn, contactLines, esc, hoursList, inkOn, item, logoImg, menuBtn, mix, nameEl, nameHidden, nav, orderBtn, photo, shownName, textOn } from "./common.js";
@@ -6,7 +6,7 @@ import { aboutHtml, brandOr, head, callBtn, contactLines, esc, hoursList, inkOn,
 const year = () => new Date().getUTCFullYear();
 const sections = (d, fn) => d.sections.map((s, i) => fn(s, i)).join("");
 
-// logoBg (each design): the colour behind its main logo, for the logo backdrop (index.js decorateLogos).
+// logoBg (each design): the color behind its main logo, for the logo backdrop (index.js decorateLogos).
 // 1. Trattoria: warm and classic. Full-width banner hero, centered serif name, menu in two columns with dotted leaders.
 const trattoria = {
   key: "trattoria", label: "Trattoria", blurb: "Warm and classic, serif type, menu with dotted price lines", defaultBrand: "#8c2f1b",
@@ -36,7 +36,7 @@ footer{text-align:center;padding:28px;background:${ink};color:#e8dccb;font-size:
   }
 };
 
-// 2. Bistro: modern split hero (words left, colour or photo right), sticky bar, menu as a grid of cards.
+// 2. Bistro: modern split hero (words left, color or photo right), sticky bar, menu as a grid of cards.
 const bistro = {
   key: "bistro", label: "Bistro", blurb: "Modern split layout, menu as cards", defaultBrand: "#0f766e",
   fonts: "family=DM+Serif+Display&family=Inter:wght@400;600;700",
@@ -163,9 +163,9 @@ footer{text-align:center;padding:30px;font:500 11px Jost,sans-serif;letter-spaci
   }
 };
 
-// 6. Fresh: bright and friendly. Rounded cards, colour-blocked sections, pill buttons, menu cards with section badges.
+// 6. Fresh: bright and friendly. Rounded cards, color-blocked sections, pill buttons, menu cards with section badges.
 const fresh = {
-  key: "fresh", label: "Fresh", blurb: "Bright and friendly, rounded cards, colour blocks", defaultBrand: "#2e7d32",
+  key: "fresh", label: "Fresh", blurb: "Bright and friendly, rounded cards, color blocks", defaultBrand: "#2e7d32",
   fonts: "family=Poppins:wght@400;600;700;800",
   render(d, brandIn) {
     const b = brandOr(brandIn, this.defaultBrand), bg = "#ffffff", ink = "#17251b", acc = textOn(b, bg, ink), on = inkOn(b), tint = mix(b, "#ffffff", .88), tint2 = mix(b, "#ffffff", .94);
@@ -194,9 +194,9 @@ footer{text-align:center;padding:28px;color:#4d5a51;font-size:15px}
   }
 };
 
-// 7. Café Pop: playful. Pastel colour bands with wavy edges, chunky rounded type, sticker-style menu sections.
+// 7. Café Pop: playful. Pastel color bands with wavy edges, chunky rounded type, sticker-style menu sections.
 const cafePop = {
-  key: "pop", label: "Café Pop", blurb: "Playful, pastel colour bands, wavy edges", defaultBrand: "#d81b60",
+  key: "pop", label: "Café Pop", blurb: "Playful, pastel color bands, wavy edges", defaultBrand: "#d81b60",
   fonts: "family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700",
   render(d, brandIn) {
     const b = brandOr(brandIn, this.defaultBrand), cream = "#fff7e8", ink = "#2b2140", acc = textOn(b, cream, ink), on = inkOn(b);
@@ -396,7 +396,7 @@ footer{text-align:center;padding:26px;border-top:1px solid ${brass}40;color:${di
   }
 };
 
-// 12. Neon: a neighbourhood bar. Near-black brick, the name as a glowing sign in the brand colour, hours on a strip,
+// 12. Neon: a neighbourhood bar. Near-black brick, the name as a glowing sign in the brand color, hours on a strip,
 // the menu on outlined boards, and a party panel.
 const neon = {
   key: "neon", label: "Neon", blurb: "A neighbourhood bar: glowing sign, hours up front, parties welcome", defaultBrand: "#ff3fa4",

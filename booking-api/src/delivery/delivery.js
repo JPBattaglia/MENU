@@ -160,7 +160,7 @@ const PRINT_FORMATS = {
 };
 
 // One print format of a menu page. First choice: the page itself printed by a browser, so the PDF matches the chosen
-// design exactly (browser-pdf.js). Otherwise the drawn version (print-pdf.js), which carries the design's colours.
+// design exactly (browser-pdf.js). Otherwise the drawn version (print-pdf.js), which carries the design's colors.
 // Returns { bytes, exact }; bytes is null when the format can't be made for this menu.
 //   - A tri-fold is printed by the browser only when the drawn planner fits the menu on the three inside panels at
 //     9.5pt or more; a longer menu keeps the drawn layout (which can use the flap) or is refused as too long.

@@ -19,7 +19,7 @@ const FIELDS = {
   facebook: { label: "Facebook link", site: "facebook", max: 200 },
   instagram: { label: "Instagram link", site: "instagram", max: 200 },
   style: { label: "style", site: "style", max: 20 },
-  brand: { label: "brand colour", site: "brand", max: 7 },
+  brand: { label: "brand color", site: "brand", max: 7 },
   about: { label: "About text", copy: "about", max: 1800 },
   tagline: { label: "tagline", copy: "tagline", max: 90 },
   intro: { label: "home page introduction", copy: "intro", max: 600 }
@@ -96,7 +96,7 @@ function checkChange({ before, after, afterSite, afterCopy, requestText, updates
   if (changed.includes("phone") && !digits(requestText).includes(digits(after.phone))) problems.push("The new phone number is not in the request");
   if (changed.includes("address")) for (const n of String(after.address).match(/\d{2,}/g) || []) if (!requestText.includes(n) && !before.address.includes(n)) problems.push(`Address number ${n} is not in the request`);
   if (changed.includes("style") && !STYLES[after.style]) problems.push(`"${after.style}" is not one of our styles (${Object.keys(STYLES).join(", ")})`);
-  if (changed.includes("brand") && after.brand && !hexOk(after.brand)) problems.push("The brand colour must look like #b3261e");
+  if (changed.includes("brand") && after.brand && !hexOk(after.brand)) problems.push("The brand color must look like #b3261e");
   const beforeItems = parseOfferings(before.offerings).reduce((n, s) => n + s.items.length, 0);
   const afterItems = parseOfferings(after.offerings).reduce((n, s) => n + s.items.length, 0);
   if (afterItems === 0) problems.push("The updated menu or services list has no items");

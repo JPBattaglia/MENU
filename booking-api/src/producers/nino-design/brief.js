@@ -1,6 +1,6 @@
 // Nino design services brief (stage 10). Checkout asks only for the business name and email (least info before
 // payment); after payment the buyer gets a signed link to one short form for their product: the wording, style and
-// colours, plus a logo (and, for Menu Redesign, the menu file). Answers become project_inputs; files are checked by
+// colors, plus a logo (and, for Menu Redesign, the menu file). Answers become project_inputs; files are checked by
 // their bytes and stored as assets. When the required answers are in, the project is released to production.
 //   GET/POST /api/design-brief/<projectId>?t=<token>     (token kind "designbrief")
 // Reminders: 3 and 10 days after the first email; the owner is told at 21 days (hourly pass, see remindDesignBriefs).
@@ -110,7 +110,7 @@ function validate(values, product) {
   }
   if (values.brand_colors) {
     const colors = values.brand_colors.split(/[\s,]+/).filter(Boolean);
-    if (colors.length > 2 || colors.some((c) => !HEX.test(c))) return "Colours must look like #b3261e (up to two, separated by a comma), or be left blank.";
+    if (colors.length > 2 || colors.some((c) => !HEX.test(c))) return "Colors must look like #b3261e (up to two, separated by a comma), or be left blank.";
   }
   if (values.details && values.details.split("\n").filter(Boolean).length > 5) return "Please keep the details to 5 lines or fewer.";
   return null;

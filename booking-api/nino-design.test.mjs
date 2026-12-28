@@ -175,13 +175,13 @@ test('flyer: brief form with a logo -> drawn -> owner approval -> delivered with
   });
 });
 
-test('brief form refuses bad colours and a menu redesign without a menu file', async () => {
+test('brief form refuses bad colors and a menu redesign without a menu file', async () => {
   const f = setup('NINO_MENU_DESIGN');
   await withFetch(f.fetch, async () => {
     await startDesignBrief(f.env, { projectId: f.projectId });
     const token = await signLinkToken(f.env, { kind: LINK_KIND, id: f.projectId, ttlDays: 1 });
     const post = async (extra) => { const form = new FormData(); form.append('t', token); form.append('business_name', 'Sample Cafe'); form.append('style', 'classic'); for (const [k, v] of Object.entries(extra)) form.append(k, v); return call(f, `https://menu-made.com/api/design-brief/${f.projectId}`, { method: 'POST', body: form }); };
-    assert.match(await (await post({ brand_colors: 'red' })).text(), /Colours must look like/);
+    assert.match(await (await post({ brand_colors: 'red' })).text(), /Colors must look like/);
     assert.match(await (await post({})).text(), /upload your current menu/);
     assert.equal(f.row(`SELECT status FROM projects`).status, 'AWAITING_INPUTS');
     const bad = await call(f, `https://menu-made.com/api/design-brief/${f.projectId}?t=nope`);

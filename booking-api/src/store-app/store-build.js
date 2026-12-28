@@ -8,7 +8,7 @@
 //                   once with the run link and a signed "Build again" link (no token to remember).
 //
 //   GET  /api/store-build/config?store_app=<id>        (OIDC, manual runs of the workflow on master) the build config:
-//                                                      app id, name, brand colour, api base, version, and the 1024 px
+//                                                      app id, name, brand color, api base, version, and the 1024 px
 //                                                      store icon and Android icon foreground as SVG (logo inlined)
 //                                                      for the workflow to draw (scripts/store-icons.mjs)
 //   POST /api/store-build/result?store_app=<id>        (OIDC) { platform: ios|android, outcome: UPLOADED|FIRST_UPLOAD|
@@ -142,7 +142,7 @@ async function handleBuildConfig(request, env) {
   return json(out.body, out.status);
 }
 
-// Google Play's feature graphic (1024 x 500): the brand colour, the logo (or nothing) and the app name.
+// Google Play's feature graphic (1024 x 500): the brand color, the logo (or nothing) and the app name.
 function featureSvg(data, logoUri) {
   const brand = brandOf(data);
   const m = /^#([0-9a-f]{6})$/i.exec(brand); const n = m ? parseInt(m[1], 16) : 0;

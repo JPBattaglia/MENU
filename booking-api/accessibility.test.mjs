@@ -109,7 +109,7 @@ test('the report is delivered straight to the buyer, with the limits of a static
     assert.deepEqual(f.emails[0].to, ['owner@proofcafe.example']);
     const [url] = linksIn(f.emails[0].text, '/api/delivery/');
     const page = await (await call(f, url)).text();
-    assert.match(page, /cannot check colour contrast/);
+    assert.match(page, /cannot check color contrast/);
     assert.match(page, /does not guarantee|no automated scan can guarantee/i);
     assert.doesNotMatch(page, /fully compliant|safe from lawsuits/, 'a model claim of compliance is replaced by the plain summary');
     assert.match(page, /image-alt|Images need descriptions|alt/i);

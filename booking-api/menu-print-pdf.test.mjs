@@ -163,13 +163,13 @@ test('routes: tri-fold and table tent PDFs, and the TV screen with a refresh so 
   assert.equal((await h.call('/api/menu/proof-cafe-22222222/menu.docx')).status, 404);
 });
 
-test('the other formats follow the online menu: its design colours, and a hidden name stays hidden next to a logo', async () => {
+test('the other formats follow the online menu: its design colors, and a hidden name stays hidden next to a logo', async () => {
   const { designStyle } = await import('./src/producers/menu-qr/menu-designs.js');
   const menu = { sections: [section('Pizza', 4), { name: 'A very long section name that needs two lines', items: [{ name: 'Tiramisu', price: '$9' }] }], notes: 'Ask about allergies.' };
   const style = designStyle('winterlights', menu);
   const logoDataUri = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
   const tv = buildTvMenuHtml({ businessName: 'Proof Cafe', menu, style, logoDataUri, hideName: true });
-  assert.match(tv.html, new RegExp(`background-color: ${style.paper}`, 'i'), 'the design paper colour');
+  assert.match(tv.html, new RegExp(`background-color: ${style.paper}`, 'i'), 'the design paper color');
   assert.doesNotMatch(tv.html, /<h1>/, 'no name beside the logo');
   assert.match(buildTvMenuHtml({ businessName: 'Proof Cafe', menu, style, hideName: true }).html, /<h1>Proof Cafe<\/h1>/, 'without a logo the name stays');
   assert.doesNotMatch(buildTvMenuHtml({ businessName: 'Proof Cafe', menu }).html, /background-color: #/, 'no stored design: the screen as before');

@@ -1,6 +1,6 @@
 // Stage 11 part 2: turns the worker's build config answer (GET /api/store-build/config) into the files a restaurant's
 // Store App build uses: build.json for app-shell/configure.mjs, the 1024 px App Store icon, and Android launcher icons
-// (legacy squares plus the adaptive icon's foreground and background colour). Draws with resvg (the renderer's engine)
+// (legacy squares plus the adaptive icon's foreground and background color). Draws with resvg (the renderer's engine)
 // and the bundled Liberation Sans, so initials look the same as on the Guest App icons.
 // Usage: node booking-api/scripts/store-icons.mjs <config answer .json> <output dir>
 // Writes: <out>/build.json, <out>/ios/icon-1024.png, <out>/ios/alt/<name>.png (alternate iPhone icons), <out>/android/res/... (copied over android/app/src/main/res).

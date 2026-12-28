@@ -27,7 +27,7 @@ const logoMeasureScript = (inputSelector) => `<script>
 </script>`;
 
 // The "Logo background" choice, shared by the menu and website Customize forms.
-const LOGO_BG_OPTIONS = [["auto", "Automatic"], ["none", "None"], ["light", "Light badge"], ["dark", "Dark badge"], ["accent", "Brand colour badge"]];
+const LOGO_BG_OPTIONS = [["auto", "Automatic"], ["none", "None"], ["light", "Light badge"], ["dark", "Dark badge"], ["accent", "Brand color badge"]];
 const logoBgSelect = (current = "auto", { style = "" } = {}) => `<select name="logo_bg"${style ? ` style="${style}"` : ""}>${LOGO_BG_OPTIONS.map(([v, t]) => `<option value="${v}"${(current || "auto") === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
 
 export { logoMeasureScript, logoBgSelect, LOGO_BG_OPTIONS };

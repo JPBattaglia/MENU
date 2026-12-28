@@ -3,7 +3,7 @@
 //   buildTriFoldPdf(input)    -> Uint8Array | null   letter landscape, two sides: cover, QR back, menu inside
 //   buildTableTentPdf(input)  -> Uint8Array | null   letter, folds in half into a tent with the QR code on both faces
 //   input = { businessName, primary, accent, logoDataUri, menu, qrModules, qrUrl, style, hideName }
-// `style` is the design the online menu uses: its paper, text, heading, price and line colours carry over, and a
+// `style` is the design the online menu uses: its paper, text, heading, price and line colors carry over, and a
 // sans-serif design gets sans-serif headings. Patterns, decorations and the design's own typefaces do not: these
 // PDFs are drawn with the PDF standard fonts.
 // All are built from the same parsed menu the live page shows, so they always match the current version. Diet and
@@ -88,7 +88,7 @@ function wrap(text, font, size, width) {
   return lines;
 }
 
-// Diet marks: a small pill per code. Spicy is a filled chili-red pill; the rest are outlined in the accent colour.
+// Diet marks: a small pill per code. Spicy is a filled chili-red pill; the rest are outlined in the accent color.
 const badgeText = (code) => (code === "HOT" ? "HOT" : code);
 function badgeWidth(fonts, code, size) {
   return fonts.bold.widthOfTextAtSize(badgeText(code), size * 0.62) + size * 0.62;
@@ -291,7 +291,7 @@ async function embedLogo(doc, dataUri) {
   }
 }
 
-// Shared start for every format: fonts, cleaned text, diet marks, colours and logo. Null when the text can't be shown.
+// Shared start for every format: fonts, cleaned text, diet marks, colors and logo. Null when the text can't be shown.
 async function prepare({ businessName, primary, accent, logoDataUri, menu, hideName = false, style = null }) {
   const doc = await PDFDocument.create();
   const fonts = {

@@ -1,5 +1,5 @@
-// The Website Package template styles (stage 7). Colours are derived from the buyer's brand colour, and text
-// colours are always chosen for contrast, so a bad brand colour can never produce unreadable text.
+// The Website Package template styles (stage 7). Colors are derived from the buyer's brand color, and text
+// colors are always chosen for contrast, so a bad brand color can never produce unreadable text.
 const hexOk = (v) => /^#[0-9a-f]{6}$/i.test(String(v ?? "").trim());
 function luminance(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -10,12 +10,12 @@ function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 const readableOn = (bg) => (contrast("#111111", bg) >= contrast("#ffffff", bg) ? "#111111" : "#ffffff");
-// A colour usable as text/links on `bg`: the brand colour if readable, otherwise the plain text colour.
-const textOn = (colour, bg, fallback) => (contrast(colour, bg) >= 4.5 ? colour : fallback);
+// A color usable as text/links on `bg`: the brand color if readable, otherwise the plain text color.
+const textOn = (color, bg, fallback) => (contrast(color, bg) >= 4.5 ? color : fallback);
 
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const SERIF = "Georgia, 'Times New Roman', serif";
-// blurb is shown on the intake form; card is the panel colour (contact card, etc.).
+// blurb is shown on the intake form; card is the panel color (contact card, etc.).
 const STYLES = {
   classic: { label: "Classic", blurb: "warm, serif type, traditional", bg: "#faf6ef", card: "#ffffff", ink: "#2a2420", muted: "#5a5049", defaultBrand: "#7a2e2e", font: SERIF, heading: SERIF, align: "center", radius: "2px", upper: false },
   modern: { label: "Modern", blurb: "clean, light, simple", bg: "#ffffff", card: "#f5f6f8", ink: "#16181d", muted: "#4b5160", defaultBrand: "#0f766e", font: SANS, heading: SANS, align: "left", radius: "12px", upper: false },

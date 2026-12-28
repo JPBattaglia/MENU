@@ -173,6 +173,14 @@ async function session(local, { cookie = null } = {}) {
       }), [dy, ms, within]);
       await s.wait(250);
     },
+    // Customize's Update, its "Saved" note, then Close, which opens the saved design.
+    async updateAndClose() {
+      await s.tap('#mm-cz .go', { after: 0 });
+      await page.waitForFunction(() => /^Saved/.test(document.getElementById('mm-cz')?.shadowRoot.querySelector('[role=status]').textContent || ''), null, { timeout: 90000 });
+      await s.wait(1500);
+      const loaded = page.waitForEvent('load', { timeout: 30000 });
+      await s.tap('#mm-cz .x', { after: 0 }); await loaded; await s.sync(); await s.wait(1800);
+    },
     async finish() {
       await s.wait(1200);
       const end = now();
@@ -206,7 +214,7 @@ async function renderOverlays(captions, dir) {
     </style></head><body><div class="bg"></div><div class="frame"></div>
     ${c ? `<div class="cap"><p class="eb">${esc(c.eyebrow)}</p><p class="tx">${esc(c.text)}</p></div>` : ''}</body></html>`;
   await page.setContent(html(null));
-  // Round the page's corners: paint the background colour into the four corners outside the frame's radius.
+  // Round the page's corners: paint the background color into the four corners outside the frame's radius.
   await page.evaluate(([at, v]) => {
     const r = 18; const bg = '#06283a';
     for (const [x, y, rot] of [[at.x, at.y, 0], [at.x + v.width - r, at.y, 90], [at.x + v.width - r, at.y + v.height - r, 180], [at.x, at.y + v.height - r, 270]]) {
@@ -326,25 +334,23 @@ async function menuVideo(local) {
   await s.scrollBy(520, { ms: 1400 }); await s.wait(500); await s.scrollBy(-520, { ms: 900 });
   s.cap(E, 'Tap Generate menu to see the next design. There are 12 to choose from.');
   for (let i = 0; i < 3; i++) { await s.tap('.mm-gen-next', { after: 0 }); await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1700); }
-  s.cap(E, 'Customize adds your logo and colour. All 12 designs update.');
-  await s.tap('.mm-gen-own', { after: 700 });
-  await s.chooseFile('#mm-own input[name=logo]', join(SAMPLES, 'bella-luna-logo.png'));
-  await s.tap('#mm-own input[name=use_brand]', { after: 300 });
-  await s.page.locator('#mm-own input[name=brand]').evaluate((el) => { el.value = '#2f6f5a'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-  await s.wait(500);
-  s.cap(E, 'Items, prices and diet marks: fix anything we read wrong, change a price, mark vegan or gluten-free.');
-  await s.tap('#mm-own .mm-own-items summary', { after: 600 });
-  await s.scrollBy(330, { within: '#mm-own', ms: 900 });
-  const price = s.page.locator('#mm-items .mm-it-row').nth(1).locator('input').nth(1);
+  s.cap(E, 'Tap Customize and add your logo. You see it on the menu right away.');
+  await s.tap('.mm-gen-own', { after: 1200 });
+  await s.chooseFile('#mm-cz .drop', join(SAMPLES, 'bella-luna-logo.png'));
+  await s.wait(1300);
+  s.cap(E, 'Pick a color from your logo. The menu changes as you go.');
+  await s.tap('#mm-cz .dot', { after: 1800 });
+  s.cap(E, 'Items & prices: fix anything we read wrong or change a price.');
+  await s.tap('#mm-cz #tab-items', { after: 900 });
+  const price = s.page.locator('#mm-cz [aria-label="Price of Avocado Toast"]');
   await s.tap(price, { after: 150 });
   await price.press('Control+A'); await price.pressSequentially('14', { delay: 120 });
-  await s.wait(500);
-  await s.tap(s.page.locator('#mm-items .mm-it-row').nth(1).locator('.mm-it-mark input').first(), { after: 300 });
-  await s.wait(700);
+  await s.wait(1300);
+  s.cap(E, 'Tap an item to edit its description or mark it vegan, gluten-free and more.');
+  await s.tap('#mm-cz .name:has-text("Avocado Toast")', { after: 700 });
+  await s.tap('#mm-cz .chips button:text-is("Vegetarian")', { after: 1500 });
   s.cap(E, 'Tap Update all 12 designs. Your changes show in every design.');
-  await s.tap('#mm-own button[type=submit]', { after: 0 });
-  await s.page.waitForURL(/menu-preview\/view/, { timeout: 30000 }).catch(() => {});
-  await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1800);
+  await s.updateAndClose();
   await s.moveTo(s.page.getByText('Avocado Toast').first(), { dx: 300 }); await s.wait(1300);
   s.cap(E, 'Like a design? Tap Make it live and pick MΞNU Plus, Pro or Max at checkout.');
   await s.moveTo('.mm-gen-pick'); await s.wait(3600);
@@ -418,23 +424,25 @@ async function websiteVideo(local) {
   await s.scrollBy(700, { ms: 1800 }); await s.wait(500); await s.scrollBy(-700, { ms: 1000 });
   s.cap(E, 'Tap Generate site to see the next design. There are 12 to choose from.');
   for (let i = 0; i < 3; i++) { await s.tap('.mm-gen-next', { after: 0 }); await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1800); }
-  s.cap(E, 'Customize: your logo, photos and colour, on every design.');
-  await s.tap('.mm-gen-own', { after: 700 });
-  await s.chooseFile('#mm-own input[name=logo]', join(SAMPLES, 'bella-luna-logo.png'));
-  await s.wait(400);
-  s.cap(E, 'Add a motto and About text, contact details, hours and social links.');
-  await s.tap(s.page.locator('#mm-own summary', { hasText: 'Motto and About' }).first(), { after: 700 });
-  const motto = s.page.locator('#mm-own input[name=motto]');
+  s.cap(E, 'Tap Customize and add your logo. You see it on the site right away.');
+  await s.tap('.mm-gen-own', { after: 1200 });
+  await s.chooseFile('#mm-cz .drop', join(SAMPLES, 'bella-luna-logo.png'));
+  await s.wait(1300);
+  s.cap(E, 'Pick a color from your logo, or one of your own.');
+  await s.tap(s.page.locator('#mm-cz .dot').last(), { after: 1600 });
+  s.cap(E, 'Words has your motto and About text. Photos is where you add your own.');
+  await s.tap('#mm-cz #tab-words', { after: 700 });
+  const motto = s.page.locator('#mm-cz input[name=motto]');
   await s.tap(motto, { after: 150 }); await motto.press('Control+A'); await motto.pressSequentially('Breakfast and lunch, made fresh daily', { delay: 50 });
   await s.wait(500);
-  await s.tap(s.page.locator('#mm-own summary', { hasText: 'Social and order links' }).first(), { after: 600 });
-  const insta = s.page.locator('#mm-own input[name=instagram]');
+  await s.wait(900);
+  s.cap(E, 'Contact has your phone, hours, order link and social links.');
+  await s.tap('#mm-cz #tab-contact', { after: 700 });
+  const insta = s.page.locator('#mm-cz input[name=instagram]');
   if (await insta.count()) { await s.tap(insta, { after: 150 }); await insta.pressSequentially('@bellalunacafe', { delay: 60 }); }
   await s.wait(600);
   s.cap(E, 'Tap Update all 12 designs. Every design updates.');
-  await s.tap('#mm-own button[type=submit]', { after: 0 });
-  await s.page.waitForURL(/website-preview\/view/, { timeout: 90000 }).catch(() => {});
-  await s.page.waitForLoadState('load'); await s.sync(); await s.wait(2200);
+  await s.updateAndClose();
   s.cap(E, 'Tap Change photo on any picture to pick which of your photos goes there.');
   await s.tap(s.page.locator('.mm-spot-btn').first(), { after: 900 });
   await s.tap(s.page.locator('.mm-pick-cell > button:first-child').nth(1), { after: 0 });
@@ -472,18 +480,16 @@ async function holidayVideo(local) {
   await s.scrollBy(480, { ms: 1300 }); await s.wait(400); await s.scrollBy(-480, { ms: 900 });
   s.cap(E, 'Tap Generate menu to go through the holiday designs.');
   for (let i = 0; i < 3; i++) { await s.tap('.mm-gen-next', { after: 0 }); await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1700); }
-  s.cap(E, 'Customize adds your logo and colour, and lets you fix items and prices.');
-  await s.tap('.mm-gen-own', { after: 700 });
-  await s.chooseFile('#mm-own input[name=logo]', join(SAMPLES, 'bella-luna-logo.png'));
-  await s.tap('#mm-own .mm-own-items summary', { after: 600 });
-  await s.scrollBy(330, { within: '#mm-own', ms: 900 });
-  const price = s.page.locator('#mm-items .mm-it-row').nth(0).locator('input').nth(1);
+  s.cap(E, 'Customize adds your logo and color, and lets you fix items and prices.');
+  await s.tap('.mm-gen-own', { after: 1200 });
+  await s.chooseFile('#mm-cz .drop', join(SAMPLES, 'bella-luna-logo.png'));
+  await s.wait(1300);
+  await s.tap('#mm-cz #tab-items', { after: 900 });
+  const price = s.page.locator('#mm-cz .top input').first();
   await s.tap(price, { after: 150 });
   await price.press('Control+A'); await price.pressSequentially('16', { delay: 120 });
   await s.wait(600);
-  await s.tap('#mm-own button[type=submit]', { after: 0 });
-  await s.page.waitForURL(/menu-preview\/view/, { timeout: 30000 }).catch(() => {});
-  await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1800);
+  await s.updateAndClose();
   s.cap(E, 'Like a design? Tap Make it live and checkout. Your file is already attached.');
   await s.moveTo('.mm-gen-pick'); await s.wait(3200);
   return compose('holiday-menu-generator', await s.finish(), { title: 'Holiday menu generator' });

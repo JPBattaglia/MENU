@@ -1,7 +1,7 @@
 // Guest App builder (stage 8): one installable page (PWA) built only from the owner's answers.
 // Files, all served under <slug>.menu-made.com/app/:
 //   index.html            quick actions (call, directions, order, reserve), specials, menu, hours and location
-//   manifest.webmanifest  what phones read to install it: name, short name, colours, icons, start URL and scope
+//   manifest.webmanifest  what phones read to install it: name, short name, colors, icons, start URL and scope
 //   app.js                registers the service worker (generated sites forbid inline scripts)
 //   sw.js                 keeps the app usable offline: cached app shell, network first for the page
 //   icons/*.png           drawn by the GitHub renderer from iconSpecs() (see social-posts/render-jobs.js)
@@ -63,7 +63,7 @@ function initials(name) {
   return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || "A").slice(0, 2)).toUpperCase();
 }
 
-// One SVG per icon size. With a logo: the logo centred on the brand colour (inside the 80% safe zone for "maskable",
+// One SVG per icon size. With a logo: the logo centred on the brand color (inside the 80% safe zone for "maskable",
 // which phones crop to a circle or squircle). Without: the business initials.
 function iconSpecs(app, { hasLogo }) {
   const brand = brandOf(app);
@@ -85,7 +85,7 @@ function iconSpecs(app, { hasLogo }) {
 // The Mobile App's 1024 px icons (stage 11 part 2): a full square, no transparency and no rounded corners (Apple and
 // Google round it themselves). pad 0.14 = the store icon (like the Apple touch icon); pad 0.24 = the Android adaptive
 // icon's foreground, whose logo must stay inside the 66 of 108 dp every launcher mask keeps.
-// background: an icon colour of its own (an owner's own app whose logo needs more contrast than its brand colour gives).
+// background: an icon color of its own (an owner's own app whose logo needs more contrast than its brand color gives).
 function storeIconSvg(app, { hasLogo, pad = 0.14, background = "" }) {
   const brand = hexOk(background) ? background.trim().toLowerCase() : brandOf(app);
   const inner = 512 * (1 - 2 * pad);

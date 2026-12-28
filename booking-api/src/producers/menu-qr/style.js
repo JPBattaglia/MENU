@@ -1,7 +1,7 @@
 // The look of the customer's own menu, carried onto the phone menu (owner, Nov 5, 2026: generated menus looked
-// "remedial" next to the printed ones). The menu reader reports a few design facts (paper colour, text colours,
+// "remedial" next to the printed ones). The menu reader reports a few design facts (paper color, text colors,
 // kind of typeface, capitals, alignment, dividers); this turns them into a safe theme over the standard page.
-//   normalizeStyle(raw)      -> style | null   only known values, colours forced to readable contrast
+//   normalizeStyle(raw)      -> style | null   only known values, colors forced to readable contrast
 //   styleCss(style)          -> CSS text appended after the standard page styles
 //   styleMeta(style) / readStyleMeta(html)   keep the theme in the page so Menu Care updates keep it too
 // Fonts are system font stacks (no downloads: the hosted menu's security policy blocks outside stylesheets), chosen
@@ -30,7 +30,7 @@ const NAVS = ["pills", "tabs", "links", "chips", "bar"];
 const SECTIONS = ["rule", "banner", "label", "fill", "side", "numbered", "short", "seal", "bracket", "kicker"];
 const TEXTURES = ["none", "dots", "lines", "chalk", "grid", "snow", "stars", "bubbles", "confetti", "snowflakes"];
 // Holiday decorations (Holiday Menu, owner, Nov 10, 2026): drawn in CSS and inline SVG data (the hosted menu's security
-// policy allows data: images, nothing from outside), in fixed holiday colours.
+// policy allows data: images, nothing from outside), in fixed holiday colors.
 const DECOS = ["none", "holly", "candycane", "baubles", "fireworks", "garland", "lights"];
 
 const hex = (value) => {
@@ -52,7 +52,7 @@ const contrast = (a, b) => {
   const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 };
-// Moves a colour toward black (on light paper) or white (on dark paper) until it reaches the contrast asked for.
+// Moves a color toward black (on light paper) or white (on dark paper) until it reaches the contrast asked for.
 function readable(color, paper, min) {
   let c = color;
   const target = luminance(paper) > 0.4 ? [0, 0, 0] : [255, 255, 255];

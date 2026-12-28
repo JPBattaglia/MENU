@@ -166,7 +166,7 @@ async function findPhotos(htmls, env, fetcher, logo) {
   }
 }
 
-// ---------- colour and links ----------
+// ---------- color and links ----------
 function brandColor(html) {
   const m = /<meta[^>]+name=["']theme-color["'][^>]*>/i.exec(html);
   const value = m ? attr(m[0], "content").trim().toLowerCase() : "";

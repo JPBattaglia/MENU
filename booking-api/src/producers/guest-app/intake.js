@@ -1,6 +1,6 @@
 // Guest App intake (stage 8): after payment the buyer gets a signed link to one form with everything the app is built
 // from. The form is pre-filled with what Menu-made already holds for the business (its website order's menu, phone,
-// address, hours and colour; its name), and the owner checks and corrects it. A logo from the website is used unless
+// address, hours and color; its name), and the owner checks and corrects it. A logo from the website is used unless
 // a new one is uploaded, else the logo uploaded with the business's Online Menu + QR. Answers become project_inputs and guest_apps.data_json; the logo is checked by its bytes and
 // stored as an asset. When the required answers are in, the project is released to production.
 //   GET/POST /api/app-intake/<projectId>?t=<token>     (token kind "appintake")
@@ -36,7 +36,7 @@ const FIELDS = [
   { key: "loyalty_reward", label: "Rewards: what a regular gets (optional)", type: "text", required: false, max: 80, help: "For example: a free coffee. Guests collect a visit in the app by typing the code on your counter screen. Leave blank to keep rewards off." },
   { key: "loyalty_visits", label: "Visits needed for the reward (3 to 30)", type: "text", required: false, max: 2, help: "Leave blank for 10." },
   { key: "push_specials", label: "Notify guests when you change your specials?", type: "select", options: [["yes", "Yes, send a notification to guests who turned them on"], ["no", "No"]], required: false, max: 3 },
-  { key: "brand_color", label: "Brand colour (optional, like #b3261e)", type: "text", required: false, max: 7 },
+  { key: "brand_color", label: "Brand color (optional, like #b3261e)", type: "text", required: false, max: 7 },
   { key: "subdomain", label: "App address (optional)", type: "text", required: false, max: 30, help: "Letters, numbers and dashes: yourname.menu-made.com/app. If we built your website, the app goes on the same address." }
 ];
 
@@ -102,7 +102,7 @@ function readValues(form, fields) {
 
 function validate(values, fields = FIELDS, context = {}) {
   for (const f of fields) if (f.required && !values[f.key]) return `${f.label} is required.`;
-  if (values.brand_color && !hexOk(values.brand_color)) return "Brand colour must look like #b3261e, or be left blank.";
+  if (values.brand_color && !hexOk(values.brand_color)) return "Brand color must look like #b3261e, or be left blank.";
   if (values.subdomain && !validSlug(values.subdomain.toLowerCase())) return "The app address can use letters, numbers and dashes (3-30 characters) and can't be a reserved word.";
   for (const [k, label] of [["order_url", "Online ordering link"], ["reserve_url", "Reservations link"]]) {
     if (values[k] && !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(values[k])) return `${label} must start with https://`;

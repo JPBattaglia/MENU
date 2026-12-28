@@ -177,7 +177,7 @@ test('owner comp (My Happy Donut, Nov 22, 2026): counts as paid and may show eve
   } finally { h.restore(); }
 });
 
-test('language buttons use the menu\'s own page colour and highlight colour in every design', () => {
+test('language buttons use the menu\'s own page color and highlight color in every design', () => {
   for (const d of [...MENU_DESIGNS, ...(HOLIDAY_DESIGNS || [])]) {
     const html = buildDesignedMenuHtml({ businessName: "Joe's Pizza", brandColors: '#7a1f2b', menu: MENU, style: designStyle(d.key, MENU), subtitle: 'Menu' });
     for (const v of ['--paper', '--accent', '--primary']) assert.match(html, new RegExp(`${v}:`), `${d.key} sets ${v}`);

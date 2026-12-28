@@ -84,7 +84,7 @@ async function createSiteChangeRequest(env, subscriptionId, text, { source = "FO
 
 function formPage(subscriptionId, token, { error = null, domain = null, notice = null } = {}) {
   const body = `${error ? `<p style="color:#9b1c1c"><strong>${escapeHtml(error)}</strong></p>` : ""}
-<p>Tell us what should change on your website - your menu or services and prices, opening hours, phone, address, links, the About text, or the style and colour. Include the exact new details.</p>
+<p>Tell us what should change on your website - your menu or services and prices, opening hours, phone, address, links, the About text, or the style and color. Include the exact new details.</p>
 <form method="post" action="/api/site-care/${escapeHtml(subscriptionId)}">
 <input type="hidden" name="t" value="${escapeHtml(token)}">
 <p><textarea name="change" rows="6" maxlength="${MAX_REQUEST_CHARS}" required style="width:100%;box-sizing:border-box;font:inherit;padding:10px" placeholder="Example: We're now open until 10pm on Fridays and Saturdays, and please add Garlic Bread, $6, under Starters."></textarea></p>

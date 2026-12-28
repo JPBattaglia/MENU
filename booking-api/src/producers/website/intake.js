@@ -25,8 +25,8 @@ const FIELDS = [
   { key: "address", label: "Street address", type: "text", required: true, max: 160 },
   { key: "hours", label: "Opening hours", type: "textarea", required: true, max: 400, help: "One line per day or range. Example: Mon-Fri: 11am-9pm" },
   { key: "contact_email", label: "Public email address (optional)", type: "text", required: false, max: 120 },
-  { key: "style", label: "Design", type: "select", required: true, options: DESIGNS.map((d) => [d.key, `${d.label} - ${d.blurb}`]), help: "The same designs as the free website preview at menu-made.com/website-design.html. Your photos, logo and colour go into it." },
-  { key: "brand_color", label: "Brand colour (optional, like #b3261e)", type: "text", required: false, max: 7 },
+  { key: "style", label: "Design", type: "select", required: true, options: DESIGNS.map((d) => [d.key, `${d.label} - ${d.blurb}`]), help: "The same designs as the free website preview at menu-made.com/website-design.html. Your photos, logo and color go into it." },
+  { key: "brand_color", label: "Brand color (optional, like #b3261e)", type: "text", required: false, max: 7 },
   { key: "subdomain", label: "Your web address", type: "text", required: false, max: 30, help: "Letters, numbers and dashes. Your site will be at yourname.menu-made.com. Leave blank and we'll choose one." },
   { key: "domain", label: "Your own domain, if you have one (optional)", type: "text", required: false, max: 80, help: "Like www.yourrestaurant.com. We'll email the exact steps to point it at your site." },
   { key: "facebook", label: "Facebook page address (optional)", type: "text", required: false, max: 200 },
@@ -114,7 +114,7 @@ function validate(values) {
     if (f.required && !v) return `${f.label} is required.`;
     if (f.type === "select" && v && !f.options.some(([k]) => k === v) && !(f.key === "style" && OLD_STYLE_DESIGN[v])) return `Choose a valid option for ${f.label}.`;
   }
-  if (values.brand_color && !hexOk(values.brand_color)) return "Brand colour must look like #b3261e, or be left blank.";
+  if (values.brand_color && !hexOk(values.brand_color)) return "Brand color must look like #b3261e, or be left blank.";
   if (values.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.contact_email)) return "That email address doesn't look right.";
   if (values.subdomain && !validSlug(values.subdomain.toLowerCase())) return "Your web address can use letters, numbers and dashes (3-30 characters) and can't be a reserved word.";
   for (const k of ["facebook", "instagram"]) if (values[k] && !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(values[k])) return `${k === "facebook" ? "Facebook" : "Instagram"} address must start with https://`;

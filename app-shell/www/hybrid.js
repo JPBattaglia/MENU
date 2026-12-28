@@ -204,7 +204,7 @@
     try { today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()); } catch (e) {}
     return today >= "2026-12-25" && today < "2027-11-01";
   }
-  // Random fireworks instead of falling snow (owner, Dec 21, 2026): each goes up at its own spot, time, size and colour.
+  // Random fireworks instead of falling snow (owner, Dec 21, 2026): each goes up at its own spot, time, size and color.
   function fireworks(host, cls) {
     var cv = document.createElement('canvas'), g = cv.getContext && cv.getContext('2d');
     if (!g) return;
@@ -767,8 +767,22 @@
       }
       return { node: wrap, get value() { return opened && menu ? JSON.stringify(menu) : ""; } };
     }
-    // Customize: the app's own form, drawn from what the generator says it holds now; every design is rebuilt.
+    // Customize (Dec 27, 2026): the website's own panel, opened inside the design on screen, so both are always the same
+    // (booking-api/src/marketing/customize-form.js). The app's older form is the fallback if the page doesn't answer.
     function customize() {
+      var frame = stage.querySelector("iframe"), opened = false;
+      if (!frame || !frame.contentWindow) { customizeForm(); return; }
+      function hear(ev) {
+        if (ev.source !== frame.contentWindow || !ev.data) return;
+        if (ev.data.type === "mm-customize-open") { opened = true; stage.classList.add("hy-customizing"); }
+        if (ev.data.type === "mm-customize-done") { stop(); if (ev.data.reload && document.body.contains(stage)) { gen.rev = (gen.rev || 0) + 1; load(); } }
+      }
+      function stop() { window.removeEventListener("message", hear); stage.classList.remove("hy-customizing"); }
+      window.addEventListener("message", hear);
+      frame.contentWindow.postMessage({ type: "mm-customize" }, "*");
+      setTimeout(function () { if (opened) return; stop(); if (document.body.contains(frame)) customizeForm(); }, 1500);
+    }
+    function customizeForm() {
       var st = gen.state, c = st.customize, d = st.designs[gen.index % st.designs.length];
       var sheet = el("div", "hy-sheet"); sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", c.title);
       var box = el("form", "hy-sheet-box hy-form"); box.noValidate = true;
@@ -795,7 +809,7 @@
         }
         var it = { f: f, input: input, removed: false };
         if (f.type === "file" && f.measure) box.appendChild(logoRow(it));
-        // Picking a colour turns "Use it" on (Dec 27, 2026: the colour was dropped when the box was missed).
+        // Picking a color turns "Use it" on (Dec 27, 2026: the color was dropped when the box was missed).
         if (f.name === "use_brand") inputs.forEach(function (o) {
           if (o.f.name === "brand") ["input", "change"].forEach(function (ev) { o.input.addEventListener(ev, function () { input.checked = true; }); });
         });

@@ -1,5 +1,5 @@
 // Staff merch page (stage 10, logo-first since Oct 28, 2026): upload the business's logo, see it straight away on
-// typical restaurant merch (shirts, aprons, hats, mugs, coasters...), pick colours, sizes and quantities, get Printful's
+// typical restaurant merch (shirts, aprons, hats, mugs, coasters...), pick colors, sizes and quantities, get Printful's
 // delivery price, then pay with Stripe. Shirts in Nino Battaglia's designs were taken off this page (owner, Nov 18, 2026).
 // Mockups are drawn here from Printful's own mockup templates (product photo + print area), served by
 // /api/merch/products. Every price is re-checked and quoted by menu-made.com (/api/merch/quote) before payment, so
@@ -15,7 +15,7 @@
   // Same rule as booking-api/src/producers/staff-merch/pricing.js: Printful's price x 2, ending in .99.
   const listPrice = (base) => Math.floor(Math.round(base * 2) / 100) * 100 + 99;
   const discount = (n) => (n >= 24 ? 15 : n >= 12 ? 10 : 0);
-  // Printful's embroidery threads; the logo's main colours are matched to these for embroidered items.
+  // Printful's embroidery threads; the logo's main colors are matched to these for embroidered items.
   const THREADS = { '#FFFFFF': 'White', '#000000': 'Black', '#96A1A8': 'Grey', '#A67843': 'Old Gold', '#FFCC00': 'Gold', '#E25C27': 'Orange', '#CC3366': 'Flamingo', '#CC3333': 'Red', '#660000': 'Maroon', '#333366': 'Navy', '#005397': 'Royal', '#3399FF': 'Aqua', '#6B5294': 'Purple', '#01784E': 'Kelly Green', '#7BA35A': 'Kiwi Green' };
   const state = { threads: [], logoId: null, logoUrl: null, logoW: 1, logoH: 1, skipped: false, merch: [], designs: [], cart: new Map(), item: null, color: null, design: null, designColor: null, quote: null };
 
@@ -50,7 +50,7 @@
     } finally { $('logoDrop').classList.remove('is-busy'); }
   }
 
-  // The logo's main colours (opaque pixels, at least 4% of them), matched to the nearest thread; at most six.
+  // The logo's main colors (opaque pixels, at least 4% of them), matched to the nearest thread; at most six.
   async function logoThreads(url) {
     const img = new Image(); img.src = url; await img.decode();
     const size = 80; const c = document.createElement('canvas'); c.width = size; c.height = size;

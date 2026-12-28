@@ -1,4 +1,4 @@
-// Staff merch PRODUCE step (stage 10): the proof. A one-page order proof (each shirt with its Nino design photo, colour,
+// Staff merch PRODUCE step (stage 10): the proof. A one-page order proof (each shirt with its Nino design photo, color,
 // sizes and quantities, prices, delivery address) and, when the business added its logo, a drawing of the shirt back
 // with the logo where Printful prints it (4 in wide, 1 in below the collar). Orders with a logo wait for the owner's
 // approval of that proof (placement and the right to print the logo); orders without one go straight on.

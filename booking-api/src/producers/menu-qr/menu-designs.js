@@ -1,20 +1,20 @@
 // The menu generator's designs (owner, Nov 7, 2026: "the same multiple template option" as the site generator). The free
 // preview shows the buyer's menu in each design; "Generate menu" goes to the next one and "Make it live" orders the one
-// on screen. The first design is the buyer's own printed menu (colours and type the reader saw, style.js); the rest
+// on screen. The first design is the buyer's own printed menu (colors and type the reader saw, style.js); the rest
 // are fixed themes over the same phone page, so every design passes the same checks and Menu Care keeps it (the
 // theme is stored in the page, styleMeta).
 //
 // Each design is a raw style in the reader's vocabulary (style.js normalizeStyle), plus structure (style.js
 // structureCss): header, nav (all centred), section headings, item layout, paper texture, page frame. Owner, Nov 7:
-// "all the menus look too similar", so each design differs in structure, type and colour, not colour alone.
-// The buyer's Customize colour changes only the highlights (accent); headers and headings keep the design's colours.
+// "all the menus look too similar", so each design differs in structure, type and color, not color alone.
+// The buyer's Customize color changes only the highlights (accent); headers and headings keep the design's colors.
 
 const MENU_DESIGNS = [
   // The buyer's own printed menu. First again since Dec 16, 2026 (owner: "Make the Original template the first one that
   // gets generated"), and named "Original" the same day ("each template has a name except the 12th one just says Your
   // printed menu"). It was last from Nov 10, 2026 ("the first menu template needs to be the Classic not the plain Your
   // printed menu"). When the reader saw no style in the photo, this design is the standard plain page.
-  { key: "yours", label: "Original", blurb: "The colours and type of your own printed menu" },
+  { key: "yours", label: "Original", blurb: "The colors and type of your own printed menu" },
   { key: "classic", label: "Classic", blurb: "Burgundy band, ruled cream paper, framed page",
     style: { paper: "#fbf6ec", text: "#2a2420", heading: "#7a1f2b", accent: "#b8902b", item: "#2a2420", price: "#7a1f2b", title_font: "classic-serif", heading_font: "classic-serif", body_font: "classic-serif", heading_case: "upper", item_case: "as-printed", heading_align: "center", divider: "line", item_layout: "stacked", header: "band", nav: "pills", section: "short", texture: "lines", frame: "line" } },
   { key: "bistro", label: "Bistro Noir", blurb: "Black and gold, framed title, big prices",
@@ -58,7 +58,7 @@ const HOLIDAY_DESIGNS = [
     style: { paper: "#1a1240", text: "#f1eefc", heading: "#ffd166", accent: "#ef476f", item: "#ffffff", price: "#ffd166", title_font: "condensed-sans", heading_font: "condensed-sans", body_font: "modern-sans", heading_case: "upper", item_case: "as-printed", heading_align: "left", divider: "none", item_layout: "grid", header: "hero", nav: "tabs", section: "fill", texture: "confetti" } },
   // Either holiday (owner, Nov 12, 2026: "add 3 that fit either holiday and include a slight hanuka colors
   // template"). Each holiday's generator shows its own three, then these three; the other holiday's are left out.
-  // Winter Lights is the one in blue, white and silver; it carries no holiday symbol, only the colours. Its header is
+  // Winter Lights is the one in blue, white and silver; it carries no holiday symbol, only the colors. Its header is
   // the same blue as the page (owner, Nov 12, 2026: the top "should be the same blue background or not white").
   { key: "winterlights", occasion: "either", label: "Winter Lights", blurb: "Winter blue, white and silver, snowflakes, a string of lights under the name",
     style: { paper: "#27548f", text: "#eaf0fb", heading: "#ffffff", accent: "#c9d6ea", item: "#ffffff", price: "#c9d6ea", title_font: "elegant-serif", heading_font: "modern-sans", body_font: "modern-sans", heading_case: "upper", item_case: "as-printed", heading_align: "center", divider: "star", item_layout: "stacked", header: "plain", nav: "pills", section: "short", texture: "snowflakes", deco: "lights" } },

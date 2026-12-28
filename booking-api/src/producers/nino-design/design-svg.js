@@ -21,7 +21,7 @@ const FONT_FAMILIES = [...new Set(Object.values(FACES).map((f) => f.family))];
 const face = (style) => FACES[style] || FACES.classic;
 const fam = (f) => `'${f.family}', 'Liberation Sans', Arial, sans-serif`;
 
-// Style palettes, used when the buyer gives no colours. [background, ink, accent]
+// Style palettes, used when the buyer gives no colors. [background, ink, accent]
 const PALETTES = {
   classic: ["#f6f1e7", "#1f2a2e", "#a3322a"],
   modern: ["#ffffff", "#111827", "#0e9f9a"],
@@ -39,7 +39,7 @@ const lum = (hex) => {
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const inkOn = (bg) => (contrast(bg, "#111111") >= contrast(bg, "#ffffff") ? "#111111" : "#ffffff");
 
-// Buyer colours win; ink always keeps readable contrast with the background.
+// Buyer colors win; ink always keeps readable contrast with the background.
 function paletteFor(style, brandColors = "") {
   const given = String(brandColors || "").split(/[\s,]+/).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).map((c) => c.toLowerCase());
   const [bg0, ink0, accent0] = PALETTES[style] || PALETTES.classic;
@@ -104,7 +104,7 @@ function flyerLayout(brief, { size = "print", hasLogo = false, variant = 0 } = {
   const frame = variant % 3;
   parts.push(`<rect width="${W}" height="${H}" fill="${p.bg}"/>`);
   if (frame === 0) parts.push(`<rect x="${pad / 2}" y="${pad / 2}" width="${W - pad}" height="${H - pad}" fill="none" stroke="${p.accent}" stroke-width="${Math.round(14 * k)}"/>`);
-  // Frame 1's colour band runs down to the end of the headline (its ink is chosen for the band); sized below.
+  // Frame 1's color band runs down to the end of the headline (its ink is chosen for the band); sized below.
   const bandIndex = frame === 1 ? parts.push("") - 1 : -1;
   if (frame === 2) parts.push(`<rect x="0" y="0" width="${Math.round(40 * k)}" height="${H}" fill="${p.accent}"/><rect x="${W - Math.round(40 * k)}" y="0" width="${Math.round(40 * k)}" height="${H}" fill="${p.accent}"/>`);
   const headInk = frame === 1 ? p.accentInk : p.accent;
@@ -157,7 +157,7 @@ function flyerLayout(brief, { size = "print", hasLogo = false, variant = 0 } = {
   }
   if (y > contactTop) return { error: "The flyer text does not fit the page; shorten the details" };
   // Room to spare between the details and the button (a short flyer): share it out instead of leaving one big gap in
-  // the middle (owner review, Nov 7, 2026). Frame 1's colour band is sized to the headline, so it stays as laid out.
+  // the middle (owner review, Nov 7, 2026). Frame 1's color band is sized to the headline, so it stays as laid out.
   const dy = frame === 1 ? 0 : Math.round(Math.max(0, spare - 60 * k) * 0.45);
   if (dy > 0) parts.splice(contentStart, contentEnd - contentStart, `<g transform="translate(0 ${dy})">${parts.slice(contentStart, contentEnd).join("")}</g>`);
   return { svg: `${svgOpen(W, H)}${parts.join("")}</svg>`, width: W, height: H };

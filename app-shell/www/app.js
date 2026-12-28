@@ -27,7 +27,7 @@
       return r.json().catch(function () { return {}; }).then(function (data) { data._status = r.status; return data; });
     });
   }
-  // Text on the brand colour: dark or light, whichever reads better.
+  // Text on the brand color: dark or light, whichever reads better.
   function inkOn(hex) {
     var m = /^#([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#fff";
     var n = parseInt(m[1], 16), lum = function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };

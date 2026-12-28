@@ -27,7 +27,7 @@ const NINO_EMAIL = "nino@menu-made.com";
 const designerEmail = (env) => env.NINO_DESIGNER_EMAIL || NINO_EMAIL;
 const uploadLink = async (env, stepId) => `${publicBaseUrl(env)}/api/nino-logo/${stepId}?t=${encodeURIComponent(await signLinkToken(env, { kind: KIND, id: stepId, ttlDays: LINK_DAYS }))}`;
 
-const BRIEF_LABELS = [["business_name", "Name for the logo"], ["tagline", "Tagline"], ["style", "Style"], ["brand_colors", "Colours"], ["ideas", "Ideas, likes and dislikes"], ["usage", "Where it will be used"]];
+const BRIEF_LABELS = [["business_name", "Name for the logo"], ["tagline", "Tagline"], ["style", "Style"], ["brand_colors", "Colors"], ["ideas", "Ideas, likes and dislikes"], ["usage", "Where it will be used"]];
 const briefRows = (brief) => BRIEF_LABELS.filter(([k]) => String(brief[k] || "").trim()).map(([k, label]) => [label, String(brief[k]).trim()]);
 
 // PRODUCE for NINO_LOGO: park the step and ask Nino.

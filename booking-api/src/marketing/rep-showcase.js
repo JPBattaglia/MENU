@@ -62,7 +62,7 @@ function chrome(token, design, title, { watermark = true } = {}) {
 // the 12th template" - the layouts used to stretch to the tablet's width, and Gazette's columns ran 2.5 pages wide).
 //   inches: the sheet's width.  turn: show it a quarter turn round (the table tent).  note: a line under the sheet.
 //   overNote: shown in place of the sheet when the sheet marks itself as overflowing (a tri-fold too long for its design),
-//   as a card in the middle of the page in the menu design's own colours and type (overCard: the card's inline style).
+//   as a card in the middle of the page in the menu design's own colors and type (overCard: the card's inline style).
 function onScreen(html, token, design, title, { inches = 8.5, turn = false, note = "", overNote = "", overCard = "" } = {}) {
   const { css, bar } = chrome(token, design, title);
   const width = Math.round(inches * 96);
@@ -87,7 +87,7 @@ window.addEventListener("message",function(e){if(gone||!e.data)return;if(e.data.
 }
 
 // The bar's button goes back to the preview with Generate menu and Customize, in the design on screen (owner, Dec 16, 2026).
-// The Max card wears the colours of the site's own cards (owner, Dec 16, 2026: "the same card colors as the cards in
+// The Max card wears the colors of the site's own cards (owner, Dec 16, 2026: "the same card colors as the cards in
 // Two complementary skills" on the Work page): main.css .service-card, a teal gradient with a cyan line, white words
 // and the role line's light cyan (--panel-strong to --panel, --brand-soft).
 // Plus, Pro and Max side by side (owner, Dec 16, 2026: "showcase somehow that Pro and Max are not the same and how
@@ -245,7 +245,7 @@ async function handleRepShowcase(request, env, token, design, format, opts = {})
 }
 
 // The "too long in this design" card takes the menu design's look (owner, Dec 16, 2026: "in the center of the page and
-// give it the menu theme card"): its paper, text and highlight colours and its heading typeface, read from the page.
+// give it the menu theme card"): its paper, text and highlight colors and its heading typeface, read from the page.
 function noteCard(designHtml) {
   const theme = readStyleMeta(designHtml);
   const t = theme || { paper: "#fbf8f3", text: "#1d1d1b", accent: "#1f2a2e", headingFont: "classic-serif", bodyFont: "classic-serif" };

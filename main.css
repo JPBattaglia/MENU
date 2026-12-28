@@ -3208,7 +3208,7 @@ body.mm-xmas .footer { background: #08261b; border-top: 6px solid transparent; b
 .mm-xmas-card .mm-xmas-actions { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .mm-xmas-card .mm-xmas-later { background: none; border: 0; box-shadow: none; border-radius: 8px; color: #f6d983; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 8px; }
 .mm-xmas-card .mm-xmas-close { position: absolute; top: 16px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.5); background: rgba(0,0,0,.25); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
-/* Owner, Nov 17, 2026: the button takes the opposite colour of the side it sits on: berry red on the right (the strip's
+/* Owner, Nov 17, 2026: the button takes the opposite color of the side it sits on: berry red on the right (the strip's
    green side), pine green when the strip wraps and it lands on the left (the red side). holiday-strip.js sets
    .mm-strip-btn-left. */
 .mm-holiday-strip .btn.primary { background: linear-gradient(135deg, #d4242f, #8e1119); color: #fff; border-color: #f0c75e; }
@@ -3443,5 +3443,5 @@ body.mm-xmas .service-price > span strong { display: inline; font: inherit; font
 body.mm-xmas .gear-link, body.mm-xmas .gear-burger { --gear: url("MENU-christmas-nav.png"); }
 html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --gear: url("MENU-newyear-nav.png"); }
 .gear-link .brand-mark, .gear-burger img { -webkit-mask: radial-gradient(circle closest-side, transparent 68.5%, #000 69%); mask: radial-gradient(circle closest-side, transparent 68.5%, #000 69%); }
-/* closest-side ends at the picture's edge; past it (the teeth's corners) the last colour carries on, so nothing is cut. */
+/* closest-side ends at the picture's edge; past it (the teeth's corners) the last color carries on, so nothing is cut. */
 .gear-link::after, .gear-burger::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--gear) center / 100% 100% no-repeat; -webkit-mask: radial-gradient(circle closest-side, #000 68.5%, transparent 69%); mask: radial-gradient(circle closest-side, #000 68.5%, transparent 69%); }
