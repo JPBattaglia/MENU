@@ -5,7 +5,7 @@
 // changes show up on the TV without anyone touching it. No scripts: the server sends a Refresh header.
 import { escapeHtml2 as esc } from "../../lib/util.js";
 import { markItems, markLabel } from "./dietary.js";
-import { FONTS, mix, styleCss, toStyle } from "./style.js";
+import { LEAF_GREEN, leafTile, FONTS, mix, styleCss, toStyle } from "./style.js";
 import { logoTreatment } from "./design.js";
 
 const SIZES = [3.4, 3.1, 2.8, 2.6, 2.4, 2.2, 2.0, 1.85];
@@ -69,7 +69,7 @@ function designCss(style) {
   return `
   html, body { background-color: ${s.paper}; color: ${s.text}; font-family: ${FONTS[s.bodyFont]}; }
   ${texture}
-  header { background: ${band}; color: ${bandText}; }
+  header { background: ${s.header === "leaves" ? leafTile("36vh") : band}; color: ${bandText}; }
   h1 { font-family: ${FONTS[s.titleFont]}; }
   main { column-rule-color: ${s.rule}; }
   h2 { color: ${s.heading}; border-bottom-color: ${s.accent}; font-family: ${FONTS[s.headingFont]}; text-transform: ${upper}; }
@@ -85,7 +85,7 @@ function designCss(style) {
 }
 
 // The color of the header band behind the logo and name.
-const bandColor = (s) => (s.dark ? mix(s.paper, "#000000", 0.28) : s.heading);
+const bandColor = (s) => (s.header === "leaves" ? LEAF_GREEN : s.dark ? mix(s.paper, "#000000", 0.28) : s.heading);
 
 // logo: { info, mode } as stored in the menu page (design.js logoTreatment). A logo that would not show against the
 // header band gets the same plate or box it has on the phone menu and the print formats (owner, Dec 16, 2026: "Logo

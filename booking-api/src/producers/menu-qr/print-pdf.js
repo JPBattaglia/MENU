@@ -13,7 +13,7 @@
 // the caller can say so instead of printing question marks or unreadable type.
 import { PDFDocument, StandardFonts, rgb, pushGraphicsState, popGraphicsState, concatTransformationMatrix } from "pdf-lib";
 import { markItems, markLabel } from "./dietary.js";
-import { FONTS, mix, toStyle } from "./style.js";
+import { LEAF_GREEN, FONTS, mix, toStyle } from "./style.js";
 
 const PAGE_W = 612;
 const PAGE_H = 792;
@@ -323,7 +323,7 @@ async function prepare({ businessName, primary, accent, logoDataUri, menu, hideN
     Object.assign(theme, {
       primary: c(design.heading), accent: c(design.accent), paper: c(design.paper), ink: c(design.item), muted: c(design.muted),
       rule: c(design.rule), leader: c(mix(design.muted, design.paper, 0.35)), price: c(design.price),
-      band: c(design.dark ? mix(design.paper, "#000000", 0.28) : design.heading), bandText: design.dark ? c(design.heading) : WHITE
+      band: c(design.header === "leaves" ? LEAF_GREEN : design.dark ? mix(design.paper, "#000000", 0.28) : design.heading), bandText: design.dark ? c(design.heading) : WHITE
     });
     if (/sans-serif$/.test(FONTS[design.headingFont] || "")) fonts.serifBold = fonts.bold;
   }
