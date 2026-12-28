@@ -3557,7 +3557,7 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .mm-exhibit-wide { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: center; }
 .mm-exhibit-wide .mm-exhibit-pic { background: radial-gradient(circle at 50% 45%, rgba(246,221,163,.34), rgba(246,221,163,0) 66%), linear-gradient(160deg, #1f2a1c, #4a3d17); border-color: rgba(246,221,163,.35); }
 .mm-exhibit-wide .mm-checks li { margin-bottom: 14px; line-height: 1.5; }
-.mm-site-offer { --show-accent: #f6dda3; background: linear-gradient(135deg, #10141f, #2b1839 60%, #10141f); }
+.mm-site-offer { --show-accent: #f6dda3; background: linear-gradient(135deg, #3a0508, #7a0d12 60%, #3a0508); }
 .mm-site-offer-in { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 54px; align-items: center; margin-bottom: 54px; }
 .mm-site-offer-in h2 { margin: 0 0 12px; }
 .mm-site-offer-in .hero-actions { margin-top: 24px; }
