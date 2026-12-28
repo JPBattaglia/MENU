@@ -122,7 +122,8 @@ main{max-width:1100px;margin:0 auto;padding:0 20px}h2{font:700 clamp(46px,7vw,72
 .board h3{font:700 38px/1 Caveat,cursive;color:#ffe9a8;margin:0 0 10px}.board ul{margin:0;padding:0}.board .item{padding:8px 0}.board .item-desc{color:#d9d4c6}
 .about{max-width:720px;margin:0 auto;background:#fffaf0;padding:28px 32px;box-shadow:0 6px 16px #0002;transform:rotate(.4deg)}
 .visit{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-bottom:70px}.card{background:#fffaf0;padding:24px;border-radius:4px;box-shadow:0 6px 16px #0002}.card h3{font:700 34px Caveat,cursive;margin:0 0 8px}.hours{display:grid;grid-template-columns:auto 1fr;gap:6px 20px}.hours .wide{grid-column:1/3}.card a{color:${acc}}
-footer{text-align:center;padding:24px;font:700 24px Caveat,cursive}`;
+footer{text-align:center;padding:24px;font:700 24px Caveat,cursive}
+@media(max-width:640px){.welcome{grid-template-columns:1fr;text-align:center}}`;
     const body = `<header class="top">${logoImg(d, "logo", 90)}${nameEl(d, "p", "name")}<p class="tag">${esc(d.tagline)}</p><nav aria-label="Main">${nav(d)}</nav></header>
 <div class="welcome" id="main" data-hero>${photo(d, 0)}<div><p>${esc(d.intro)}</p>${menuBtn(d, "btn")}${orderBtn(d, "btn")}${callBtn(d, "btn")}</div></div>
 <main>${d.sections.length ? `<section id="menu"><h2>${head(d, "menu", `On the ${d.services ? "list" : "board"} today`)}</h2><div class="board">${sections(d, (s) => `<div>${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x, { leader: true })).join("")}</ul></div>`)}</div></section>` : ""}
@@ -152,7 +153,7 @@ main{max-width:760px;margin:0 auto;padding:0 20px;text-align:center}h2{font:400 
 .about p{font:400 22px/1.7 'Cormorant Garamond',serif}
 .visit{display:grid;grid-template-columns:1fr 1fr;gap:40px;text-align:left;border-top:1px solid ${ink}22;padding-top:40px;margin-bottom:100px}.visit h3{font:500 12px Jost,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:${acc}}.hours{display:grid;grid-template-columns:auto 1fr;gap:6px 22px}.hours .wide{grid-column:1/3}.visit a{color:${ink}}
 footer{text-align:center;padding:30px;font:500 11px Jost,sans-serif;letter-spacing:.3em;text-transform:uppercase;border-top:1px solid ${ink}22}
-@media(max-width:720px){header.top{grid-template-columns:1fr}.top nav,.top .r{display:none}.visit{grid-template-columns:1fr}}`;
+@media(max-width:720px){header.top{grid-template-columns:1fr;gap:16px}.top .r{display:none}.top nav{order:2;flex-wrap:wrap;justify-content:center;gap:8px 20px}.visit{grid-template-columns:1fr}}`;
     const body = `<header class="top"><nav aria-label="Main">${nav(d)}</nav><a class="mark" href="#main">${logoImg(d, "logo", 44)}${shownName(d)}</a><div class="r">${d.phone ? `<a href="tel:${esc(d.tel)}">${esc(d.phone)}</a>` : ""}</div></header>
 <div class="hero" id="main" data-hero>${photo(d, 0)}<div class="in"><span class="eyebrow">${d.address ? esc(d.address.split(",")[0]) : "Welcome"}</span>${nameEl(d, "h1")}<p>${esc(d.tagline)}</p>${menuBtn(d, "line")}${orderBtn(d, "line")}</div></div>
 <main>${d.sections.length ? `<section id="menu"><h2>${head(d, "menu", `${d.menuLabel}`)}</h2><span class="rule"></span>${sections(d, (s) => `<div class="course">${s.name ? `<h3>${esc(s.name)}</h3>` : ""}<ul>${s.items.map((x) => item(x)).join("")}</ul></div>`)}</section>` : ""}
