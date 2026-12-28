@@ -23,6 +23,7 @@
     up: "M12 19V5 M5 12l7-7 7 7",
     expand: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"
   };
+  var STEP_PICS = ["upload", "design", "live"];
   var LABELS = { home: "Home", preview: "Preview", plans: "Pricing", account: "Account", shop: "Shop", work: "Work", rewards: "Rewards", cart: "Cart", ideas: "Ideas" };
 
   var t, cfg, data, root, screen, current = null, currentOpts = {}, interval = "month", chosenPlan = null, filter = "all", query = "";
@@ -921,6 +922,12 @@
       var list = el("ol", "hy-steps");
       (data.steps || []).forEach(function (step, i) {
         var li = el("li"); var b = el("div", "hy-step");
+        // The same three pictures as the website's home page (Dec 28, 2026).
+        if (data.steps.length === STEP_PICS.length) {
+          b.className += " hy-step-pic";
+          var pic = el("img"); pic.src = "https://menu-made.com/assets/steps/" + STEP_PICS[i] + ".webp"; pic.alt = ""; pic.width = 880; pic.height = 600; pic.loading = "lazy";
+          pic.addEventListener("error", function () { pic.remove(); }); b.appendChild(pic);
+        }
         b.appendChild(el("span", "hy-num", String(i + 1)));
         var txt = el("span", "hy-step-text"); txt.appendChild(el("strong", null, step.title)); txt.appendChild(el("span", "hy-muted", step.text));
         b.appendChild(txt); li.appendChild(b); list.appendChild(li);

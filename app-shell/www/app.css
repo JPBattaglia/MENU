@@ -98,6 +98,9 @@ body.hybrid {
 .hy-link { font: inherit; font-weight: 600; background: none; border: 0; padding: 10px 0; min-height: 44px; color: var(--hy-accent); text-decoration: underline; text-underline-offset: 4px; }
 .hy-steps { list-style: none; padding: 0; display: grid; gap: 12px; }
 .hy-step { width: 100%; display: flex; gap: 14px; align-items: center; text-align: left; font: inherit; background: var(--hy-card); border: 1px solid var(--hy-card-line); border-radius: var(--hy-radius); padding: 16px; color: var(--hy-ink); }
+.hy-step-pic { flex-wrap: wrap; overflow: hidden; }
+.hy-step-pic img { flex: 0 0 calc(100% + 32px); width: calc(100% + 32px); height: auto; margin: -16px -16px 0; padding: 12px 24px; box-sizing: border-box; background: radial-gradient(circle at 50% 45%, rgba(0,214,230,.38), rgba(0,214,230,0) 62%), linear-gradient(160deg, #003344, #01474f); }
+.hy-step-pic .hy-step-text { flex: 1; min-width: 0; }
 .hy-step-text { display: flex; flex-direction: column; gap: 2px; }
 .hy-step-text strong { font-family: var(--hy-display); font-size: 18px; }
 .hy-num { flex: none; width: 38px; height: 38px; border-radius: 19px; background: var(--hy-btn); color: var(--hy-btn-ink); display: flex; align-items: center; justify-content: center; font-weight: 700; font-family: var(--hy-display); }
