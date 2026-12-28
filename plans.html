@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" href="/icon-dark-192.png">
   <link rel="shortcut icon" href="/icon-dark-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
-  <link rel="stylesheet" href="main.css?v=20261225-bright">
+  <link rel="stylesheet" href="main.css?v=20261228-plans">
   <script src="funnel.js?v=20261016-service-measurement" defer></script>
   <script src="site-nav.js?v=20261113lock" defer></script>
 <script src="app-links.js?v=20261118sides" defer></script>
@@ -61,12 +61,13 @@
 <section class="hero mm-page-hero">
   <div class="container">
     <span class="pill">Plans &amp; pricing</span>
-    <h1>Plans for your menu</h1>
-    <p class="hero-intro">One monthly plan builds your menu and keeps it online, with no setup fee: MΞNU Plus for your menu and QR code, Pro for other languages and the full print set, Max and we do the work. Switch or cancel any time. New here? <a href="online-menu.html#try-free">See your own menu free first</a>.</p>
+    <h1>See exactly what you get</h1>
+    <p class="hero-intro">Everything pictured here was made from one sample cafe’s menu. Yours comes out the same way, in the design you pick. No setup fee, and you can switch or cancel any time.</p>
+    <div class="hero-actions"><a class="btn primary" href="online-menu.html#try-free" data-cta-label="See my menu free">See my menu free</a><a class="btn ghost" href="#exhibits">What’s in each plan</a></div>
   </div>
 </section>
 
-<section class="section section-image" id="bundles" aria-labelledby="bundles-title">
+<section class="section" id="bundles" aria-labelledby="bundles-title">
   <div class="container">
     <header class="section-head"><h2 id="bundles-title">Plans</h2></header>
     <fieldset class="mm-toggle" data-billing-toggle>
@@ -75,8 +76,9 @@
   <label><input type="radio" name="billing-plans" value="year"><span>Yearly <em>2 months free</em></span></label>
 </fieldset>
 <p class="mm-annual-note" data-annual-note hidden>Yearly plans are billed once a year at 10× the monthly price.</p>
-<div class="mm-bundles mm-bundles-4">
+<div class="mm-bundles mm-plan-cards">
 <article class="mm-bundle" aria-labelledby="menu_plus-title">
+  <div class="mm-plan-pic mm-plan-pic-plus"><img src="assets/plans/plus.webp" width="880" height="600" alt="A menu on a phone, on a TV and printed"></div>
   <h3 id="menu_plus-title">MΞNU Plus</h3>
   <p class="mm-bundle-tagline">Your menu online, done right.</p>
   <p class="mm-bundle-price"><span class="mm-price" data-price-for="MENU_PLUS">$19.99/mo</span> <span class="mm-plus">no setup fee</span></p>
@@ -84,6 +86,7 @@
   <a class="btn primary" data-plan-cta="MENU_PLUS" data-cta-label="Choose MΞNU Plus" href="contact.html?plan=MENU_PLUS">Choose MΞNU Plus</a>
 </article>
 <article class="mm-bundle" aria-labelledby="menu_pro-title">
+  <div class="mm-plan-pic mm-plan-pic-pro"><img src="assets/plans/pro.webp" width="880" height="600" alt="The same menu in Spanish on a phone, as a tri-fold and as a table tent"></div>
   <h3 id="menu_pro-title">MΞNU Pro</h3>
   <p class="mm-bundle-tagline">Everything in Plus, in every language, ready to print.</p>
   <p class="mm-bundle-price"><span class="mm-price" data-price-for="MENU_PRO">$39/mo</span> <span class="mm-plus">no setup fee</span></p>
@@ -91,21 +94,46 @@
   <a class="btn primary" data-plan-cta="MENU_PRO" data-cta-label="Choose MΞNU Pro" href="contact.html?plan=MENU_PRO">Choose MΞNU Pro</a>
 </article>
 <article class="mm-bundle is-featured" aria-labelledby="bundle_premium-title">
+  <div class="mm-plan-pic mm-plan-pic-max"><img src="assets/plans/max.webp" width="880" height="600" alt="A message asking for two menu changes, the menu with both made, and a review reply posted"></div>
   <span class="mm-badge">We do the work</span><h3 id="bundle_premium-title">MΞNU Max</h3>
   <p class="mm-bundle-tagline">Everything in Pro, and we keep it all current for you.</p>
   <p class="mm-bundle-price"><span class="mm-price" data-price-for="BUNDLE_PREMIUM">$79/mo</span> <span class="mm-plus">no setup fee</span></p>
   <ul class="mm-checks"><li>Everything in MΞNU Pro</li><li>We make your menu changes</li><li>Your Google profile kept current</li><li>Replies to your Google reviews</li><li>Accessibility checks of your website</li></ul>
   <a class="btn primary" data-plan-cta="BUNDLE_PREMIUM" data-cta-label="Choose MΞNU Max" href="contact.html?plan=BUNDLE_PREMIUM">Choose MΞNU Max</a>
 </article>
-<article class="mm-bundle" aria-labelledby="site-title">
-  <h3 id="site-title">Your Website</h3>
-  <p class="mm-bundle-tagline">See your business in 12 designs free, then make one yours.</p>
-  <p class="mm-bundle-price"><span class="mm-price" data-price-for="SITE_FILES">$299</span> <span class="mm-plus">once</span></p>
-  <ul class="mm-checks"><li>Home, Menu, About and Contact pages</li><li>Full site from your current website: $50 for each extra page</li><li>Your own design, with your menu and details</li><li>Yours to keep</li><li>Hosting and care: <span class="mm-price" data-price-for="WEBSITE_CARE" data-price-interval="month">$49/mo</span>, if you want it</li></ul>
-  <a class="btn primary" href="website-design.html#try-free">See your site free</a>
-</article>
 </div>
 <p class="mm-addon-note">Every plan includes building your menu (up to 3 pages; more are <span data-menu-extra-page>$20</span> each, once) and Holiday Menus. Cancel any time.</p>
+  </div>
+</section>
+
+<section class="section mm-exhibits" id="exhibits" aria-labelledby="exhibits-title"><div class="container">
+  <header class="section-head"><h2 id="exhibits-title">What’s in each plan</h2><p>Change a price once and all of these update. For printed menus, just print again.</p></header>
+  <h3 class="mm-exhibit-plan"><span>MΞNU Plus</span> Your menu, everywhere guests look</h3>
+  <div class="mm-exhibit-grid mm-exhibit-2">
+<figure class="mm-exhibit"><div class="mm-exhibit-pic"><img src="assets/plans/menu.webp" width="880" height="600" alt="A menu open on a phone beside its QR code" loading="lazy"></div><figcaption><strong>Online menu and QR code</strong>Opens on any phone. No app to download.</figcaption></figure>
+<figure class="mm-exhibit"><div class="mm-exhibit-pic"><img src="assets/plans/tv.webp" width="880" height="600" alt="The menu on a TV screen" loading="lazy"></div><figcaption><strong>TV menu</strong>Open it on any smart TV. It updates itself.</figcaption></figure>
+<figure class="mm-exhibit"><div class="mm-exhibit-pic"><img src="assets/plans/print.webp" width="880" height="600" alt="The menu as a printed sheet" loading="lazy"></div><figcaption><strong>Print menu</strong>A ready-to-print PDF in the same design.</figcaption></figure>
+<figure class="mm-exhibit"><div class="mm-exhibit-pic"><img src="assets/plans/allergy.webp" width="880" height="600" alt="A phone menu with buttons to hide dishes with milk, eggs, nuts and more" loading="lazy"></div><figcaption><strong>Allergy filter</strong>Guests hide what they can’t eat, once you’ve checked the marks.</figcaption></figure>
+  </div>
+  <h3 class="mm-exhibit-plan"><span>MΞNU Pro</span> Everything in Plus, and</h3>
+  <div class="mm-exhibit-grid mm-exhibit-3">
+<figure class="mm-exhibit"><div class="mm-exhibit-pic"><img src="assets/plans/languages.webp" width="880" height="600" alt="The same menu in Spanish and in English" loading="lazy"></div><figcaption><strong>Up to five more languages</strong>Guests switch with one tap.</figcaption></figure>
+<figure class="mm-exhibit"><div class="mm-exhibit-pic"><img src="assets/plans/trifold.webp" width="880" height="600" alt="A menu folded in three" loading="lazy"></div><figcaption><strong>Tri-fold menu</strong>For takeout bags and the counter. Longer menus may not fit.</figcaption></figure>
+<figure class="mm-exhibit"><div class="mm-exhibit-pic"><img src="assets/plans/tent.webp" width="880" height="600" alt="A folded table card with a QR code" loading="lazy"></div><figcaption><strong>Table tents</strong>Print, fold and set one on every table.</figcaption></figure>
+  </div>
+  <h3 class="mm-exhibit-plan"><span>MΞNU Max</span> Everything in Pro, and we do the work</h3>
+  <div class="mm-exhibit-wide"><div class="mm-exhibit-pic"><img src="assets/plans/max.webp" width="880" height="600" alt="A message asking for two menu changes, the menu with both made, and a review reply posted" loading="lazy"></div>
+    <ul class="mm-checks"><li><strong>Menu changes:</strong> tell us what’s new and we make the change.</li><li><strong>Google profile:</strong> kept current, with your menu on it.</li><li><strong>Google reviews:</strong> answered for you. A person approves replies to low ratings.</li><li><strong>Your website:</strong> checked every month for accessibility problems.</li></ul></div>
+</div></section>
+
+<section class="section mm-site-offer" aria-labelledby="site-title"><div class="container">
+  <div class="mm-site-offer-in">
+    <div><p class="mm-project-kind">Separate from the plans</p><h2 id="site-title">Your Website</h2>
+      <p class="mm-bundle-price"><span class="mm-price" data-price-for="SITE_FILES">$299</span> <span class="mm-plus">once</span></p>
+      <ul class="mm-checks"><li>Home, Menu, About and Contact pages, yours to keep</li><li>Bigger site? $50 for each extra page</li><li>Hosting and care: <span class="mm-price" data-price-for="WEBSITE_CARE" data-price-interval="month">$49/mo</span>, if you want it</li></ul>
+      <div class="hero-actions"><a class="btn primary" href="website-design.html#try-free">See your site free</a><a class="btn ghost" href="website-design.html">See all 12 designs</a></div></div>
+    <div class="mm-site-fan"><img src="assets/designs/night-desktop.webp" alt="Night Market website design" loading="lazy"><img src="assets/designs/pop-desktop.webp" alt="Café Pop website design" loading="lazy"><img src="assets/designs/bistro-desktop.webp" alt="Bistro website design" loading="lazy"></div>
+  </div>
 <article class="mm-bundle mm-plus" aria-labelledby="addon-app-title">
   <div class="mm-plus-head">
     <h3 id="addon-app-title">Add-on: Mobile App</h3>
@@ -115,12 +143,11 @@
   <ul class="mm-checks"><li>Your own App Store and Google Play listing</li><li>Notifications to every guest who turns them on</li><li>A rewards card, your menu, specials and hours</li></ul>
   <a class="btn secondary" href="store-app.html">See the Mobile App</a>
 </article>
-  </div>
-</section>
+</div></section>
 
 <section class="section" id="compare" aria-labelledby="compare-title">
   <div class="container">
-    <header class="section-head"><h2 id="compare-title">What each plan includes</h2></header>
+    <header class="section-head"><h2 id="compare-title">Compare side by side</h2></header>
     <div class="mm-table-wrap"><table class="mm-compare">
       <thead><tr><th scope="col"><span class="mm-sr">Feature</span></th><th scope="col">MΞNU Plus</th><th scope="col">MΞNU Pro</th><th scope="col">MΞNU Max</th></tr></thead>
       <tbody>
