@@ -42,4 +42,24 @@ for (const [name, html] of Object.entries(scenes)) {
   execFileSync('google-chrome', ['--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files', '--default-background-color=00000000', `--window-size=${W},${H}`, '--virtual-time-budget=8000', `--screenshot=${png}`, `file://${file}`], { stdio: 'ignore' });
   execFileSync('python3', ['-c', 'import sys;from PIL import Image;Image.open(sys.argv[1]).crop((0,0,880,600)).save(sys.argv[2],quality=86,method=6)', png, join(ROOT, `assets/steps/${name}.webp`)]);
 }
+
+// The moving version (owner, Dec 28, 2026: "make the 3 steps images in the home page more animated"): the same things as
+// separate pieces, which main.css (.mm-anim) and app.css move. The flat pictures above stay for older copies of the app.
+const { chromium } = await import('../howto-videos/pw.mjs');
+const PARTS = join(ROOT, 'assets/steps/parts'); mkdirSync(PARTS, { recursive: true });
+const browser = await chromium.launch();
+async function part(name, html, clip, scale = 2) {
+  const p = await browser.newPage({ viewport: { width: Math.max(400, clip.width), height: clip.height }, deviceScaleFactor: scale });
+  await p.setContent(html, { waitUntil: 'load' }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(600);
+  const png = join(dir, `part-${name}.png`); await p.screenshot({ path: png, clip: { x: 0, y: 0, ...clip }, omitBackground: true }); await p.close();
+  execFileSync('python3', ['-c', 'import sys;from PIL import Image;Image.open(sys.argv[1]).save(sys.argv[2],quality=82,method=6)', png, join(PARTS, `${name}.webp`)]);
+}
+const screen = (key, menu = SAMPLE_MENU) => buildDesignedMenuHtml({ businessName: SAMPLE.business, menu, style: designStyle(key, menu) });
+const loose = (html) => `<!doctype html><meta charset="utf-8"><style>${CSS} html,body{width:auto;height:auto}.paper,.tent,.foot{left:0;top:0;transform:none;box-shadow:none}.tent{left:16px}.foot{top:366px}</style>${html}`;
+const changed = { ...SAMPLE_MENU, sections: SAMPLE_MENU.sections.map((x) => ({ ...x, items: x.items.map((i) => (i.name === 'Turkey Club' ? { ...i, price: '16' } : i.name === 'Grilled Cheese' ? { ...i, sold_out: true } : i)) })) };
+await part('paper', loose(scenes.upload.split('<div class="frame">')[0]), { width: 368, height: 512 });
+await part('tent', loose(scenes.live.slice(scenes.live.indexOf('<div class="tent">'))), { width: 288, height: 380 });
+for (const key of ['diner', 'garden']) await part(key, screen(key), { width: 400, height: 840 }, 1.3);
+await part('night', screen('night'), { width: 400, height: 1300 }, 1.3); await part('night-changed', screen('night', changed), { width: 400, height: 1300 }, 1.3);
+await browser.close();
 console.log('assets/steps updated');
