@@ -69,7 +69,7 @@ function designCss(style) {
   return `
   html, body { background-color: ${s.paper}; color: ${s.text}; font-family: ${FONTS[s.bodyFont]}; }
   ${texture}
-  header { background: ${s.header === "leaves" ? leafTile("26vh") : band}; color: ${bandText}; }
+  header { background: ${s.header === "leaves" ? leafTile("36vh") : band}; color: ${bandText}; }
   h1 { font-family: ${FONTS[s.titleFont]}; }
   main { column-rule-color: ${s.rule}; }
   h2 { color: ${s.heading}; border-bottom-color: ${s.accent}; font-family: ${FONTS[s.headingFont]}; text-transform: ${upper}; }
