@@ -33,7 +33,7 @@ async function filesFor(approval, env) {
   return files;
 }
 
-const DRAFT_FORMATS = [["print.pdf", "Preview print-ready menu (PDF)"], ["tri-fold.pdf", "Preview tri-fold menu (PDF)"], ["table-tent.pdf", "Preview QR table tent (PDF)"], ["tv", "Preview TV menu screen"]];
+const DRAFT_FORMATS = [["print.pdf", "Preview print-ready menu (PDF)"], ["tri-fold.pdf", "Preview tri-fold to-go menu (PDF)"], ["table-tent.pdf", "Preview QR table tent (PDF)"], ["tv", "Preview TV menu screen"]];
 
 async function describeApproval(env, approval) {
   const metadata = parseJsonOrNull(approval.metadata_json) || {};

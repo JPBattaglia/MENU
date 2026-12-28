@@ -37,7 +37,7 @@ async function loadPackageDeliverables(projectId, env) {
   return [newest.MENU_DRAFT, newest.QR_CODE];
 }
 
-const AFTER_APPROVAL = "The buyer gets six things: the live menu page, the QR code, a print-ready menu (PDF), a tri-fold menu (PDF), a QR table tent (PDF) and a TV menu screen. Each has its own preview button here. To change anything, use Request changes on the review page and say what to change; the menu is redone from your words and comes back for approval.";
+const AFTER_APPROVAL = "The buyer gets six things: the live menu page, the QR code, a print-ready menu (PDF), a tri-fold to-go menu (PDF), a QR table tent (PDF) and a TV menu screen. Each has its own preview button here. To change anything, use Request changes on the review page and say what to change; the menu is redone from your words and comes back for approval.";
 const AFTER_APPROVAL_NO_TRIFOLD = "The buyer gets five things: the live menu page, the QR code, a print-ready menu (PDF), a QR table tent (PDF) and a TV menu screen. Each has its own preview button here. To change anything, use Request changes on the review page and say what to change; the menu is redone from your words and comes back for approval.";
 
 // Owner email for one waiting Menu + QR order (the shared digest uses this when a single item is waiting).
@@ -134,16 +134,16 @@ async function menuQrBuyerEmail({ context, files, linkFor, targetStep, env }) {
       { type: "QR_PNG", label: "Download your QR code (PNG image)", url: `${qrPngUrl}?download=1` },
       { type: "QR_PDF", label: "Print your QR code (PDF sheet)", url: `${qrDestination}/qr.pdf` },
       { type: "PRINT_PDF", label: "Download your print menu (PDF)", url: printUrl },
-      ...(triFold === false ? [] : [{ type: "TRI_FOLD", label: "Download your tri-fold menu (PDF)", url: `${qrDestination}/tri-fold.pdf` }]),
+      ...(triFold === false ? [] : [{ type: "TRI_FOLD", label: "Download your tri-fold to-go menu (PDF)", url: `${qrDestination}/tri-fold.pdf` }]),
       ...(pro ? [{ type: "TABLE_TENT", label: "Download your QR table tent (PDF)", url: `${qrDestination}/table-tent.pdf` }] : []),
       { type: "TV", label: "Open your TV menu screen", url: `${qrDestination}/tv` },
       ...svg);
   }
   const INCLUDED = !pro
-    ? "Your order includes four things, each with its own button below: your live menu page, your QR code, a print-ready menu and a TV menu screen. The tri-fold, table tent and your menu in other languages come with MΞNU Pro, which you can move to any time from your account."
+    ? "Your order includes four things, each with its own button below: your live menu page, your QR code, a print-ready menu and a TV menu screen. The tri-fold to-go menu, table tent and your menu in other languages come with MΞNU Pro, which you can move to any time from your account."
     : triFold === false
     ? `Your order includes five things, each with its own button below: your live menu page, your QR code, a print-ready menu, a QR table tent and a TV menu screen. ${TRI_FOLD_NOTE}`
-    : "Your order includes six things, each with its own button below: your live menu page, your QR code, a print-ready menu, a tri-fold menu, a QR table tent and a TV menu screen.";
+    : "Your order includes six things, each with its own button below: your live menu page, your QR code, a print-ready menu, a tri-fold to-go menu, a QR table tent and a TV menu screen.";
   const TIPS = !pro
     ? "Tip: open the TV screen in a smart TV's browser."
     : triFold === false

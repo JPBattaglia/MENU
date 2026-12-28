@@ -18,6 +18,7 @@ test('the app is sent the permanent wording, before and after New Year', async (
     assert.match(content.generators[0].buttons[2].text, /MΞNU Plus from \$19\.99\/mo, with no setup fee, for your menu online/, at);
     assert.equal(content.plans_note, 'No setup fee on any plan. Holiday menus are free with any plan.', at);
     assert.doesNotMatch(JSON.stringify(content), /\$149|setup[^"]*Dec 31|normally/, at);
+    assert.doesNotMatch(JSON.stringify(content), /tri-fold (?!to-go menu)/i, at);
   }
   const sent = await withNoSetupWords(Response.json({ ok: true, a: ['x, no setup through Dec 31'] }, { headers: { 'Cache-Control': 'public, max-age=60' } }));
   assert.equal(sent.headers.get('cache-control'), 'public, max-age=60'); assert.deepEqual(await sent.json(), { ok: true, a: ['x, no setup fee'] });
