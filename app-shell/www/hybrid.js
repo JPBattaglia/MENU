@@ -883,6 +883,40 @@
     if (gen.state) draw(); else load();
   }
 
+  // The 12 website designs, as on the website's home page (Dec 28, 2026): real sample sites in menu-made.com/samples/,
+  // pictures in menu-made.com/assets/designs/ (tools/site-showcase/make.mjs). Same order as showcase.js.
+  var SITE = "https://menu-made.com/";
+  var SITE_DESIGNS = [["bistro", "Bistro"], ["night", "Night Market"], ["pop", "Café Pop"], ["trattoria", "Trattoria"], ["coastal", "Coastal"], ["neon", "Neon"], ["fresh", "Fresh"], ["studio", "Noren"], ["farmhouse", "Farmhouse"], ["lounge", "Lounge"], ["taproom", "Taproom"], ["fine", "Fine Dining"]];
+  // One sample cafe on a computer and a phone, changing design every few seconds; tap it to stop or start. It never
+  // starts for people who ask for less motion, and ends by itself when Home is left.
+  function siteShow() {
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var box = el("button", "hy-show"); box.type = "button";
+    var desk = el("span", "hy-show-desk"), phone = el("span", "hy-show-phone"); box.appendChild(desk); box.appendChild(phone);
+    var i = 0, playing = !calm, timer = null;
+    function put(screen, kind) {
+      var img = el("img", "is-next"); img.alt = "";
+      img.onload = function () {
+        var old = [].slice.call(screen.children); screen.appendChild(img); void img.offsetWidth; img.classList.remove("is-next");
+        setTimeout(function () { old.forEach(function (o) { o.remove(); }); }, 650);
+      };
+      img.src = SITE + "assets/designs/" + SITE_DESIGNS[i][0] + "-" + kind + ".webp";
+    }
+    function draw() { put(desk, "desktop"); put(phone, "phone"); }
+    function label() { box.setAttribute("aria-label", "One sample cafe in 12 website designs. Tap to " + (playing ? "pause" : "play")); }
+    function next() {
+      clearTimeout(timer); if (!playing) return;
+      timer = setTimeout(function () {
+        if (!document.body.contains(box)) return;
+        if (!document.hidden) { i = (i + 1) % SITE_DESIGNS.length; draw(); }
+        next();
+      }, 4500);
+    }
+    box.addEventListener("click", function () { playing = !playing; label(); next(); });
+    draw(); label(); next();
+    return box;
+  }
+
   var SERVICES = {
     home: function (s) {
       s.appendChild(header());
@@ -897,7 +931,7 @@
       });
       var h = data.hero || {};
       var hero = el("div", "hy-hero hy-home");
-      if (/^https:\/\//.test(h.image || "")) { var pic = el("img", "hy-home-img"); pic.src = h.image; pic.alt = ""; hero.appendChild(pic); }
+      hero.appendChild(siteShow());
       hero.appendChild(el("p", "hy-pill", data.tagline));
       hero.appendChild(el("h2", null, h.title));
       if (h.text) hero.appendChild(el("p", "hy-lead", h.text));
@@ -933,6 +967,17 @@
         b.appendChild(txt); li.appendChild(b); list.appendChild(li);
       });
       s.appendChild(list);
+      s.appendChild(el("h3", "hy-label", "Need the whole website?"));
+      s.appendChild(el("p", "hy-muted hy-show-note", "One sample cafe in 12 designs. Open one and tap around."));
+      var sites = el("div", "hy-strip hy-sites");
+      SITE_DESIGNS.forEach(function (d) {
+        var b = el("button", "hy-strip-card"); b.type = "button"; b.setAttribute("aria-label", "Open the " + d[1] + " sample website");
+        var img = el("img"); img.src = SITE + "assets/designs/" + d[0] + "-thumb.webp"; img.alt = ""; img.loading = "lazy"; b.appendChild(img);
+        b.appendChild(el("strong", null, d[1]));
+        b.addEventListener("click", function () { openWeb(SITE + "samples/" + d[0] + "/"); });
+        sites.appendChild(b);
+      });
+      s.appendChild(sites);
       if ((data.work || []).length) {
         s.appendChild(el("h3", "hy-label", "Made by Menu-made"));
         var strip = el("div", "hy-strip");
