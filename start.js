@@ -618,7 +618,7 @@ function add(code, { quiet = false } = {}) {
     // Max is one tap away.
     if (code === MENU && !order.plan && sellable(offer(PLUS))) {
       order.plan = PLUS;
-      menuNote = 'Your online menu comes with a plan: MΞNU Plus is added. Want other languages, a tri-fold and table tents? Pick Pro. Rather we do the work? Choose Max above.';
+      menuNote = 'Your online menu comes with a plan: MΞNU Plus is added. Want other languages, a tri-fold to-go menu and table tents? Pick Pro. Rather we do the work? Choose Max above.';
     }
   }
   window.MenuMadeFunnel?.track('service_selected', code);
