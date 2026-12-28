@@ -3518,7 +3518,6 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .mm-project-in { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.35fr); gap: 56px; align-items: center; }
 .mm-project:nth-of-type(even) .mm-project-copy { order: 2; }
 .mm-project:nth-of-type(even) .mm-project-in { grid-template-columns: minmax(0, 1.35fr) minmax(0, .8fr); }
-.mm-project-pinecrest .mm-show { justify-self: center; width: min(100%, 480px); }
 .mm-projects + .work-gallery { padding-top: 76px; }
 .mm-project-kind { margin: 0 0 12px; color: var(--show-accent); font-weight: 700; }
 .mm-project h3 { margin: 0 0 16px; color: #fff; font: clamp(32px, 4.2vw, 50px)/1.08 'Aldrich', sans-serif; }
@@ -3527,8 +3526,6 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .mm-project-points li { position: relative; margin: 9px 0; padding-left: 26px; line-height: 1.5; }
 .mm-project-points li::before { content: ""; position: absolute; left: 2px; top: .52em; width: 9px; height: 9px; border-radius: 50%; background: var(--show-accent); }
 .mm-project-tools { margin-top: 20px; }
-.mm-project-sheet { max-width: 480px; padding: 0; }
-.mm-project-sheet .mm-show-desktop .mm-show-screen { aspect-ratio: 4 / 4.6; }
 @media (max-width: 900px) { .mm-project { padding: 56px 0; } .mm-project-in, .mm-project:nth-of-type(even) .mm-project-in { grid-template-columns: minmax(0, 1fr); gap: 34px; } .mm-project:nth-of-type(even) .mm-project-copy { order: 0; } }
 
 /* ===== Pricing: pictures of what each plan makes (owner, Dec 28, 2026; tools/plan-pictures/make.mjs) ===== */
