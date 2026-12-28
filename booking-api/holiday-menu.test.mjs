@@ -271,6 +271,8 @@ test('a holiday menu has its own address, never takes over the regular one, and 
   const page = async (slug) => (await worker.fetch(new Request(`https://menu-made.com/api/menu/${slug}`), env, { waitUntil() {} })).text();
   assert.match(await page('harbor-kitchen-11111111'), /Regular menu/, 'the regular address keeps the regular menu, though the holiday ones are newer');
   assert.match(await page('harbor-kitchen-christmas-22222222'), /Christmas menu/);
+  const holidayPage = await worker.fetch(new Request('https://menu-made.com/api/menu/harbor-kitchen-christmas-22222222'), env, { waitUntil() {} });
+  assert.equal(holidayPage.headers.get('x-robots-tag'), 'noindex', 'a Holiday Menu ends, so it stays out of Google');
   const ended = await page('harbor-kitchen-new-years-eve-33333333');
   assert.match(ended, /Harbor Kitchen(&#0?39;|&apos;|')s New Year(&#0?39;|&apos;|')s Eve menu has ended/);
   assert.match(ended, /href="https:\/\/menu-made\.com\/api\/menu\/harbor-kitchen-11111111">See our menu/, 'points to the regular menu');

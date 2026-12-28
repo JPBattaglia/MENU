@@ -26,5 +26,8 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+# Customers' live menus are for search engines too; their print files, TV screens and QR images are not.
+Allow: /api/menu/
+Disallow: /api/menu/*/
 
 Sitemap: https://menu-made.com/sitemap.xml

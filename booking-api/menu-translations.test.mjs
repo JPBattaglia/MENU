@@ -120,6 +120,11 @@ test('paid plan: pick Spanish and Chinese, guests switch languages, an edit tran
     assert.equal(h.asked.length, 2);
 
     const english = await (await h.call('/api/menu/joes-pizza-abcd')).text();
+    // Findable on Google under its plain or translated address, never the QR one (Dec 28, 2026).
+    const canonical = async (path) => { const r = await h.call(path); assert.equal(r.headers.get('x-robots-tag'), null); return r.headers.get('link'); };
+    assert.equal(await canonical('/api/menu/joes-pizza-abcd?s=qr'), `<${URL_}>; rel="canonical"`);
+    assert.equal(await canonical('/api/menu/joes-pizza-abcd?lang=es'), `<${URL_}?lang=es>; rel="canonical"`);
+    assert.equal(await canonical('/api/menu/joes-pizza-abcd?lang=xx'), `<${URL_}>; rel="canonical"`);
     assert.match(english, /<nav class="mm-langs"[\s\S]*Español[\s\S]*中文（简体）/);
     assert.match(english, /<span class="item">Margherita<\/span>/);
     const es = await (await h.call('/api/menu/joes-pizza-abcd?lang=es')).text();

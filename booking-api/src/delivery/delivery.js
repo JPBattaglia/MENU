@@ -139,9 +139,14 @@ async function handleHostedMenu(request, env, slug) {
   const lang = new URL(request.url).searchParams.get("lang");
   const page = stackSizePrices(await found.object.text());
   const html = await localizedMenuPage(env, { html: found.freePlan ? withBadge(page) : page, businessId: found.row.business_id, lang, hostedUrl: found.hostedUrl });
+  // Search engines (owner, Dec 28, 2026): a live menu can be found on Google, under its plain address (or its
+  // translated one), never the ?s=qr one. A Holiday Menu ends after its holiday, so it stays out.
+  const translated = lang && /<html[^>]*\blang="([^"]+)"/.exec(html)?.[1]?.toLowerCase() === lang.toLowerCase();
+  const canonical = translated ? `${found.hostedUrl}?lang=${encodeURIComponent(lang)}` : found.hostedUrl;
   return new Response(html, {
     status: 200,
     headers: {
+      ...(found.holiday ? { "X-Robots-Tag": "noindex" } : { "Link": `<${canonical}>; rel="canonical"` }),
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "public, max-age=300",
       "X-Content-Type-Options": "nosniff",
