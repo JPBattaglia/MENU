@@ -3610,11 +3610,10 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
   .mm-how-num { position: absolute; left: 0; top: 0; }
   .mm-how-steps li:not(:last-child)::after { display: block; top: 60px; bottom: -22px; left: 25px; right: auto; width: 3px; height: auto; }
 }
-/* Depth (owner, Dec 28, 2026; script: depth.js): each section lies over the one before it, a large faded word sits far
-   behind, and the pictures float at different distances. Layers: assets/layers (tools/plan-pictures/make.mjs). */
-.mm-how { position: relative; isolation: isolate; overflow: hidden; overflow: clip; margin-top: -44px; padding: 92px 0 130px; border-radius: 44px 44px 0 0; box-shadow: 0 -26px 60px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.16); }
-#menu.mm-how { margin-top: 0; background: linear-gradient(135deg, #003a42, #01606b 60%, #003a42); }
-.mm-how + .menu-faq { position: relative; z-index: 1; margin-top: -44px; padding-top: 90px; border-radius: 44px 44px 0 0; background: #00323a; box-shadow: 0 -26px 60px rgba(0,0,0,.42); }
+/* Depth (owner, Dec 28, 2026; script: depth.js): each section is a card, a large faded word sits far behind,
+   and the pictures float at different distances. Layers: assets/layers (tools/plan-pictures/make.mjs). */
+.mm-how { position: relative; isolation: isolate; overflow: hidden; overflow: clip; width: min(1240px, calc(100% - 48px)); box-sizing: border-box; margin: 0 auto 36px; padding: 72px 0 76px; border-radius: 40px; box-shadow: 0 26px 60px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.12); }
+#menu.mm-how { background: linear-gradient(135deg, #003a42, #01606b 60%, #003a42); }
 .mm-ghost { position: absolute; z-index: -1; right: -2%; top: 24%; color: var(--how); font: 400 clamp(150px, 31vw, 460px)/.8 'Aldrich', sans-serif; opacity: .075; pointer-events: none; user-select: none; will-change: translate; }
 .mm-how-head { min-height: 360px; margin-bottom: 44px; }
 .mm-scene { position: relative; flex: 0 0 48%; aspect-ratio: 520 / 390; }
@@ -3626,7 +3625,7 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .mm-cal section { transition: transform .25s ease, box-shadow .25s ease; box-shadow: 0 14px 30px rgba(0,0,0,.3); }
 .mm-cal section:hover { transform: translateY(-6px); box-shadow: 0 24px 44px rgba(0,0,0,.42); }
 .mm-how-num { box-shadow: 0 10px 22px rgba(0,0,0,.35); }
-@media (max-width: 620px) { .mm-how { padding: 70px 0 104px; border-radius: 30px 30px 0 0; } .mm-how-head { min-height: 0; } .mm-ghost { top: 12%; right: -8%; } .mm-how + .menu-faq { border-radius: 30px 30px 0 0; } }
+@media (max-width: 620px) { .mm-how { width: calc(100% - 24px); margin-bottom: 22px; padding: 48px 0 52px; border-radius: 28px; } .mm-how .container { padding: 0 20px; } .mm-how-head { min-height: 0; } .mm-ghost { top: 12%; right: -8%; } }
 @media (prefers-reduced-motion: reduce) { .mm-cal section { transition: none; } .mm-cal section:hover { transform: none; } }
 /* The scroll movement itself, run by the browser's own scrolling (depth.js sets --d and adds .mm-glide).
    --far is the strength: kept low so it is only barely noticeable (owner, Dec 28, 2026). */
