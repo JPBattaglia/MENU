@@ -3570,3 +3570,45 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 @media (max-width: 640px) { .mm-exhibit-2, .mm-exhibit-3 { grid-template-columns: minmax(0, 1fr); } .mm-exhibit-pic { padding: 10px; } }
 @media (prefers-reduced-motion: reduce) { .mm-exhibit-pic img { transition: none; } .mm-exhibit:hover .mm-exhibit-pic img { transform: none; } }
 .mm-page-hero:has(+ #bundles) .container { max-width: 1120px; }
+
+/* ===== Services: what we need, what we do, when you get it (owner, Dec 28, 2026) ===== */
+.mm-how-hero .container { max-width: 1120px; }
+.mm-how-hero h1 { max-width: 17em; }
+.mm-how { --how: #00d6e6; padding: 76px 0; }
+.mm-how-max { --how: #f6dda3; background: linear-gradient(135deg, #1b2016, #463a17 60%, #1b2016); }
+.mm-how-site { --how: #ff9ccb; background: linear-gradient(135deg, #1a1030, #47205a 60%, #1a1030); }
+.mm-how-app { --how: #7fe0a8; background: linear-gradient(135deg, #07211c, #0e4a3a 60%, #07211c); }
+.mm-how-head { display: flex; justify-content: space-between; align-items: center; gap: 40px; margin-bottom: 34px; }
+.mm-how-head h2 { margin: 0 0 12px; color: #fff; font: 700 clamp(30px, 3.6vw, 42px)/1.12 'Aldrich', sans-serif; }
+.mm-how-head p { max-width: 640px; margin: 0; color: #e6f1f2; line-height: 1.6; }
+.mm-how-head img { flex: 0 0 340px; width: 340px; height: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.mm-how-head img.mm-how-shot { height: 210px; object-fit: cover; object-position: top; border: 1px solid rgba(255,255,255,.3); border-radius: 12px; box-shadow: 0 20px 44px rgba(0,0,0,.45); }
+.mm-how-steps { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin: 0; padding: 0; list-style: none; }
+.mm-how-steps.mm-how-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mm-how-steps li { position: relative; margin: 0; color: #fff; }
+.mm-how-steps li:not(:last-child)::after { content: ""; position: absolute; top: 25px; left: 64px; right: -16px; height: 3px; border-radius: 3px; background: var(--how); opacity: .4; }
+.mm-how-num { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 16px; border-radius: 50%; background: var(--how); color: #10222a; font-size: 1.35rem; font-weight: 700; }
+.mm-how-steps em { display: block; margin-bottom: 4px; color: var(--how); font-style: normal; font-weight: 700; }
+.mm-how-steps strong { display: block; font-size: 1.25em; line-height: 1.25; }
+.mm-how-steps p { margin: 8px 0 0; color: #dfeced; line-height: 1.55; }
+.mm-how-fine { margin: 38px 0 0; }
+.mm-how .hero-actions { margin-top: 30px; }
+.mm-cal { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.mm-cal section { padding: 18px; border: 1px solid rgba(246,221,163,.35); border-radius: 16px; background: rgba(0,0,0,.28); }
+.mm-cal h3 { margin: 0 0 12px; color: var(--how); font-size: 1.1em; }
+.mm-cal ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.mm-cal li { margin: 0; padding: 11px 13px; border-left: 5px solid var(--chip); border-radius: 9px; background: rgba(255,255,255,.1); color: #fff; line-height: 1.4; }
+.mm-cal-google { --chip: #5fd0ff; } .mm-cal-review { --chip: #ffc53d; } .mm-cal-idea { --chip: #ff9ccb; } .mm-cal-site { --chip: #7fe0a8; }
+.mm-cal-any { grid-column: 1 / -1; margin: 0; padding: 16px 20px; border-radius: 14px; background: var(--how); color: #2b230d; line-height: 1.5; }
+.mm-cal-note { margin: 12px 0 0; color: #e6dfc8; }
+@media (max-width: 900px) { .mm-how-steps, .mm-how-steps.mm-how-3, .mm-cal { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mm-how-steps li::after { display: none; } .mm-how-head img { flex-basis: 260px; width: 260px; } }
+@media (max-width: 620px) {
+  .mm-how { padding: 56px 0; }
+  .mm-how-head { display: block; }
+  .mm-how-head img { width: 100%; margin-top: 22px; }
+  .mm-cal { grid-template-columns: minmax(0, 1fr); }
+  .mm-how-steps, .mm-how-steps.mm-how-3 { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .mm-how-steps li { padding-left: 70px; }
+  .mm-how-num { position: absolute; left: 0; top: 0; }
+  .mm-how-steps li:not(:last-child)::after { display: block; top: 60px; bottom: -22px; left: 25px; right: auto; width: 3px; height: auto; }
+}
