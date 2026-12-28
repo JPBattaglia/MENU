@@ -393,6 +393,8 @@ ${head.replace("</head>", `<style>${BASE}
 // Table tent: two faces, the top one upside down so it reads the right way once folded.
 function tableTent({ head, header }, qrSvg, qrUrl) {
   if (!qrSvg) return null;
+  // Their line under the name shows here too (owner, Dec 27, 2026); the plain "Menu" would only repeat "our menu".
+  const plain = /<\/h1>\s*<p>\s*menu\s*<\/p>/i.test(header);
   const face = `<div class="face">${header}<div class="scan">${qrSvg}<div><span>Scan for</span><b>our menu</b><ol><li>Open your phone's camera</li><li>Point it at the code</li><li>Tap the link that appears</li></ol><small>${link(qrUrl)}</small></div></div><span class="by">Menu by MENU-MADE</span></div>`;
   return `<!doctype html>
 <html lang="en">
@@ -404,7 +406,7 @@ ${head.replace("</head>", `<style>${BASE}
   .face header { width: 100%; padding: 22px 0.5in 14px !important; margin: 0 !important; border-radius: 0 !important; }
   .face header img { max-height: 0.9in; }
   .face h1 { font-size: 30px !important; }
-  .face header p { display: none; }
+  .face header p { ${plain ? "display: none;" : "margin-top: 6px !important;"} }
   /* The code and its instructions sit in a double-line box in the design's accent color, like the framed menu
      page (owner, Nov 12, 2026). */
   .scan { margin: auto; display: flex; align-items: center; justify-content: center; gap: 0.4in; text-align: left; padding: 0.28in 0.4in; border: 1px solid var(--accent); outline: 1px solid var(--accent); outline-offset: 5px; }
@@ -414,7 +416,12 @@ ${head.replace("</head>", `<style>${BASE}
   .scan ol { margin: 14px 0 12px; padding-left: 18px; font-size: 12px; line-height: 1.6; color: var(--muted); }
   .scan ol li { display: list-item; padding: 0; border: 0; border-radius: 0; background: none; text-align: left; }
   .scan small { font-size: 9px; }
-  .by { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; }
+  .by { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; }${plain ? "" : `
+  /* Room for the line: a little off the logo, the header's edges and the code box, so it stays clear of the credit. */
+  .face header { padding: 14px 0.5in 24px !important; }
+  .face header img { max-height: 0.7in !important; }
+  .scan { padding: 0.2in 0.36in; }
+  .scan svg { width: 2.1in; height: 2.1in; }`}
 </style></head>`)}
 <body>
   ${face}

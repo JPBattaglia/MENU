@@ -292,7 +292,11 @@ async function embedLogo(doc, dataUri) {
 }
 
 // Shared start for every format: fonts, cleaned text, diet marks, colors and logo. Null when the text can't be shown.
-async function prepare({ businessName, primary, accent, logoDataUri, menu, hideName = false, style = null }) {
+// The buyer's own line under the name (owner, Dec 27, 2026: on every format), in capitals like the online menu's;
+// "" when it is the plain "Menu".
+const lineUnderName = (text) => { const t = String(text || "").trim(); return /^(menu)?$/i.test(t) ? "" : t.toUpperCase(); };
+
+async function prepare({ businessName, primary, accent, logoDataUri, menu, hideName = false, style = null, subtitle = "" }) {
   const doc = await PDFDocument.create();
   const fonts = {
     regular: await doc.embedFont(StandardFonts.Helvetica),
@@ -308,6 +312,7 @@ async function prepare({ businessName, primary, accent, logoDataUri, menu, hideN
     items: (section.items || []).map((item) => ({ name: clean(item?.name), description: clean(item?.description), price: clean(item?.price), marks: item.marks || [] })).filter((item) => item.name)
   })).filter((section) => section.items.length);
   const notes = clean(menu?.notes);
+  const line = lineUnderName(clean(subtitle));
   if (stats.total && stats.unsupported / stats.total > MAX_UNSUPPORTED_SHARE) return null;
   const theme = { primary: hexToRgb(primary, "#1f2a2e"), accent: hexToRgb(accent || primary, "#1f2a2e"), paper: PAPER, ink: INK, muted: MUTED, rule: RULE, leader: LEADER, price: null, band: null, bandText: WHITE };
   theme.price = theme.primary;
@@ -326,7 +331,7 @@ async function prepare({ businessName, primary, accent, logoDataUri, menu, hideN
   // "Hide the name (my logo already shows it)" on the online menu holds for every printed format too (owner, Nov 12,
   // 2026). Without a logo there would be nothing in its place, so the name stays.
   const showName = !(hideName === true && logo);
-  return { doc, fonts, name, showName, menu: { sections, notes, used: marked.used }, theme, logo };
+  return { doc, fonts, name, showName, line, menu: { sections, notes, used: marked.used }, theme, logo };
 }
 
 function finish(doc, name, kind) {
@@ -361,7 +366,7 @@ const fitSize = (font, text, max, width) => Math.min(max, (width / Math.max(font
 async function buildPrintMenuPdf(input) {
   const ready = await prepare(input);
   if (!ready || !ready.menu.sections.length) return null;
-  const { doc, fonts, name, showName, menu, theme, logo } = ready;
+  const { doc, fonts, name, showName, line, menu, theme, logo } = ready;
   const { qrModules, qrUrl } = input;
   const logoH = logo ? Math.min(58, logo.height * (180 / Math.max(logo.width, 1)), logo.height) : 0;
   const nameSize = showName ? fitSize(fonts.serifBold, name, 34, PAGE_W - 2 * MARGIN) : 0;
@@ -405,7 +410,7 @@ async function buildPrintMenuPdf(input) {
         y -= logoH + 12;
       }
       if (showName) centerText(page, name, fonts.serifBold, nameSize, PAGE_W / 2, y - nameSize * 0.8, theme.bandText);
-      centerText(page, "M E N U", fonts.regular, 9, PAGE_W / 2, y - nameSize * 0.8 - 20, theme.bandText, 0.85);
+      centerText(page, line || "M E N U", fonts.regular, line ? fitSize(fonts.regular, line, 9, PAGE_W - 2 * MARGIN) : 9, PAGE_W / 2, y - nameSize * 0.8 - 20, theme.bandText, 0.85);
     } else {
       page.drawText(`${name} — continued`, { x: MARGIN, y: PAGE_H - MARGIN, size: 9, font: fonts.regular, color: theme.muted });
       page.drawLine({ start: { x: MARGIN, y: PAGE_H - MARGIN - 7 }, end: { x: PAGE_W - MARGIN, y: PAGE_H - MARGIN - 7 }, thickness: 0.6, color: theme.rule });
@@ -457,7 +462,7 @@ const TF_PAD = 26;
 async function buildTriFoldPdf(input) {
   const ready = await prepare(input);
   if (!ready || !ready.menu.sections.length) return null;
-  const { doc, fonts, name, showName, menu, theme, logo } = ready;
+  const { doc, fonts, name, showName, line, menu, theme, logo } = ready;
   const { qrModules, qrUrl } = input;
   const colW = PANEL - 2 * TF_PAD;
   const top = TF_H - TF_PAD - 4;
@@ -507,7 +512,7 @@ async function buildTriFoldPdf(input) {
   lines.forEach((line, i) => centerText(outside, line, fonts.serifBold, coverSize, coverX + PANEL / 2, cy - coverSize - i * coverSize * 1.15, theme.bandText));
   const afterName = lines.length ? cy - coverSize - (lines.length - 1) * coverSize * 1.15 : cy + 8;
   outside.drawLine({ start: { x: coverX + PANEL / 2 - 30, y: afterName - 18 }, end: { x: coverX + PANEL / 2 + 30, y: afterName - 18 }, thickness: 1.2, color: theme.accent === theme.primary ? WHITE : theme.accent });
-  centerText(outside, "M E N U", fonts.regular, 10, coverX + PANEL / 2, afterName - 38, theme.bandText, 0.85);
+  centerText(outside, line || "M E N U", fonts.regular, line ? fitSize(fonts.regular, line, 10, PANEL - 2 * TF_PAD) : 10, coverX + PANEL / 2, afterName - 38, theme.bandText, 0.85);
   // Back (middle panel): QR code
   const backX = PANEL;
   const qrSize = 120;
@@ -548,7 +553,7 @@ async function buildTriFoldPdf(input) {
 async function buildTableTentPdf(input) {
   const ready = await prepare({ ...input, menu: { sections: [] } });
   if (!ready) return null;
-  const { doc, fonts, name, showName, theme, logo } = ready;
+  const { doc, fonts, name, showName, line, theme, logo } = ready;
   const { qrModules, qrUrl } = input;
   if (!qrModules?.size) return null;
   const page = doc.addPage([PAGE_W, PAGE_H]);
@@ -563,7 +568,8 @@ async function buildTableTentPdf(input) {
       page.drawImage(logo, { x: MARGIN, y: half - 54, width: lw, height: lw * (logo.height / logo.width) });
     }
     const nameSize = fitSize(fonts.serifBold, name, 28, PAGE_W - 2 * MARGIN - (logo ? 280 : 0));
-    if (showName) centerText(page, name, fonts.serifBold, nameSize, titleX, half - 44, theme.bandText);
+    if (showName) centerText(page, name, fonts.serifBold, nameSize, titleX, half - (line ? 38 : 44), theme.bandText);
+    if (line) centerText(page, line, fonts.regular, fitSize(fonts.regular, line, 9, PAGE_W - 2 * MARGIN - (logo ? 280 : 0)), titleX, half - (showName ? 55 : 37), theme.bandText, 0.9);
     const qrSize = 190;
     const qrX = MARGIN + 30;
     const qrY = 70;
@@ -590,19 +596,20 @@ async function buildTableTentPdf(input) {
 // ---------- QR code sheet ----------
 // One letter page with the QR code large in the middle, ready to print as it is (owner, Nov 12, 2026: a buyer who
 // can't use an SVG needs the code in a form that just prints). Plain black on white so any printer copes.
-async function buildQrSheetPdf({ businessName, qrModules, qrUrl }) {
+async function buildQrSheetPdf({ businessName, subtitle = "", qrModules, qrUrl }) {
   if (!qrModules?.size) return null;
   const doc = await PDFDocument.create();
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const safe = (text) => String(text ?? "").replace(/[^\x20-\x7e\xa0-\xff]/g, "").replace(/\s+/g, " ").trim();
-  const name = safe(businessName) || "Menu";
+  const name = safe(businessName) || "Menu", line = lineUnderName(safe(subtitle));
   const page = doc.addPage([PAGE_W, PAGE_H]);
   const size = 360;
   const x = (PAGE_W - size) / 2;
   const y = (PAGE_H - size) / 2 - 10;
   drawQr(page, qrModules, x, y, size);
-  centerText(page, name, bold, fitSize(bold, name, 30, PAGE_W - 2 * MARGIN), PAGE_W / 2, y + size + 78, INK);
+  centerText(page, name, bold, fitSize(bold, name, 30, PAGE_W - 2 * MARGIN), PAGE_W / 2, y + size + (line ? 96 : 78), INK);
+  if (line) centerText(page, line, regular, fitSize(regular, line, 12, PAGE_W - 2 * MARGIN), PAGE_W / 2, y + size + 74, INK);
   centerText(page, "Scan for our menu", regular, 20, PAGE_W / 2, y + size + 44, INK);
   const link = safe(String(qrUrl || "").replace(/^https?:\/\//, ""));
   if (link) centerText(page, link, regular, fitSize(regular, link, 11, PAGE_W - 2 * MARGIN), PAGE_W / 2, y - 44, MUTED);

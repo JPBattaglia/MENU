@@ -305,6 +305,7 @@ body.hy-theme-menumade .hy-frame-wait { background: linear-gradient(#013f45, #01
 .hy-tools { margin: 10px 16px 0; }
 .hy-tools-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .hy-tools .hy-btn-big { margin-top: 10px; }
+.hy-tools .hy-btn-next { background: #00a7b5; color: #04202b; border-color: #00a7b5; box-shadow: none; }   /* Generate menu: a step less bright than Make it live (owner, Dec 27, 2026) */
 .hy-tools-note { margin: 8px 0 0; font-size: 13px; }
 body.hy-studio .hy-screen { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
 .hy-sheet { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.55); }

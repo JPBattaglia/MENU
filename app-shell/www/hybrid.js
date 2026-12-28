@@ -691,7 +691,7 @@
       var label = el("p", "hy-design"); label.appendChild(el("strong", null, "Design " + (gen.index % st.designs.length + 1) + " of " + st.designs.length + ": " + d.label)); label.appendChild(el("span", "hy-muted", " · " + d.blurb));
       stage.appendChild(toolbar(label, function (tools) {
         var two = el("div", "hy-tools-row");
-        two.appendChild(button(st.next_label || "Next design", "hy-btn hy-btn-ghost", function () { gen.index = (gen.index + 1) % st.designs.length; draw(); }));
+        two.appendChild(button(st.next_label || "Next design", st.kind === "menu" ? "hy-btn hy-btn-next" : "hy-btn hy-btn-ghost", function () { gen.index = (gen.index + 1) % st.designs.length; draw(); }));
         two.appendChild(button("Customize", "hy-btn hy-btn-ghost", function () { customize(); }));
         tools.appendChild(two);
         tools.appendChild(button(st.choose_label || "Choose this design", "hy-btn hy-btn-big", function () { openWeb(d.choose_url); }));

@@ -156,7 +156,7 @@ async function handleHostedMenu(request, env, slug) {
 const PRINT_FORMATS = {
   "print.pdf": { build: buildPrintMenuPdf, cache: "print-v7", file: "menu", what: "print PDF" },
   "tri-fold.pdf": { build: buildTriFoldPdf, cache: "tri-fold-v3", file: "tri-fold-menu", what: "tri-fold", tooLong: true },
-  "table-tent.pdf": { build: buildTableTentPdf, cache: "table-tent-v4", file: "table-tent", what: "table tent" }
+  "table-tent.pdf": { build: buildTableTentPdf, cache: "table-tent-v5", file: "table-tent", what: "table tent" }
 };
 
 // One print format of a menu page. First choice: the page itself printed by a browser, so the PDF matches the chosen
@@ -306,7 +306,7 @@ async function handleHostedMenuQr(request, env, slug, kind) {
     return new Response(bytes, { status: 200, headers: { "Content-Type": "image/png", "Content-Disposition": `${download}; filename="${slug}-qr-code.png"`, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" } });
   }
   const parsed = await parseHosted(found);
-  const bytes = await buildQrSheetPdf({ businessName: parsed?.businessName || "", qrModules: modules, qrUrl: found.hostedUrl });
+  const bytes = await buildQrSheetPdf({ businessName: parsed?.businessName || "", subtitle: parsed?.subtitle || "", qrModules: modules, qrUrl: found.hostedUrl });
   return new Response(bytes, { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `${download}; filename="${slug}-qr-code.pdf"`, "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" } });
 }
 

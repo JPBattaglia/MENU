@@ -173,13 +173,10 @@ async function session(local, { cookie = null } = {}) {
       }), [dy, ms, within]);
       await s.wait(250);
     },
-    // Customize's Update, its "Saved" note, then Close, which opens the saved design.
+    // Customize's Update closes the window; the saved design opens when every design is done.
     async updateAndClose() {
-      await s.tap('#mm-cz .go', { after: 0 });
-      await page.waitForFunction(() => /^Saved/.test(document.getElementById('mm-cz')?.shadowRoot.querySelector('[role=status]').textContent || ''), null, { timeout: 90000 });
-      await s.wait(1500);
-      const loaded = page.waitForEvent('load', { timeout: 30000 });
-      await s.tap('#mm-cz .x', { after: 0 }); await loaded; await s.sync(); await s.wait(1800);
+      const loaded = page.waitForEvent('load', { timeout: 90000 });
+      await s.tap('#mm-cz .go', { after: 0 }); await loaded; await s.sync(); await s.wait(1800);
     },
     async finish() {
       await s.wait(1200);
