@@ -72,4 +72,6 @@ test('sitemap contains every public page once and excludes payment utilities',()
  const expected=pages.filter(p=>!p.startsWith('checkout')&&!/<meta name="robots" content="noindex">/.test(read(p))).map(p=>'https://menu-made.com/'+(p==='index.html'?'':p.replace(/\.html$/,''))).sort();
  assert.deepEqual([...urls].sort(),expected);assert.equal(new Set(urls).size,urls.length);
  assert.match(read('robots.txt'),/Sitemap: https:\/\/menu-made\.com\/sitemap\.xml/);
+ // Live customer menus may be crawled; the rest of /api/ and a menu's print files may not (Dec 28, 2026).
+ assert.match(read('robots.txt'),/Disallow: \/api\/\n[^]*Allow: \/api\/menu\/\nDisallow: \/api\/menu\/\*\/\n/);
 });
