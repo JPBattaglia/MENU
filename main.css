@@ -3635,6 +3635,8 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
   .mm-glide .mm-scene { view-timeline: --mm-scene block; }
   .mm-glide .mm-ghost { --far: .3; animation: mm-depth linear both; animation-timeline: --mm-section; }
   .mm-glide .mm-scene [data-depth] { animation: mm-depth linear both; animation-timeline: --mm-scene; }
+  /* Pricing: each picture moves inside its own frame. */
+  .mm-glide [data-depth-section] > img[data-depth] { animation: mm-depth linear both; animation-timeline: --mm-section; }
   @media (max-width: 620px) { .mm-glide [data-depth-section] { --far: .16; } .mm-glide .mm-ghost { --far: .2; } }
 }
 
