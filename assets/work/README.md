@@ -23,3 +23,7 @@ These captures demonstrate the archived implementations. They do not claim a cur
 ## Nino live website previews
 
 - `nino-live-desktop.webp` and `nino-live-mobile.webp`: screenshots captured from https://ninobattaglia.com/ at 1440×900 and 390×844 on October 16, 2026 (America/Los_Angeles). These replace the newer local-source previews on the Nino project page so it matches the live teal design. The original Nino project files were not modified.
+
+## Live client site previews (Dec 28, 2026)
+
+- `live/donut-*.webp`, `live/fahys-*.webp`, `live/nino-*.webp`: the live sites top to bottom at 1280 and 390 px wide, cut just above the Google map (it doesn't draw in a capture). Used by the project stages on portfolio.html (work-show.js).

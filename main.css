@@ -3509,3 +3509,27 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
   .mm-pages { gap: 18px 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .mm-show-glow, .mm-show-screen img, .mm-show-picks button, .mm-show-picks a, .mm-pages img { transition: none; } }
+
+/* ===== Our Work: one full-width stage a project, in its own colors (owner, Dec 28, 2026). Script: work-show.js ===== */
+.mm-projects { padding-top: 40px; }
+.mm-project { position: relative; padding: 76px 0; overflow: hidden; }
+.mm-project-donut { --show-accent: #ff5fae; background: linear-gradient(135deg, #2a0833, #5c1452 60%, #35093f); }
+.mm-project-nino { --show-accent: #ff7a1f; background: linear-gradient(135deg, #150505, #2b0c08 60%, #0d0f12); }
+.mm-project-fahys { --show-accent: #c9a253; background: linear-gradient(135deg, #0b0b0c, #241d10 65%, #0b0b0c); }
+.mm-project-pinecrest { --show-accent: #a9b45a; background: linear-gradient(135deg, #1b2410, #39461e 60%, #1b2410); }
+.mm-project .mm-show { --show-accent: inherit; }
+.mm-project-in { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.35fr); gap: 56px; align-items: center; }
+.mm-project:nth-of-type(even) .mm-project-copy { order: 2; }
+.mm-project:nth-of-type(even) .mm-project-in { grid-template-columns: minmax(0, 1.35fr) minmax(0, .8fr); }
+.mm-project-pinecrest .mm-show { justify-self: center; width: min(100%, 480px); }
+.mm-projects + .work-gallery { padding-top: 76px; }
+.mm-project-kind { margin: 0 0 12px; color: var(--show-accent); font-weight: 700; }
+.mm-project h3 { margin: 0 0 16px; color: #fff; font: clamp(32px, 4.2vw, 50px)/1.08 'Aldrich', sans-serif; }
+.mm-project-copy > p:not(.mm-project-kind) { margin: 0; color: #f3eef0; font-size: 1.1em; line-height: 1.6; }
+.mm-project-points { margin: 20px 0 26px; padding: 0; list-style: none; color: #fff; }
+.mm-project-points li { position: relative; margin: 9px 0; padding-left: 26px; line-height: 1.5; }
+.mm-project-points li::before { content: ""; position: absolute; left: 2px; top: .52em; width: 9px; height: 9px; border-radius: 50%; background: var(--show-accent); }
+.mm-project-tools { margin-top: 20px; }
+.mm-project-sheet { max-width: 480px; padding: 0; }
+.mm-project-sheet .mm-show-desktop .mm-show-screen { aspect-ratio: 4 / 4.6; }
+@media (max-width: 900px) { .mm-project { padding: 56px 0; } .mm-project-in, .mm-project:nth-of-type(even) .mm-project-in { grid-template-columns: minmax(0, 1fr); gap: 34px; } .mm-project:nth-of-type(even) .mm-project-copy { order: 0; } }
