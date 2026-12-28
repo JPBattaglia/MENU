@@ -1,5 +1,5 @@
 // Accessibility Monitoring scanner (stage 6). A static scan of each page's HTML: no browser, no JavaScript execution.
-// It finds the problems that are visible in the markup itself. It cannot judge colour contrast, keyboard focus order or
+// It finds the problems that are visible in the markup itself. It cannot judge color contrast, keyboard focus order or
 // content added by scripts; every report says so. Pure functions plus one small crawler that takes an injectable fetch.
 const VOID_OK = new Set(["img", "input", "meta", "link", "br", "hr"]);
 const strip = (html) => String(html).replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ");

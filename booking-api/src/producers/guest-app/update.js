@@ -1,6 +1,6 @@
 // Guest App updates (stage 8): the link in the monthly and delivery emails opens the app's current answers. Saving
 // rebuilds the app with its approved icons, runs every check, and publishes it straight away (the owner already approved
-// the app and its icons; only the text changes here). The address, logo and brand colour are fixed after setup because
+// the app and its icons; only the text changes here). The address, logo and brand color are fixed after setup because
 // the icons are drawn from them; those changes go through a reply to the email.
 //   GET/POST /api/app-update/<appId>?t=<token>     (token kind "appupdate")
 import { escapeHtml } from "../../lib/email.js";
@@ -63,7 +63,7 @@ async function handleAppUpdate(request, env, appId) {
   if (!live?.build) return simplePage(404, "App not found", "<p>We couldn't find a live app for this link. Reply to your latest email and we'll help.</p>");
   if (!(await planActive(env, live.business_id))) return simplePage(403, "Your Guest App plan isn't active", "<p>Updates are part of an active Guest App plan. Reply to your latest email and we'll help.</p>");
   const action = `/api/app-update/${appId}`;
-  const intro = `<p>Change what you need and press Send. Your app at <strong>${escapeHtml(appUrl(env, live.slug))}</strong> updates within a few minutes. To change the logo, colour or address, reply to your latest email.</p>`;
+  const intro = `<p>Change what you need and press Send. Your app at <strong>${escapeHtml(appUrl(env, live.slug))}</strong> updates within a few minutes. To change the logo, color or address, reply to your latest email.</p>`;
   const page = (values, error) => formPage(action, t, values, { error, fields: UPDATE_FIELDS, logo: false, heading: "Update your Guest App", intro });
   if (request.method === "GET") return page(live.data, null);
   const values = readValues(form, UPDATE_FIELDS);

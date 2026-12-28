@@ -90,7 +90,7 @@ test('an upload becomes a watermarked, unindexed website preview with its own pa
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46]);
 
-test('Make it yours: a logo, photos and a brand colour rebuild all nine designs, and bad files are refused', async (t) => {
+test('Make it yours: a logo, photos and a brand color rebuild all nine designs, and bad files are refused', async (t) => {
   const f = setup();
   stubApis(t);
   const out = await (await f.create({ request_id: await f.upload(), email: 'owner@pizza.example', business: 'Sample Pizza', phone: '(415) 555-0100' })).json();
@@ -110,11 +110,11 @@ test('Make it yours: a logo, photos and a brand colour rebuild all nine designs,
   for (const key of ['trattoria', 'bistro', 'night', 'farmhouse', 'fine', 'fresh', 'pop', 'coastal', 'taproom', 'studio', 'lounge', 'neon']) {
     const html = await (await f.get(`/api/website-preview/view/${out.token}/d/${key}/index.html`)).text();
     assert.ok(html.includes('img/logo.png'), `${key}: logo`);
-    assert.ok(html.includes('Using your logo, 2 photos, your colour'), `${key}: panel shows what is in use`);
+    assert.ok(html.includes('Using your logo, 2 photos, your color'), `${key}: panel shows what is in use`);
   }
   const all = (await Promise.all(['index', 'menu', 'about', 'contact'].map(async (p) => (await f.get(`/api/website-preview/view/${out.token}/d/farmhouse/${p}.html`)).text()))).join('');
   assert.ok(all.includes('img/photo-1.jpg'), 'photos appear in the design');
-  assert.ok(all.toLowerCase().includes('#b22222'), 'the brand colour is used');
+  assert.ok(all.toLowerCase().includes('#b22222'), 'the brand color is used');
   // The logo is a paid item (owner, Dec 8, 2026): the preview never serves the clean file. With no browser to stamp it,
   // a placeholder; with one, a small PNG marked PREVIEW, drawn once and kept.
   const img = await f.get(`/api/website-preview/view/${out.token}/d/farmhouse/img/logo.png`);
@@ -148,9 +148,9 @@ test('Make it yours: a logo, photos and a brand colour rebuild all nine designs,
   const show = new FormData(); show.set('design', 'bistro'); show.append('hide_name', '0');
   assert.equal((await post(show)).status, 303);
   assert.equal(JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text()).site.hide_name, false, 'unticked shows it again');
-  // Only a new colour: the photos and logo stay; unticking the colour goes back to each design's own.
-  const colourOnly = new FormData(); colourOnly.set('design', 'night'); colourOnly.set('brand', '#000000');
-  assert.equal((await post(colourOnly)).status, 303);
+  // Only a new color: the photos and logo stay; unticking the color goes back to each design's own.
+  const colorOnly = new FormData(); colorOnly.set('design', 'night'); colorOnly.set('brand', '#000000');
+  assert.equal((await post(colorOnly)).status, 303);
   const after = JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text());
   assert.equal(after.site.brand, ''); assert.equal(after.site.photos.length, 2); assert.ok(after.site.logo);
   // Not an image, or too many photos: refused, nothing changes.
@@ -158,7 +158,7 @@ test('Make it yours: a logo, photos and a brand colour rebuild all nine designs,
   assert.equal((await post(bad)).status, 400);
   const many = new FormData(); for (let i = 0; i < 7; i++) many.append('photos', new File([PNG], `${i}.png`, { type: 'image/png' }));
   assert.equal((await post(many)).status, 400);
-  assert.equal(JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text()).customized, 5, 'colour-only, Logo background and name updates counted; refused ones not');
+  assert.equal(JSON.parse(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text()).customized, 5, 'color-only, Logo background and name updates counted; refused ones not');
   // An ended preview can't be changed.
   f.env.DB.raw.prepare(`UPDATE website_previews SET expires_at = '2000-01-01T00:00:00.000Z'`).run();
   assert.equal((await post(form)).status, 410);
@@ -423,13 +423,22 @@ test('the app reads a site preview\'s designs, buttons and Customize fields, and
   assert.equal((await logoField()).remove, 'remove_logo');
   assert.equal((await (await send({ remove_logo: '1' })).json()).ok, true);
   assert.equal((await stored()).logo, undefined);
+  // The panel's live view (Dec 27, 2026): the page on screen with the form's values, nothing stored or counted.
+  const before = await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text();
+  const draft = async (fields, page) => { const b = new FormData(); for (const [k, v] of Object.entries({ design: 'night', ...fields })) b.set(k, v); return (await f.call(`/api/website-preview/customize/${out.token}?draft=1&page=${page}`, { method: 'POST', body: b })).json(); };
+  const seen = await draft({ motto: 'Late <b>slices</b>', brand: '#12ab34', use_brand: '1', order_url: 'half a li', phone: '(415) 555-0199', logo_new: 'image/png', photos_new: '2' }, 'contact.html');
+  assert.equal(seen.ok, true); assert.match(seen.html, /555-0199/, 'the rest shows while a link is half typed'); assert.match(seen.html, /#12ab34/i);
+  assert.match(seen.html, /img\/mm-draft-logo\.png/); assert.match(seen.html, /NOT%20LIVE/, 'watermarked like every preview'); assert.match(seen.html, /\.mm-spot-btn \{ display: none/);
+  assert.match((await draft({ photos_new: '2' }, 'index.html')).html, /img\/mm-draft-photo-1\.jpg/);
+  const shown = (await draft({ motto: 'Late <b>slices</b>' }, '../../data.json')).html; assert.match(shown, /Late &lt;b&gt;slices/, 'an unknown page is Home, and typed text is only text');
+  assert.equal(await (await f.env.ASSETS.get(`website-previews/${out.token}/data.json`)).text(), before, 'nothing stored');
   assert.equal((await logoField()).current, undefined);
-  assert.match(await (await f.get(`/api/website-preview/view/${out.token}/d/night/index.html`)).text(), /function customizeForm\(\)/, 'the page carries the Customize script');
+  assert.match(await (await f.get(`/api/website-preview/view/${out.token}/d/night/index.html`)).text(), /function customizePanel\(\)/, 'the page carries the Customize script');
   assert.match(await (await f.get(`/api/website-preview/view/${out.token}/d/night/index.html`)).text(), /mm-framed \.mm-preview, \.mm-framed \.mm-gen/);
   assert.equal((await f.get(`/api/website-preview/state/${out.token}`).then((r) => r.json())).customize.fields.find((x) => x.name === 'motto').value, 'Slices till late');
 });
 
-test('their current website: its logo, own photos, colour, social and order links are in all nine designs from the start', async (t) => {
+test('their current website: its logo, own photos, color, social and order links are in all nine designs from the start', async (t) => {
   const f = setup();
   stubApis(t);
   const jpg = new Uint8Array(5000); jpg.set([0xff, 0xd8, 0xff]);

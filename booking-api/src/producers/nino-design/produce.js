@@ -168,7 +168,7 @@ async function runNinoDesignProduceStep(targetStep, env, deps = {}) {
     if (plan.capped) return blocked("monthly AI limit reached", [plan.capped]);
     if (plan.problems.length) return blocked("the posts failed the quality checks", plan.problems);
     const pad = (n) => String(n).padStart(2, "0");
-    // Six layouts in the chosen style's face and colours, with the buyer's own photos behind some posts (owner review,
+    // Six layouts in the chosen style's face and colors, with the buyer's own photos behind some posts (owner review,
     // Nov 7, 2026: all nine were the same text tile). Request changes moves every post to another layout.
     const style = brief.style || ["classic", "modern", "bold"][variant % 3];
     const pal = paletteFor(style, brief.brand_colors);

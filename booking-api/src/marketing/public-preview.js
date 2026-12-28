@@ -12,12 +12,12 @@
 //   GET  /api/menu-preview/view/<token>                                        the preview page (noindex, unlisted)
 //   GET  /api/menu-preview/handoff/<token>                                     -> { ok, business, email, request_id }
 //   GET  /api/menu-preview/view/<token>/<design>                               one of the generator's designs
-//   POST /api/menu-preview/customize/<token>  multipart { design, logo?, logo_info?, logo_bg?, business_name?, hide_name?, brand? (highlight colour), use_brand?, subtitle? }
+//   POST /api/menu-preview/customize/<token>  multipart { design, logo?, logo_info?, logo_bg?, business_name?, hide_name?, brand? (highlight color), use_brand?, subtitle? }
 //   GET  /api/menu-preview/choose/<token>/<design>                             saves the design, then "Make it live"
 //
 // Menu generator (owner, Nov 7, 2026, like the site generator): the menu is read once, then shown in each of the
 // MENU_DESIGNS (producers/menu-qr/menu-designs.js). "Generate menu" goes to the next design, "Customize" adds a logo,
-// a brand colour and the line under the name (rebuilt from the stored read, no AI), and "Make it live" saves the
+// a brand color and the line under the name (rebuilt from the stored read, no AI), and "Make it live" saves the
 // design on the preview row and opens checkout. The paid menu is built in that design with the same customizing
 // (draft-step.js finds the preview through the order's menu file). Previews made before this have one page,
 // menu-previews/<token>.html, and are served as they were.
@@ -44,7 +44,7 @@ import { MENU_DESIGNS, designStyle, designsFor, menuDesignFor } from "../produce
 import { HOLIDAY_PRICING, OCCASION_NAMES, holidayDollars, holidayFirstCents, holidayPrices, holidayOnSale, holidayQuote, isOccasion, otherOccasion, prepaidCover } from "../checkout/holiday.js";
 import { completePrepaidHoliday } from "../checkout/session.js";
 import { frameAware, wantsJson, preflight } from "./framed.js";
-import { customizeAware } from "./customize-form.js";
+import { customizeAware, draftLogo, draftPage } from "./customize-form.js";
 import { sniffImage } from "../producers/website/intake.js";
 import { MENU_PACKAGE_PRICING, SETUP_WAIVER, setupWaiverOn } from "../checkout/quote.js";
 import { getSiteCatalog } from "../checkout/catalog.js";
@@ -131,7 +131,7 @@ function publicPreviewPage(menuHtml, token, { index = 0, custom = {}, business =
   const next = list[(list.indexOf(d) + 1) % list.length];
   const mark = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="260" height="160"><text x="130" y="90" text-anchor="middle" transform="rotate(-24 130 80)" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#071f2c" fill-opacity=".13">PREVIEW · NOT LIVE</text></svg>`);
   const brand = hexOk(custom.color) ? custom.color : "";
-  const have = [custom.logo ? "your logo" : "", custom.name ? "your name" : "", custom.hide_name ? "the name hidden" : "", brand ? "your colour" : "", custom.subtitle ? "your line under the name" : ""].filter(Boolean);
+  const have = [custom.logo ? "your logo" : "", custom.name ? "your name" : "", custom.hide_name ? "the name hidden" : "", brand ? "your color" : "", custom.subtitle ? "your line under the name" : ""].filter(Boolean);
   const bar = `<aside class="mm-preview" role="note" aria-label="Menu generator">
   <p><strong>Design ${list.indexOf(d) + 1} of ${list.length}: ${escapeHtml(d.label)}${OCCASION_NAMES[d.occasion] ? ` (${escapeHtml(OCCASION_NAMES[d.occasion])})` : ""}</strong><span> · ${escapeHtml(d.blurb)}. ${prospect ? `A private preview made for you by Menu-made: no QR code, ends in ${PROSPECT_DAYS} days.` : `Free preview: no QR code, ends in ${PREVIEW_HOURS / 24} days.`}</span></p>
   <a class="mm-gen-next" href="${escapeHtml(designUrl(token, next.key))}">Generate menu</a>
@@ -141,13 +141,13 @@ function publicPreviewPage(menuHtml, token, { index = 0, custom = {}, business =
   <div class="mm-own-head"><h2 id="mm-own-title">Customize your menu</h2><button type="button" class="mm-own-x" aria-label="Close" onclick="this.closest('dialog').close()">&times;</button></div>
   <form method="post" enctype="multipart/form-data" action="/api/menu-preview/customize/${token}" onsubmit="var b = this.parentNode; b.querySelector('.mm-own-busy').hidden = false; this.hidden = true;">
   <input type="hidden" name="design" value="${escapeHtml(d.key)}">
-  <p class="mm-own-now">${have.length ? `Using ${escapeHtml(have.join(", "))}. A new logo replaces the old one.` : `Add your logo and colour. All ${list.length} designs update.`}</p>
+  <p class="mm-own-now">${have.length ? `Using ${escapeHtml(have.join(", "))}. A new logo replaces the old one.` : `Add your logo and color. All ${list.length} designs update.`}</p>
   <label>Logo <small>(PNG, JPG or WebP, up to 1.5 MB)</small><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
   <input type="hidden" name="logo_info" value="">
-  <label>Logo background <small>(Automatic picks one per design so the logo stands out)</small><select name="logo_bg">${[["auto", "Automatic"], ["none", "None"], ["light", "Light badge"], ["dark", "Dark badge"], ["accent", "Highlight colour badge"]].map(([v, t]) => `<option value="${v}"${(custom.logo_bg || "auto") === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+  <label>Logo background <small>(Automatic picks one per design so the logo stands out)</small><select name="logo_bg">${[["auto", "Automatic"], ["none", "None"], ["light", "Light badge"], ["dark", "Dark badge"], ["accent", "Highlight color badge"]].map(([v, t]) => `<option value="${v}"${(custom.logo_bg || "auto") === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
   <label>Business name <small>(as it shows on the menu)</small><input name="business_name" maxlength="80" value="${escapeHtml(custom.name || business || "")}"></label>
   <label class="mm-own-check"><input type="checkbox" name="hide_name" value="1"${custom.hide_name ? " checked" : ""}> Hide the name (my logo already shows it)</label>
-  <label class="mm-own-colour">Highlight colour <input type="color" name="brand" value="${brand || "#00a7b5"}"></label>
+  <label class="mm-own-color">Highlight color <input type="color" name="brand" value="${brand || "#00a7b5"}"></label>
   <label class="mm-own-check"><input type="checkbox" name="use_brand" value="1"${brand ? " checked" : ""}> Use it for lines, borders and accents</label>
   <label>Line under your name <small>(e.g. Dinner Menu, Est. 1998)</small><input name="subtitle" maxlength="60" value="${escapeHtml(custom.subtitle || (isOccasion(occasion) ? `${OCCASION_NAMES[occasion]} Menu` : "Menu"))}"></label>
   <details class="mm-own-items"><summary>Items, prices and diet marks <small>(fix anything we read wrong, change a price, mark vegan, gluten-free and more)</small></summary><div class="mm-items" id="mm-items"></div></details>
@@ -255,7 +255,7 @@ window.addEventListener("pageshow", function () { var b = document.querySelector
   .mm-own select { font: 15px/1.4 system-ui, sans-serif; padding: 9px 10px; border: 1px solid #ffffff4d; border-radius: 8px; background: #0d2a38; color: #e8f6f7; }
   .mm-own input[name=subtitle], .mm-own input[name=business_name] { width: 100%; font: 15px/1.4 system-ui, sans-serif; padding: 10px 12px; border: 1px solid #ffffff4d; border-radius: 8px; background: #0d2a38; color: #e8f6f7; }
   .mm-own input[type=file]::file-selector-button { margin-right: 12px; padding: 10px 18px; border: 0; border-radius: 8px; background: #00a7b5; color: #fff; font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; } .mm-own input[type=file]::file-selector-button:hover { background: #00bccb; }
-  .mm-own input[type=file] { color: #e8f6f7; max-width: 100%; } .mm-own .mm-own-colour, .mm-own .mm-own-check { display: flex; align-items: center; gap: 10px; } .mm-own input[type=color] { width: 52px; height: 36px; border: 0; padding: 0; background: none; }
+  .mm-own input[type=file] { color: #e8f6f7; max-width: 100%; } .mm-own .mm-own-color, .mm-own .mm-own-check { display: flex; align-items: center; gap: 10px; } .mm-own input[type=color] { width: 52px; height: 36px; border: 0; padding: 0; background: none; }
   .mm-own p { margin: 0; color: #e8f6f7; } .mm-own button { padding: 12px 18px; border: 0; border-radius: 8px; background: #00a7b5; color: #fff; font: 700 15px system-ui, sans-serif; cursor: pointer; }
   .mm-own-items { border-top: 1px solid #ffffff33; padding-top: 10px; } .mm-own-items summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
   .mm-it-marks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 6px 0 0; border: 0; } .mm-it-marks legend { padding: 0 0 4px; font-size: 13px; opacity: .85; } .mm-it-mark { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
@@ -282,7 +282,7 @@ function renderMenuDesign(data, key, logoDataUri = null) {
   return buildDesignedMenuHtml({
     businessName: custom.name || data.business,
     hideName: custom.hide_name === true,
-    // The buyer's own design keeps the colours read from their menu; a Customize colour only changes highlights.
+    // The buyer's own design keeps the colors read from their menu; a Customize color only changes highlights.
     brandColors: design.key === "yours" ? data.colors || "" : "",
     highlight: brand,
     menu: data.menu,
@@ -429,7 +429,7 @@ async function handlePreviewCreate(request, env, { now = Date.now() } = {}) {
       heading: holiday ? `Here's ${business}'s ${holiday} menu on a phone` : `Here's ${business}'s menu on a phone`,
       paragraphs: [
         `Open it on your phone: <a href="${escapeHtml(url)}">see your menu preview</a>. It's only a preview, with no QR code, and it ends in ${PREVIEW_HOURS / 24} days.`,
-        `Tap <strong>Generate menu</strong> to see it in ${designCount} ${holiday ? "holiday " : ""}designs, and <strong>Customize</strong> to add your logo and colour.`,
+        `Tap <strong>Generate menu</strong> to see it in ${designCount} ${holiday ? "holiday " : ""}designs, and <strong>Customize</strong> to add your logo and color.`,
         holiday
           ? `Like it? <a href="${escapeHtml(startUrl(token, occasion, both))}">${prepaid ? "Complete your order: it is already paid for" : `Make it live for ${both ? `${bothPrice()} for both holidays` : holidayPrice()}`}</a>: its own link and QR code, a print-ready PDF and a table tent, live through the holiday. Your menu file is already attached, so checkout takes a minute.`
           : `Like it? <a href="${escapeHtml(startUrl(token))}">Make it live</a>: ${escapeHtml(setupLine())}. Your link and QR code, the print menu and TV menu, in any design. Your menu file is already attached, so checkout takes a minute.`
@@ -486,7 +486,7 @@ async function runPreviewReminders(env, { now = Date.now(), force = false } = {}
         heading: `${row.business}'s menu preview ends soon`,
         paragraphs: [
           `Your free phone menu preview ends <strong>${escapeHtml(ends)}</strong> (Pacific time).`,
-          `Haven't picked a design yet? Tap <strong>Generate menu</strong> to see all ${n}, and <strong>Customize</strong> to add your logo and colour.`,
+          `Haven't picked a design yet? Tap <strong>Generate menu</strong> to see all ${n}, and <strong>Customize</strong> to add your logo and color.`,
           `When one looks right, tap <strong>Make it live</strong> (${live}). It goes live with a QR code for your tables, and your menu file is already attached.`
         ],
         buttons: [{ label: "See my menu designs", url, primary: true }],
@@ -646,10 +646,10 @@ async function handlePreviewState(request, env, token, { now = Date.now() } = {}
       busy: "Updating your menu. This takes a few seconds.", left: Math.max(0, MAX_CUSTOMIZE - Number(data.customized || 0)),
       fields: [
         { name: "logo", type: "file", label: "Logo", hint: custom.logo ? "A new logo replaces the one in use. PNG, JPG or WebP, up to 1.5 MB" : "PNG, JPG or WebP, up to 1.5 MB", accept: "image/png,image/jpeg,image/webp", measure: true, max_bytes: MAX_LOGO_BYTES, ...(custom.logo ? { current: `${SITE}/api/menu-preview/logo/${token}?v=${Number(data.customized || 0)}`, remove: "remove_logo" } : {}) },
-        { name: "logo_bg", type: "select", label: "Logo background", hint: "Automatic picks one per design so the logo stands out", value: custom.logo_bg || "auto", options: [["auto", "Automatic"], ["none", "None"], ["light", "Light badge"], ["dark", "Dark badge"], ["accent", "Highlight colour badge"]] },
+        { name: "logo_bg", type: "select", label: "Logo background", hint: "Automatic picks one per design so the logo stands out", value: custom.logo_bg || "auto", options: [["auto", "Automatic"], ["none", "None"], ["light", "Light badge"], ["dark", "Dark badge"], ["accent", "Highlight color badge"]] },
         { name: "business_name", type: "text", label: "Business name", hint: "As it shows on the menu", max: 80, value: custom.name || data.business || "" },
         { name: "hide_name", type: "checkbox", label: "Hide the name (my logo already shows it)", value: custom.hide_name === true },
-        { name: "brand", type: "color", label: "Highlight colour", value: brand || "#00a7b5" },
+        { name: "brand", type: "color", label: "Highlight color", value: brand || "#00a7b5" },
         { name: "use_brand", type: "checkbox", label: "Use it for lines, borders and accents", value: Boolean(brand) },
         { name: "subtitle", type: "text", label: "Line under your name", hint: "For example Dinner Menu, Est. 1998", max: 60, value: custom.subtitle || (isOccasion(row.occasion) ? `${OCCASION_NAMES[row.occasion]} Menu` : "Menu") },
         // The owner's allergen check (Dec 1, 2026): ticked, every design shows guests the allergy filter and chart.
@@ -675,11 +675,14 @@ async function handlePreviewLogo(env, token, { now = Date.now() } = {}) {
   return new Response(object.body, { status: 200, headers: { "Content-Type": custom.logo.mime, "Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" } });
 }
 
-// "Customize": a logo (stored beside the preview), a brand colour and the line under the name, applied to every
+// "Customize": a logo (stored beside the preview), a brand color and the line under the name, applied to every
 // design from the stored read (no AI call); back to the design the buyer was on.
 async function handlePreviewCustomize(request, env, token, { now = Date.now() } = {}) {
   if (request.method === "OPTIONS") return preflight();
-  const app = wantsJson(request);   // the Menu-made app's own Customize form reads the answer; the web form follows the redirect
+  // ?draft=1: the Customize panel's live view (owner, Dec 27, 2026). The design on screen is drawn with the form's
+  // values and sent back; nothing is stored or counted. The logo is a stand-in address the page fills in itself.
+  const draft = new URL(request.url).searchParams.get("draft") === "1";
+  const app = draft || wantsJson(request);   // the panel and the app read the answer; the plain web form follows the redirect
   const gone = () => app ? json({ ok: false, ended: true, error: "This preview has ended." }, 410) : plainPage(410, "This preview has ended", `<a href="${escapeHtml(`${SITE}/online-menu`)}">Start a new one</a>.`);
   const oops = (text, field = "") => app ? json({ ok: false, error: text, ...(field ? { field } : {}) }, 400) : plainPage(400, "That didn't work", `${escapeHtml(text)} <a href="javascript:history.back()">Go back</a> and try again.`);
   if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return gone();
@@ -688,13 +691,16 @@ async function handlePreviewCustomize(request, env, token, { now = Date.now() } 
   const data = parseJsonOrNull(await (await env.ASSETS.get(`menu-previews/${token}/data.json`))?.text());
   if (!data?.menu) return gone();
   const holidayLine = isOccasion(data.occasion) ? `${OCCASION_NAMES[data.occasion]} menu` : "";
-  if (Number(data.customized || 0) >= MAX_CUSTOMIZE) return oops("This preview has been updated as many times as a free preview allows.");
+  if (!draft && Number(data.customized || 0) >= MAX_CUSTOMIZE) return oops("This preview has been updated as many times as a free preview allows.");
   const form = await request.formData().catch(() => null);
   if (!form) return oops("We couldn't read the upload.");
   const design = menuDesignFor(String(form.get("design") || "")) || designsFor(data.occasion)[0];
   const custom = { ...(data.custom || {}) };
-  const file = form.get("logo");
-  if (file && typeof file === "object" && typeof file.arrayBuffer === "function" && file.size > 0) {
+  const file = draft ? null : form.get("logo");
+  if (draft && /^image\/(png|jpeg|webp)$/.test(String(form.get("logo_new") || ""))) {
+    custom.logo = { mime: String(form.get("logo_new")) };
+    custom.logo_info = parseLogoInfo(form.get("logo_info")) || (custom.logo.mime === "image/jpeg" ? { t: 0, l: null, c: null, b: 1 } : null);
+  } else if (file && typeof file === "object" && typeof file.arrayBuffer === "function" && file.size > 0) {
     if (file.size > MAX_LOGO_BYTES) return oops("That logo is over 1.5 MB. Try a smaller PNG or JPG.", "logo");
     const bytes = new Uint8Array(await file.arrayBuffer());
     const type = sniffImage(bytes);
@@ -741,6 +747,11 @@ async function handlePreviewCustomize(request, env, token, { now = Date.now() } 
     menu = { ...menu };
     if (nowChecked) menu.allergens_checked = pacificToday(new Date(now)); else delete menu.allergens_checked;
     edited = true;
+  }
+  if (draft) {
+    const list = designsFor(data.occasion);
+    const page = publicPreviewPage(renderMenuDesign({ ...data, menu, custom }, design.key, custom.logo ? draftLogo(custom.logo.mime) : null), token, { index: list.indexOf(design), occasion: isOccasion(data.occasion) ? data.occasion : null });
+    return json({ ok: true, html: draftPage(stackSizePrices(page)) });
   }
   await storeMenuDesigns(env, token, { ...data, menu, ...(edited ? { menu_edited: true } : {}), custom, customized: Number(data.customized || 0) + 1 });
   if (app) return json({ ok: true, design: design.key, url: designUrl(token, design.key) });

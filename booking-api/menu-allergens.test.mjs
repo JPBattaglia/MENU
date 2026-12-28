@@ -115,8 +115,8 @@ test('translated menus translate the filter and check line, and the chart follow
   assert.match(es, /<span class="key-label">Cacahuetes<\/span>/);
 });
 
-// Owner, Dec 16, 2026: the filter belongs at the very top, under the language selection, in the menu's own colours.
-test('the filter is above the header, under the language bar, in the colours of the design', () => {
+// Owner, Dec 16, 2026: the filter belongs at the very top, under the language selection, in the menu's own colors.
+test('the filter is above the header, under the language bar, in the colors of the design', () => {
   const html = page({ ...MENU, allergens_checked: '2026-12-01' });
   assert.match(html, /<body>\s*<div class="mmf"[\s\S]*?<\/div>\s*<header>/);
   assert.equal(html.split('class="mmf"').length, 2, 'once');

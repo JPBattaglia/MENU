@@ -5,7 +5,7 @@
 //   allergens_checked (Dec 1, 2026): true when the owner ticks "allergen marks checked"; the page then shows guests the
 //   allergy filter and allergen chart with today's date. GET returns the date it was last confirmed, or "".
 // Signed-in account only (the account cookie, Path=/api/account), and only for a business the customer owns.
-// A save renders the same design the live page has (theme, logo and colours are read from the page itself) and
+// A save renders the same design the live page has (theme, logo and colors are read from the page itself) and
 // publishes it at once as the newest final menu of the business's Online Menu + QR project: the same address and QR
 // code, and the print PDF, tri-fold, table tent and TV menu follow because they are built from the live page.
 // No owner approval: the business is editing its own menu. Prices are not checked against anything (they are the

@@ -10,7 +10,7 @@ const { MENU_DESIGNS } = await import('./src/producers/menu-qr/menu-designs.js')
 const { buildDesignedMenuHtml } = await import('./src/producers/menu-qr/design.js');
 const { parseMenuHtml } = await import('./src/producers/menu-care/menu-edit.js');
 
-const MENU = { sections: [{ name: 'Starters', items: [{ name: 'Garlic Bread', description: 'House focaccia', price: '$9' }] }], notes: '', unreadable: '', colors: ['#a8322d', '#f3ead8', 'not-a-colour'] };
+const MENU = { sections: [{ name: 'Starters', items: [{ name: 'Garlic Bread', description: 'House focaccia', price: '$9' }] }], notes: '', unreadable: '', colors: ['#a8322d', '#f3ead8', 'not-a-color'] };
 const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
 
 function setup() {
@@ -58,9 +58,9 @@ test('an upload becomes a watermarked, unprintable phone preview with no QR, and
   assert.match(html, /Garlic Bread/);
   assert.match(html, /Make it live: from \$19\.99\/mo/, 'the price keeps its dollar sign');
   assert.doesNotMatch(html, /Start free/, 'no free plan since Nov 19, 2026');
-  // "Original", the menu's own look (first of the designs since Dec 16, 2026), keeps the menu's own colours.
+  // "Original", the menu's own look (first of the designs since Dec 16, 2026), keeps the menu's own colors.
   const yours = await (await f.get(`${new URL(out.url).pathname}/yours`)).text();
-  assert.match(yours, /--primary: #a8322d/, "the menu's own colour, not black and white; the cream paper colour is skipped");
+  assert.match(yours, /--primary: #a8322d/, "the menu's own color, not black and white; the cream paper color is skipped");
   assert.match(yours, /Design 1 of 12: Original/);
   assert.match(html, /PREVIEW%20%C2%B7%20NOT%20LIVE/);
   assert.match(html, /@media print/);
@@ -267,7 +267,7 @@ test('the menu generator: one read, twelve designs, "Generate menu" goes round t
   assert.equal(f.env.DB.raw.prepare(`SELECT open_count FROM menu_previews`).get().open_count, 24, 'every design opened counts');
 });
 
-test('Customize: logo, colour and the line under the name reach every design, with no new read', async (t) => {
+test('Customize: logo, color and the line under the name reach every design, with no new read', async (t) => {
   const { f, calls, token, customize } = await madePreview(t);
   const res = await customize({ design: 'diner', logo: new File([PNG], 'logo.png', { type: 'image/png' }), brand: '#1d4e89', use_brand: '1', subtitle: 'Dinner Menu' });
   assert.equal(res.status, 303);
@@ -276,12 +276,12 @@ test('Customize: logo, colour and the line under the name reach every design, wi
     const html = await (await f.get(`/api/menu-preview/view/${token}/${key}`)).text();
     assert.match(html, /<header>\s*<img src="data:image\/png;base64,/, `${key} has the logo`);
     assert.match(html, /<p>Dinner Menu<\/p>/, `${key} has the line`);
-    assert.match(html, /Using your logo, your colour, your line under the name/);
+    assert.match(html, /Using your logo, your color, your line under the name/);
   }
   const classic = await (await f.get(`/api/menu-preview/view/${token}/classic`)).text();
   const meta = /<meta name="mm-style" content="([^"]*)"/.exec(classic)[1];
-  assert.match(meta, /&quot;accent&quot;:&quot;#1d4e89&quot;/, 'the chosen colour is the highlight');
-  assert.match(meta, /&quot;heading&quot;:&quot;#7a1f2b&quot;/, 'the design keeps its own header and heading colour');
+  assert.match(meta, /&quot;accent&quot;:&quot;#1d4e89&quot;/, 'the chosen color is the highlight');
+  assert.match(meta, /&quot;heading&quot;:&quot;#7a1f2b&quot;/, 'the design keeps its own header and heading color');
   assert.equal(calls.claude, 1);
 
   const bad = await customize({ design: 'diner', logo: new File([new Uint8Array([1, 2, 3, 4, 5])], 'x.png', { type: 'image/png' }) });
@@ -289,10 +289,10 @@ test('Customize: logo, colour and the line under the name reach every design, wi
   const off = await customize({ design: 'classic', brand: '#1d4e89', subtitle: 'Menu' });
   assert.equal(off.status, 303);
   const plain = await (await f.get(`/api/menu-preview/view/${token}/classic`)).text();
-  assert.doesNotMatch(/<meta name="mm-style" content="([^"]*)"/.exec(plain)[1], /#1d4e89/, 'unticked colour goes back to the design\'s own');
+  assert.doesNotMatch(/<meta name="mm-style" content="([^"]*)"/.exec(plain)[1], /#1d4e89/, 'unticked color goes back to the design\'s own');
   assert.match(plain, /<p>Menu<\/p>/);
   assert.match(plain, /<img src="data:image\/png/, 'the logo stays');
-  assert.match(plain, /function customizeForm\(\)/, 'the page carries the Customize script');
+  assert.match(plain, /function customizePanel\(\)/, 'the page carries the Customize script');
 
   // The logo in use can be looked at and taken out again (Dec 27, 2026); a new file wins over "remove".
   const seen = await f.get(`/api/menu-preview/logo/${token}`);
@@ -302,6 +302,15 @@ test('Customize: logo, colour and the line under the name reach every design, wi
   await customize({ design: 'classic', remove_logo: '1' });
   assert.doesNotMatch(await (await f.get(`/api/menu-preview/view/${token}/classic`)).text(), /<img src="data:image\/png/, 'no logo in the menu');
   assert.equal((await f.get(`/api/menu-preview/logo/${token}`)).status, 404);
+
+  // The panel's live view (Dec 27, 2026): the design on screen with the form's values, nothing stored or counted, no AI.
+  const file = async (n) => (await f.env.ASSETS.get(`menu-previews/${token}/${n}`)).text(), before = [await file('data.json'), await file('diner.html')];
+  const form = new FormData(); for (const [k, v] of Object.entries({ design: 'diner', business_name: 'Draft <i>Diner</i>', brand: '#1d4e89', use_brand: '1', logo_new: 'image/png',
+    menu_json: JSON.stringify({ sections: [{ name: 'Starters', items: [{ name: 'Garlic Bread', description: '', price: '$77' }] }], notes: '' }) })) form.set(k, v);
+  const draft = await (await worker.fetch(new Request(`https://menu-made.com/api/menu-preview/customize/${token}?draft=1`, { method: 'POST', body: form }), f.env, { waitUntil() {} })).json();
+  assert.equal(draft.ok, true); assert.match(draft.html, /Draft &lt;i&gt;Diner/, 'typed text is only text'); assert.match(draft.html, /\$77/); assert.match(draft.html, /#1d4e89/);
+  assert.match(draft.html, /<img src="data:image\/png;mm-draft-logo"/); assert.match(draft.html, /NOT%20LIVE/, 'watermarked like every preview');
+  assert.deepEqual([await file('data.json'), await file('diner.html')], before, 'nothing stored'); assert.equal(calls.claude, 1);
 });
 
 test('"Make it live" saves the design and opens checkout; the paid menu finds the choice from the order', async (t) => {

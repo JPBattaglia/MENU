@@ -1,6 +1,6 @@
 // Shared pieces for the site generator's templates (owner, Nov 6, 2026: "generate site" shuffles real designs, the
 // buyer chooses one, pays, and gets the whole site as a zip). Each template is a genuinely different layout, not a
-// recolour: its own hero, menu layout, navigation, footer and type. Every site is one page (index.html) with sections
+// recolor: its own hero, menu layout, navigation, footer and type. Every site is one page (index.html) with sections
 // Home, Menu, About, Contact, plus its images. Facts come only from what the business gave us; copy from the AI step.
 import { parseHours, parseOfferings } from "../build.js";
 import { hexOk } from "../styles.js";
@@ -14,8 +14,8 @@ function luminance(hex) {
 }
 const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 const inkOn = (bg) => (contrast("#111111", bg) >= contrast("#ffffff", bg) ? "#111111" : "#ffffff");
-// The accent as text on `bg`: the brand colour when it reads (4.5:1), else the fallback.
-const textOn = (colour, bg, fallback) => (contrast(colour, bg) >= 4.5 ? colour : fallback);
+// The accent as text on `bg`: the brand color when it reads (4.5:1), else the fallback.
+const textOn = (color, bg, fallback) => (contrast(color, bg) >= 4.5 ? color : fallback);
 function mix(hex, other, amount) {
   const a = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const b = [1, 3, 5].map((i) => parseInt(other.slice(i, i + 2), 16));

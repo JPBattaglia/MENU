@@ -16,7 +16,7 @@ const NINO_PRODUCTS = {
       { key: "about", label: "What your business is", type: "textarea", required: true, max: 600, help: "A few sentences: what you sell or serve, who comes to you, what you're known for." },
       { key: "promote", label: "What should the posts promote?", type: "textarea", required: true, max: 900, help: "Dishes, products, services, events or offers. Only what you write here (and your menu, if we host it) is used, so include the details you want shown." },
       { key: "voice", label: "Tone of voice (optional)", type: "text", required: false, max: 80, help: "For example: warm and family-run, playful, upscale." },
-      { key: "brand_colors", label: "Brand colours (optional)", type: "text", required: false, max: 60, help: "Up to two colours, like #b3261e, #f2b705. Leave blank and we'll pick from your logo's style." }
+      { key: "brand_colors", label: "Brand colors (optional)", type: "text", required: false, max: 60, help: "Up to two colors, like #b3261e, #f2b705. Leave blank and we'll pick from your logo's style." }
     ],
     logo: true,
     photos: true
@@ -33,7 +33,7 @@ const NINO_PRODUCTS = {
       { key: "call_to_action", label: "Call to action (optional)", type: "text", required: false, max: 50, help: "For example: Book a table, or Free entry." },
       { key: "contact", label: "Address, phone or website to print (optional)", type: "text", required: false, max: 120 },
       { key: "style", label: "Style", type: "select", options: STYLES, required: true },
-      { key: "brand_colors", label: "Brand colours (optional)", type: "text", required: false, max: 60, help: "Up to two colours, like #b3261e, #f2b705." }
+      { key: "brand_colors", label: "Brand colors (optional)", type: "text", required: false, max: 60, help: "Up to two colors, like #b3261e, #f2b705." }
     ],
     logo: true
   },
@@ -46,7 +46,7 @@ const NINO_PRODUCTS = {
       { key: "tagline", label: "Line under the name (optional)", type: "text", required: false, max: 70, help: "For example: Wood-fired pizza since 1998." },
       { key: "footer", label: "Footer line (optional)", type: "text", required: false, max: 160, help: "Address, phone, or a note like 'Ask about allergens'. Printed exactly as written." },
       { key: "style", label: "Style", type: "select", options: STYLES, required: true },
-      { key: "brand_colors", label: "Brand colours (optional)", type: "text", required: false, max: 60, help: "Up to two colours, like #b3261e, #f2b705." }
+      { key: "brand_colors", label: "Brand colors (optional)", type: "text", required: false, max: 60, help: "Up to two colors, like #b3261e, #f2b705." }
     ],
     logo: true,
     menuFile: true
@@ -59,7 +59,7 @@ const NINO_PRODUCTS = {
       { key: "business_name", label: "Name for the logo", type: "text", required: true, max: 32, help: "Exactly as it should be spelled." },
       { key: "tagline", label: "Tagline (optional)", type: "text", required: false, max: 40 },
       { key: "style", label: "Style", type: "select", options: STYLES, required: true },
-      { key: "brand_colors", label: "Colours (optional)", type: "text", required: false, max: 60, help: "Up to two colours, like #1f2a2e, #c9a227. Leave blank and Nino will choose." },
+      { key: "brand_colors", label: "Colors (optional)", type: "text", required: false, max: 60, help: "Up to two colors, like #1f2a2e, #c9a227. Leave blank and Nino will choose." },
       { key: "ideas", label: "Ideas, likes and dislikes (optional)", type: "textarea", required: false, max: 800, help: "Anything that helps Nino: what your place feels like, a symbol or dish you'd like in it, logos you like or don't." },
       { key: "usage", label: "Where will you use it? (optional)", type: "text", required: false, max: 120, help: "For example: sign, menus, cups, Instagram." }
     ],

@@ -280,7 +280,7 @@ test('hide the business name: with a logo, every design drops the visible name f
   }
 });
 
-test('logo background on websites: each design treats the logo against the colour behind it; the buyer can choose', () => {
+test('logo background on websites: each design treats the logo against the color behind it; the buyer can choose', () => {
   const site = (info, mode) => ({ ...SITE, logo: { path: 'img/logo.png', ...(info ? { info } : {}) }, ...(mode ? { logo_bg: mode } : {}) });
   const kind = (html) => /<img class="logo logo-([a-z]+)"/.exec(html)?.[1];
   const darkBold = { t: 1, l: 0.02, c: 0.6, b: 0 };

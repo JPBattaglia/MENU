@@ -1,6 +1,6 @@
 // Social post layouts, shared by Social Posts (monthly) and Nino's Social Graphics Pack (owner review, Nov 7, 2026:
-// every graphic was the same text-on-a-colour tile, with no photos). Six layouts: three around one of the business's
-// own photos and three type-only ones, in the brand's colours. pickLayouts() spreads them over a month so neighbouring
+// every graphic was the same text-on-a-color tile, with no photos). Six layouts: three around one of the business's
+// own photos and three type-only ones, in the brand's colors. pickLayouts() spreads them over a month so neighbouring
 // posts never look alike.
 //
 // Photos are never put on a post that names a dish: nothing says which dish a library photo shows, and a pizza post
@@ -47,7 +47,7 @@ function fit(text, { maxWidth, maxHeight, start, min, em, lineHeight = 1.12 }) {
 const lines = (ls, { x, y, size, lineHeight = 1.12, anchor = "middle", fill, family, weight = 400, extra = "" }) =>
   ls.map((l, i) => `<text x="${x}" y="${Math.round(y + (i + 1) * size * lineHeight - size * (lineHeight - 1))}" font-size="${size}" font-family="${family}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}"${extra}>${esc(l)}</text>`).join("");
 
-// Palette for the layouts from two brand colours: a dark one, a light one, the accent and the ink on the accent.
+// Palette for the layouts from two brand colors: a dark one, a light one, the accent and the ink on the accent.
 function layoutPalette({ dark, light, accent }) {
   const d = lum(dark) < 0.25 ? dark : "#1d1d1b";
   const l = lum(light) > 0.6 ? light : "#faf7f2";

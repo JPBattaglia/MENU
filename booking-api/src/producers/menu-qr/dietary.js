@@ -94,9 +94,9 @@ const pacificToday = (now = new Date()) => now.toLocaleDateString("en-CA", { tim
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const showDate = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
 
-// The allergy filter bar and allergen chart (design.js). Like the language bar (translate.js), every colour is the menu's
-// own: the page colour behind, the highlight colour for borders and ticked chips, the main colour for the words. Text on
-// a ticked chip is the page colour, since a dark design's highlight is light. long-prices.js adds the same rules to
+// The allergy filter bar and allergen chart (design.js). Like the language bar (translate.js), every color is the menu's
+// own: the page color behind, the highlight color for borders and ticked chips, the main color for the words. Text on
+// a ticked chip is the page color, since a dark design's highlight is light. long-prices.js adds the same rules to
 // pages saved before Dec 16, 2026, so each rule here also undoes the old white, rounded box.
 const FILTER_CSS = `.mmf { margin: 0; padding: 6px 12px; border: 0; border-radius: 0; background: var(--paper); text-align: center; }
   .mmf summary { display: inline-block; padding: 4px 12px; border: 1px solid var(--accent); border-radius: 999px; background: var(--paper); color: var(--primary); font: 600 12px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; text-transform: none; cursor: pointer; user-select: none; list-style: none; }
@@ -115,7 +115,7 @@ const FILTER_CSS = `.mmf { margin: 0; padding: 6px 12px; border: 0; border-radiu
   .allergen-check { max-width: 720px; margin: 2px auto 2px; color: var(--muted); font: 11px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }`;
 // The filter's inside, folded behind one small button (owner, Dec 16, 2026: "make the Hide dishes section smaller,
 // it's distracting from the menu"). A <details>, since hosted menus run no scripts. The button fills with the highlight
-// colour while any box is ticked, so a guest can see dishes are being hidden even with it folded.
+// color while any box is ticked, so a guest can see dishes are being hidden even with it folded.
 const FILTER_BUTTON = "Allergies and diets";
 const foldFilter = (inner) => `<details><summary><span class="key-label">${FILTER_BUTTON}</span></summary>${inner}</details>`;
 const CHART_CSS = `.allergen-chart { margin-top: 24px; }

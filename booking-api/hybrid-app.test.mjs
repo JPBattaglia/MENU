@@ -22,7 +22,7 @@ const NINO_CATALOG = {
   ]
 };
 
-test('nino: designs with absolute https photos, prices, colours, sizes and in-app buy links', () => {
+test('nino: designs with absolute https photos, prices, colors, sizes and in-app buy links', () => {
   const c = hybrid.ninoContent(NINO_CATALOG);
   assert.deepEqual(c.tabs, ['shop', 'ideas', 'rewards', 'cart', 'work']);
   assert.equal(c.fans_api, 'https://nino-printful-commerce-api.ijpbattaglia.workers.dev');
@@ -203,7 +203,7 @@ test('new-design pushes: one notification for the designs entering early access,
   assert.deepEqual((await hybrid.announceNinoDrops(env, { fetchImpl, nowSeconds: now })).none, true, 'not announced twice');
 });
 
-test('the MΞNU icon has its own darker background; an app without one keeps its brand colour', async () => {
+test('the MΞNU icon has its own darker background; an app without one keeps its brand color', async () => {
   const { storeIconSvg } = await import('./src/producers/guest-app/build.js');
   assert.equal(hybrid.hybridLookForBundle('com.menumade.menumade').icon_bg, '#012a30');
   const app = { app_name: 'MENU-MADE', brand_color: '#013f45' };

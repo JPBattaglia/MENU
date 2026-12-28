@@ -87,8 +87,8 @@ async function runGenerateMenuDraftStep(targetStep, env) {
   }
   // A redone draft is a new version (1 the first time), so the earlier one is kept as it was and never reused.
   const draftVersion = 1 + Number(regeneration?.count || 0);
-  // The menu generator (Nov 7, 2026): the design chosen in the free preview, with its logo, colour and line under
-  // the name. What the order itself was given (logo, colours) comes first.
+  // The menu generator (Nov 7, 2026): the design chosen in the free preview, with its logo, color and line under
+  // the name. What the order itself was given (logo, colors) comes first.
   const chosen = choice?.design && choice.design !== "yours" ? choice.design : null;
   const orderLogo = await loadLogoDataUri(getInputValue(preparedPayload.inputs, "logo"), env).catch(() => null);
   const logoDataUri = orderLogo || choice?.logoDataUri || null;
@@ -99,8 +99,8 @@ async function runGenerateMenuDraftStep(targetStep, env) {
     // The name as the buyer set it in the preview's Customize, and whether their logo already shows it.
     businessName: choice?.custom?.name || businessName,
     hideName: choice?.custom?.hide_name === true,
-    // A generator design keeps its own colours; the order's colour (or the preview's Customize colour) is only its
-    // highlight. The buyer's own design takes the order's colours, else the menu's printed ones, as before.
+    // A generator design keeps its own colors; the order's color (or the preview's Customize color) is only its
+    // highlight. The buyer's own design takes the order's colors, else the menu's printed ones, as before.
     brandColors: chosen ? "" : brandColors || menuColors(source.menu),
     highlight: chosen ? brandColors || choice?.custom?.color || "" : choice?.custom?.color || "",
     menu: source.menu,

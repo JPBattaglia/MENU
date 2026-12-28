@@ -1,6 +1,6 @@
 // Print layouts made from the menu page itself (owner, Nov 12, 2026: the PDFs "should all match the exact same style
 // and theme as the online menu that was chosen"). Each takes the stored menu page, keeps its own stylesheet, so the
-// design's colours, fonts, pattern and decorations come along unchanged, and lays the same header and sections out
+// design's colors, fonts, pattern and decorations come along unchanged, and lays the same header and sections out
 // for paper. A headless browser turns the result into a PDF (browser-pdf.js); print-pdf.js stays as the fallback.
 //   buildPrintHtml(format, { pageHtml, qrSvg, qrUrl }) -> string | null
 //   format: "print.pdf" (letter, as many pages as needed) | "tri-fold.pdf" (letter landscape, two sides)
@@ -23,7 +23,7 @@ function parts(pageHtml) {
   return { head, header, content, key, notes };
 }
 
-// Shared by every layout: exact colours on paper, no section links, nothing split awkwardly.
+// Shared by every layout: exact colors on paper, no section links, nothing split awkwardly.
 const BASE = `
   html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { margin: 0; }
@@ -405,7 +405,7 @@ ${head.replace("</head>", `<style>${BASE}
   .face header img { max-height: 0.9in; }
   .face h1 { font-size: 30px !important; }
   .face header p { display: none; }
-  /* The code and its instructions sit in a double-line box in the design's accent colour, like the framed menu
+  /* The code and its instructions sit in a double-line box in the design's accent color, like the framed menu
      page (owner, Nov 12, 2026). */
   .scan { margin: auto; display: flex; align-items: center; justify-content: center; gap: 0.4in; text-align: left; padding: 0.28in 0.4in; border: 1px solid var(--accent); outline: 1px solid var(--accent); outline-offset: 5px; }
   .scan svg { width: 2.3in; height: 2.3in; flex: none; }

@@ -7,7 +7,7 @@
   try { early = new URLSearchParams(location.search).get('look') === 'newyear'; } catch (e) { /* old browser */ }
   if (!early && (today < '2026-12-25' || today >= '2027-11-01')) return;
   document.documentElement.classList.add('mm-nye');
-  // Random fireworks instead of falling snow (owner, Dec 21, 2026): each goes up at its own spot, time, size and colour.
+  // Random fireworks instead of falling snow (owner, Dec 21, 2026): each goes up at its own spot, time, size and color.
   function fireworks(host, cls) {
     var cv = document.createElement('canvas'), g = cv.getContext && cv.getContext('2d');
     if (!g) return;

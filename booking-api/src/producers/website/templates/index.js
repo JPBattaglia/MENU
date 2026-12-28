@@ -117,7 +117,7 @@ function composePage(body, file, hasMenu) {
 }
 
 // Logo legibility (owner, Nov 7, 2026: the menu Customize's "Logo background", on websites too). The design's main
-// logos get a treatment against the colour behind them (design.logoBg): none, a badge in a tone of the
+// logos get a treatment against the color behind them (design.logoBg): none, a badge in a tone of the
 // design, or a border for a logo with its own box (menu-qr/design.js logoTreatment). The page-band and footer
 // logos sit on a plate: white by default (dark for a light logo), or the buyer's choice.
 function decorateLogos(html, d, out, brand) {
@@ -135,7 +135,7 @@ function decorateLogos(html, d, out, brand) {
     .replace(/<img class="(pb-logo|foot-logo)"/g, (m, cls) => `<img class="${cls}"${plateStyle}`);
 }
 
-// One of their own pages (full site), in the design's fonts and colours.
+// One of their own pages (full site), in the design's fonts and colors.
 const paras = (text) => String(text || "").split(/\n\s*\n|\n/).map((t) => t.trim()).filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join("");
 function extraPageHtml(pg) {
   const blocks = pg.blocks.map((b) => `<div class="mm-block">${b.heading ? `<h2>${esc(b.heading)}</h2>` : ""}${paras(b.text)}${b.items.length ? `<ul class="mm-cards">${b.items.map((i) => `<li><h3>${esc(i.name)}</h3>${i.detail ? `<p>${esc(i.detail)}</p>` : ""}</li>`).join("")}</ul>` : ""}${b.links.length ? `<p class="mm-links">${b.links.map((l) => `<a class="mm-link" href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>`).join("")}</p>` : ""}</div>`).join("");
@@ -246,7 +246,7 @@ const PARTS_CSS = (brand) => `.page-band{position:relative;display:flex;align-it
 .mm-sitemap{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:22px 28px;max-width:1080px;margin:0 auto 26px;padding:26px 20px 8px;text-align:left;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent)}.mm-sitemap h3{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}.mm-sitemap ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.mm-sitemap a{color:inherit;text-decoration:none;font-size:15px;opacity:.92}.mm-sitemap a:hover{text-decoration:underline}
 @media(max-width:600px){.brand .logo{height:44px;max-width:140px}.mark .logo{height:56px}.top .logo{height:96px}.crest .logo,.hero .logo{height:96px}.rail .logo{height:84px}header a.cta{white-space:nowrap}.brand{font-size:min(1em,20px)}}`;
 
-// Each design's own frame for the social icons: shape, fill, line and hover, from its accent (brand) colour.
+// Each design's own frame for the social icons: shape, fill, line and hover, from its accent (brand) color.
 function socialCss(key, brand) {
   const ink = inkOn(brand);
   const base = `.soc-row{display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px}.soc{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;text-decoration:none;color:inherit;transition:transform .15s,background-color .15s,color .15s,box-shadow .15s}.soc svg{width:20px;height:20px;display:block}.soc:hover{transform:translateY(-2px)}.c-line:has(.soc-row){align-items:center}.soc:focus-visible{outline:2px solid currentColor;outline-offset:3px}@media(prefers-reduced-motion:reduce){.soc{transition:none}.soc:hover{transform:none}}`;

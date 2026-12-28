@@ -293,13 +293,13 @@ const MENUMADE_ABOUT = [
   "MENU-MADE turns a food and beverage business's printed menu into a phone menu page or a whole website, right in the app.",
   "MENU GENERATOR\nTake or choose a photo of your printed menu, or pick a PDF. About a minute later it is a phone menu page, shown in twelve designs.",
   "WEBSITE GENERATOR\nThe same menu becomes a whole website with home, menu, about and contact pages, in twelve designs.",
-  "THREE BUTTONS\nGenerate shows the next design. Customize adds your logo, colour and details to every design. The last button takes the design on screen to checkout.",
+  "THREE BUTTONS\nGenerate shows the next design. Customize adds your logo, color and details to every design. The last button takes the design on screen to checkout.",
   "Previews are free and stay up for 3 days. No sign-in is needed to make one.",
   "ALSO IN THE APP\nPlans and prices, our other services, examples of our work and a way to reach us. Turn on notifications to hear what's new."
 ].join("\n\n");
 const NINO_ABOUT = [
   "The shop app of Nino Battaglia, a San Francisco artist who sells his own original designs on shirts and more.",
-  "SHOP IN THE APP\nPick a design, then the product, colour and size, and add it to your cart. The cart takes your address and shows delivery prices, and you finish on a secure card page.",
+  "SHOP IN THE APP\nPick a design, then the product, color and size, and add it to your cart. The cart takes your address and shows delivery prices, and you finish on a secure card page.",
   "NEW DESIGNS FIRST\nNew designs reach the app 24 hours before the website.",
   "REWARDS\nYour 3rd shirt bought in the app earns a free 8x10 canvas and your 6th a free hoodie. Then it starts again.",
   "IDEAS\nSuggest what Nino should draw next and vote on other people's ideas.",

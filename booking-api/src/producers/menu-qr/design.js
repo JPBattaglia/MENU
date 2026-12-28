@@ -56,8 +56,8 @@ async function loadLogoDataUri(asset, env) {
 }
 
 // subtitle: the line under the name ("Menu" unless the buyer changed it with Customize in the menu generator).
-// highlight: one colour for the design's highlights only (dividers, nav, numbers, borders), leaving its header and
-// headings as designed (owner, Nov 7, 2026: a chosen colour on the headings made every design look the same).
+// highlight: one color for the design's highlights only (dividers, nav, numbers, borders), leaving its header and
+// headings as designed (owner, Nov 7, 2026: a chosen color on the headings made every design look the same).
 // ---------- Logo legibility (owner, Nov 7, 2026: "in some menus the logo doesn't show very well") ----------
 // The menu generator measures an uploaded logo in the buyer's browser (public-preview.js) and sends
 // "t=<has see-through parts 0|1>;l=<average luminance 0-1>;c=<ink coverage of its outline box 0-1>;b=<solid box 0|1>".
@@ -65,7 +65,7 @@ async function loadLogoDataUri(asset, env) {
 //   none   it already stands out (contrast >= 4.5)
 //   badge  a rounded plate in a tone of the design (contrast under 4.5, or a fine-lined logo); no shadow
 //          (the soft "halo" glow for contrast 3 to 4.5 was dropped Dec 8, 2026: no shadows or outlines on logos)
-//   boxed  a logo with its own solid background: rounded corners, a highlight-colour border
+//   boxed  a logo with its own solid background: rounded corners, a highlight-color border
 // mode (Customize "Logo background"): auto | none | light | dark | accent. Unmeasured logos: JPEG = boxed, else none.
 // The measurement and mode stay in the page (data-logo) so Menu Care updates keep the same treatment.
 const LOGO_MODES = ["auto", "none", "light", "dark", "accent"];
@@ -121,7 +121,7 @@ function logoImgHtml({ logoDataUri, alt, logo, theme, primary, accent }) {
 // scripts, so the filter is tick boxes and CSS: a ticked "No peanuts" hides every item marked PN (or N, nuts of no
 // stated kind); a ticked "Vegan" hides every item that isn't marked vegan. The chart lists each item against the nine
 // allergens. The filter is the first thing on the page, above the header and right under the language bar when there is one
-// (owner, Dec 16, 2026), in the menu's own colours. Words sit in key-label spans so translated menus translate them too.
+// (owner, Dec 16, 2026), in the menu's own colors. Words sit in key-label spans so translated menus translate them too.
 const DIET_FILTERS = { V: ["V", "VG"], VG: ["VG"], GF: ["GF"], DF: ["DF", "VG"] };
 const AVOID_ALSO = { PN: ["N"], TN: ["N"] };
 function allergyHtml({ sections, usedTags, checked, businessName, esc }) {
@@ -164,9 +164,9 @@ function buildDesignedMenuHtml({ businessName, brandColors, menu, logoDataUri, s
   let theme = toStyle(style ?? menu?.style);
   const esc = escapeHtml2;
   const clean = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-  // Pale colours (paper, cream, white) can't carry white text or headings, so they're left out.
+  // Pale colors (paper, cream, white) can't carry white text or headings, so they're left out.
   const colors = parseBrandColors(brandColors).filter((c) => colorLuminance(c) < 0.6);
-  // Colours named for the order (or read from the menu) lead the theme's headings and accents.
+  // Colors named for the order (or read from the menu) lead the theme's headings and accents.
   if (theme && colors.length) theme = toStyle({ ...theme, heading: colors[0], accent: colors[1] || colors[0] });
   const mark = parseBrandColors(highlight)[0];
   if (theme && mark) theme = toStyle({ ...theme, accent: mark });

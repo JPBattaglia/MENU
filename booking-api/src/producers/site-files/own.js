@@ -1,5 +1,5 @@
 // Your Website, after payment (owner, Nov 6, 2026): "Add photos after paying". The delivery email carries a link
-// (OWN_DAYS) to one page where the buyer adds a logo, up to 6 photos and a brand colour. Saving rebuilds the zip
+// (OWN_DAYS) to one page where the buyer adds a logo, up to 6 photos and a brand color. Saving rebuilds the zip
 // (and the live site, on Website Care) from the same design, free, and emails the new download link.
 //   GET/POST /api/site-files/own/<projectId>?t=<signed link>
 import { logoBgSelect } from "../../marketing/logo-measure.js";
@@ -29,16 +29,16 @@ async function downloadLink(env, deliverableId) {
 
 function formHtml(action, site, note = "", copy = {}) {
   const n = ownPhotoCount(site);
-  const have = [site.logo ? "your logo" : "", n ? `${n} photo${n === 1 ? "" : "s"}` : "", site.brand ? "your colour" : ""].filter(Boolean);
+  const have = [site.logo ? "your logo" : "", n ? `${n} photo${n === 1 ? "" : "s"}` : "", site.brand ? "your color" : ""].filter(Boolean);
   const sample = hasSamplePhotos(site) ? " Your site shows sample photos for now; your own photos replace them." : "";
-  return `${note}<p>${have.length ? `Your site uses ${escapeHtml(have.join(", "))}. New files replace them.` : "Add your logo, photos, brand colour and details (motto, About, contact, social and order links). We rebuild your website with them, free."}${sample}</p>
+  return `${note}<p>${have.length ? `Your site uses ${escapeHtml(have.join(", "))}. New files replace them.` : "Add your logo, photos, brand color and details (motto, About, contact, social and order links). We rebuild your website with them, free."}${sample}</p>
 <form method="post" enctype="multipart/form-data" action="${escapeHtml(action)}" style="display:grid;gap:14px">
 <label style="display:grid;gap:4px;font-weight:bold">Logo (PNG, JPG or WebP)<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
 <label style="display:grid;gap:4px;font-weight:bold">Logo background <small style="font-weight:normal">(Automatic picks one per design so the logo stands out)</small>${logoBgSelect(site.logo_bg, { style: "font:15px Arial,sans-serif;padding:10px;border:1px solid #c5d6dc;border-radius:6px" })}</label>
 ${hideNameField(site, { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" })}
 <label style="display:grid;gap:4px;font-weight:bold">Photos (up to ${MAX_PHOTOS}, 5 MB each)<input type="file" name="photos" accept="image/png,image/jpeg,image/webp" multiple></label>
-<label style="display:flex;gap:10px;align-items:center;font-weight:bold">Brand colour <input type="color" name="brand" oninput="this.form.elements.use_brand.checked = true" value="${escapeHtml(site.brand || "#00a7b5")}"></label>
-<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="use_brand" value="1"${site.brand ? " checked" : ""}> Use this colour</label>
+<label style="display:flex;gap:10px;align-items:center;font-weight:bold">Brand color <input type="color" name="brand" oninput="this.form.elements.use_brand.checked = true" value="${escapeHtml(site.brand || "#00a7b5")}"></label>
+<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="use_brand" value="1"${site.brand ? " checked" : ""}> Use this color</label>
 <style>.own-details details{border-top:1px solid #dce8ec;padding:10px 0}.own-details summary{font-weight:bold;cursor:pointer;color:#071f2c}.own-details label{display:grid;gap:4px;font-weight:bold;margin-top:10px}.own-details small{font-weight:normal;color:#45616c}.own-details input,.own-details textarea,.own-details select{font:15px Arial,sans-serif;padding:10px;border:1px solid #c5d6dc;border-radius:6px;width:100%;box-sizing:border-box}</style>
 <div class="own-details">${detailFields(site, copy)}</div>
 <button type="submit">Update my website</button><p style="margin:0;font-size:14px;color:#45616c">After you tap it, updating takes up to a minute. Keep this page open until it says your website is updated.</p>
@@ -80,14 +80,14 @@ async function handleSiteFilesOwn(request, env, projectId) {
     to: context.customer_email,
     subject: `${isTestOrder(context) ? "[TEST] " : ""}Your updated website`,
     html: brandedEmailHtml({ preheader: `${business}'s website, with your photos.`, eyebrow: "YOUR WEBSITE", heading: `${business}'s website is updated`,
-      paragraphs: [`Your logo, photos and colour are in. ${made.live ? `Your live site has them now: <a href="${escapeHtml(made.live)}">${escapeHtml(made.live)}</a>.` : "Download the new zip below; it replaces the old one."}`],
+      paragraphs: [`Your logo, photos and color are in. ${made.live ? `Your live site has them now: <a href="${escapeHtml(made.live)}">${escapeHtml(made.live)}</a>.` : "Download the new zip below; it replaces the old one."}`],
       buttons: [{ label: "Download your website (zip)", url: zip, primary: true }, ...(made.live ? [{ label: "Open your live site", url: made.live }] : [])],
       footnote: `The download link works for ${DELIVERY_LINK_TTL_DAYS} days. Questions? Reply to this email.` }),
     text: [`${business}'s website is updated with your logo and photos.`, `Download (zip): ${zip}`, ...(made.live ? [`Live now: ${made.live}`] : [])].join("\n"),
     idempotencyKey: `site-files-own/${projectId}/${made.zipId}`, purpose: "ORDER_DELIVERY", templateKey: "site_files_updated_v1",
     context: { customerId: context.customer_id, businessId: context.business_id, orderId: context.order_id, projectId }
   }).catch(() => null);
-  return simplePage(200, "Your website is updated", `<p>Your logo, photos and colour are in. We've emailed the new download link too.</p><p><a class="btn" href="${escapeHtml(zip)}">Download your website (zip)</a>${made.live ? `<a class="btn" href="${escapeHtml(made.live)}">Open your live site</a>` : ""}</p><p><a href="${escapeHtml(action)}">Change them again</a></p>`);
+  return simplePage(200, "Your website is updated", `<p>Your logo, photos and color are in. We've emailed the new download link too.</p><p><a class="btn" href="${escapeHtml(zip)}">Download your website (zip)</a>${made.live ? `<a class="btn" href="${escapeHtml(made.live)}">Open your live site</a>` : ""}</p><p><a href="${escapeHtml(action)}">Change them again</a></p>`);
 }
 
 export { OWN_DAYS, handleSiteFilesOwn, ownLink };

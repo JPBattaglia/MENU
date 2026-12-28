@@ -13,7 +13,7 @@ import { storeDeliverable } from "../shared/deliverables.js";
 import { scanSite, summarize } from "./scan.js";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const DISCLAIMER = "This report comes from an automated scan of your pages' HTML. It cannot check colour contrast, keyboard use, content added by scripts, or video and audio, and no automated scan can guarantee that a website meets the law or the WCAG standard. Treat it as a prioritised list of real problems to fix, not as a certificate.";
+const DISCLAIMER = "This report comes from an automated scan of your pages' HTML. It cannot check color contrast, keyboard use, content added by scripts, or video and audio, and no automated scan can guarantee that a website meets the law or the WCAG standard. Treat it as a prioritised list of real problems to fix, not as a certificate.";
 const BAD_PROMISE = /\b(fully|legally|ada|wcag)[ -]compliant\b|\bguarantee/i;
 const e = escapeHtml;
 

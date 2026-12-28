@@ -230,7 +230,7 @@ export function buildHolidayLead(p, demoUrl = null, now = Date.now()) {
     first
       ? "Are you doing a Christmas or New Year's Eve menu this year? I can put it online as its own phone menu, with a QR code for the tables, a print PDF and a table tent."
       : "Are you doing a Christmas or New Year's Eve menu this year? I can put it online as its own phone menu with a QR code for the tables, plus a print-ready PDF and a table tent. It sits beside your regular menu, and after the holiday the QR code sends guests back to it.",
-    // Nov 25, 2026 (owner): their regular menu in holiday colours isn't enough on its own, so the email says they can
+    // Nov 25, 2026 (owner): their regular menu in holiday colors isn't enough on its own, so the email says they can
     // flip designs, customize it themselves, and try the generator with any menu of their own (a PDF or a photo).
     ...(demoUrl
       ? ["Here's your current menu in our holiday designs. Tap Generate menu to flip through them, and Customize to add your logo and colors or change any dish and price:",

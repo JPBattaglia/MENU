@@ -255,7 +255,7 @@ PLANS = {
     "WEBSITE_CARE": dict(
         name="Website Care", anchor="website-care", short="Hosting and changes for your Menu-Made site",
         gets=["Hosting for the website Menu-Made built for you",
-              "Changes on request from your private change link: menu or services, hours, phone, address, wording, style and colour",
+              "Changes on request from your private change link: menu or services, hours, phone, address, wording, style and color",
               "Every change checked and approved before it goes live",
               "A monthly report from a daily check that your site is up and responding"],
         provide="Your change requests. New photos or new pages: reply to any of our emails and we’ll arrange it.",
@@ -267,7 +267,7 @@ PLANS = {
               "A plain-language report with issues ranked by importance and the fix for each",
               "A month-over-month trend so you can see progress"],
         provide="Your website address, entered on your plan settings page after checkout.",
-        delivery="Sent automatically each month. Automated checks can’t judge everything (for example colour contrast or keyboard use), and the report is not a guarantee of legal compliance.",
+        delivery="Sent automatically each month. Automated checks can’t judge everything (for example color contrast or keyboard use), and the report is not a guarantee of legal compliance.",
     ),
     "GUEST_APP": dict(
         name="Guest App", anchor="guest-app", short="Your own app on guests’ phones",
@@ -297,7 +297,7 @@ ONCE = {
         name="Online Menu + QR", anchor="online-menu", service="menu",
         short="Your menu as a mobile page, plus a QR code for every table",
         gets=["A mobile menu page built from the PDF or photos of your current menu",
-              "Your logo and colours (optional)",
+              "Your logo and colors (optional)",
               "A printable QR code that opens it",
               "First year of hosting and two revisions included"],
         provide="Your current menu as a PDF or photos, uploaded at checkout. That’s all we need before payment.",
@@ -725,7 +725,7 @@ STAFF_MERCH_SECTION = """<article class="mm-product" id="staff-merch" aria-label
   </header>
   <div class="mm-product-body">
     <div><h4>You get</h4><ul class="mm-checks"><li>Your logo on 10 products: T-shirt, hoodie, embroidered polo, apron, cap and beanie, mug, cork coaster, tote and stickers</li><li>Mockups of your logo as you order</li><li>Nino Battaglia shirt designs as an option</li></ul></div>
-    <div><h4>You provide</h4><p>Your logo (PNG or JPG, at least 300 pixels wide), colours, sizes and quantities, and a delivery address.</p><h4>How it’s delivered</h4><p>Nino checks every logo order before anything is printed. Printed by Printful and shipped to you; shipping and sales tax are added at checkout.</p></div>
+    <div><h4>You provide</h4><p>Your logo (PNG or JPG, at least 300 pixels wide), colors, sizes and quantities, and a delivery address.</p><h4>How it’s delivered</h4><p>Nino checks every logo order before anything is printed. Printed by Printful and shipped to you; shipping and sales tax are added at checkout.</p></div>
   </div>
   <div class="mm-product-actions"><a class="btn primary" href="staff-merch.html">Order staff merch</a></div>
 </article>
@@ -739,7 +739,7 @@ def page_staff_merch():
   <div class="container">
     <span class="pill">Staff merch</span>
     <h1>Your logo on your team's merch</h1>
-    <p class="hero-intro">Upload your logo and see it right away on shirts, aprons, hats, mugs, coasters and more. Pick colours, sizes and quantities; order 12 or more items for 10% off, 24 or more for 15% off. Sales tax is added at checkout. Printed by Printful and shipped to you. Nino checks every logo order before anything is printed.</p>
+    <p class="hero-intro">Upload your logo and see it right away on shirts, aprons, hats, mugs, coasters and more. Pick colors, sizes and quantities; order 12 or more items for 10% off, 24 or more for 15% off. Sales tax is added at checkout. Printed by Printful and shipped to you. Nino checks every logo order before anything is printed.</p>
   </div>
 </section>
 
@@ -759,14 +759,14 @@ def page_staff_merch():
 
     <div id="mockStep" class="merch-panel" hidden>
       <h2>2. See it on your merch</h2>
-      <p>Tap a product to choose colours, sizes and how many. Logo placement follows each product's print area.</p>
+      <p>Tap a product to choose colors, sizes and how many. Logo placement follows each product's print area.</p>
       <div id="mockGrid" class="merch-grid merch-mock-grid" aria-live="polite"></div>
       <div id="pickerStep" class="merch-picker merch-subpanel" hidden>
         <div id="pickerMock"></div>
         <div>
           <h3 id="pickerTitle"></h3>
           <p id="pickerNote" class="merch-note"></p>
-          <div id="colorList" class="merch-swatches" aria-label="Colours"></div>
+          <div id="colorList" class="merch-swatches" aria-label="Colors"></div>
           <div id="sizeList" class="merch-sizes"></div>
         </div>
       </div>
@@ -782,7 +782,7 @@ def page_staff_merch():
         <img id="designImage" src="" alt="" width="280" height="280">
         <div>
           <h3 id="designTitle"></h3>
-          <div id="designColors" class="merch-swatches" aria-label="Colours"></div>
+          <div id="designColors" class="merch-swatches" aria-label="Colors"></div>
           <div id="designSizes" class="merch-sizes"></div>
         </div>
       </div>
@@ -898,7 +898,7 @@ def detail_page(path, code, kind, title, desc, eyebrow, h1, intro, checklist_tit
 
 
 def page_website():
-    extra = """<section class="section"><div class="container service-preparation"><div><h2>What we’ll ask after checkout</h2><ul class="service-preparation-list"><li>Your business story in a few sentences, and anything you want on the About page.</li><li>Your menu or list of services, hours, phone, address and email.</li><li>Your logo and up to 6 photos (PNG, JPEG or WebP).</li><li>Your favourite of the 9 styles and a brand colour, or let us pick.</li><li>The name you want before .menu-made.com, and your own domain if you have one.</li></ul></div><aside class="service-scope-note"><h3>What it isn’t</h3><p>The package is a fixed-scope site of up to 5 pages. Online ordering, booking systems, member areas and custom integrations aren’t included.</p><p>After the 3 included months, Website Care continues at its monthly price unless you cancel. It covers hosting and changes on request.</p><a href="services.html#website-care">How Website Care works</a></aside></div></section>"""
+    extra = """<section class="section"><div class="container service-preparation"><div><h2>What we’ll ask after checkout</h2><ul class="service-preparation-list"><li>Your business story in a few sentences, and anything you want on the About page.</li><li>Your menu or list of services, hours, phone, address and email.</li><li>Your logo and up to 6 photos (PNG, JPEG or WebP).</li><li>Your favourite of the 9 styles and a brand color, or let us pick.</li><li>The name you want before .menu-made.com, and your own domain if you have one.</li></ul></div><aside class="service-scope-note"><h3>What it isn’t</h3><p>The package is a fixed-scope site of up to 5 pages. Online ordering, booking systems, member areas and custom integrations aren’t included.</p><p>After the 3 included months, Website Care continues at its monthly price unless you cancel. It covers hosting and changes on request.</p><a href="services.html#website-care">How Website Care works</a></aside></div></section>"""
     return detail_page("website-design.html", "WEBSITE_PACKAGE", "once",
                        "Website Package for Food &amp; Bev Businesses — MENU-MADE",
                        "A finished website of up to 5 pages in your choice of 9 styles, live on a menu-made.com address once approved and on your own domain when you point it. Includes 3 months of Website Care.",
@@ -918,7 +918,7 @@ def page_google():
 
 
 def page_accessibility():
-    extra = """<section class="section"><div class="container service-preparation"><div><h2>What the monthly scan looks for</h2><ul class="service-preparation-list"><li>Images without text descriptions</li><li>Form fields without labels</li><li>Missing or out-of-order headings</li><li>Links and buttons without clear names</li><li>Missing page language and page titles</li><li>Zooming blocked on phones, and other common problems</li></ul></div><aside class="service-scope-note"><h3>Honest about its limits</h3><p>Automated checks find common problems quickly, but they can’t judge everything, such as colour contrast, keyboard use or content added by scripts. Each report says so. It isn’t a guarantee of legal compliance.</p><p>Included in every plan: <a href="plans.html">compare plans</a>.</p></aside></div></section>"""
+    extra = """<section class="section"><div class="container service-preparation"><div><h2>What the monthly scan looks for</h2><ul class="service-preparation-list"><li>Images without text descriptions</li><li>Form fields without labels</li><li>Missing or out-of-order headings</li><li>Links and buttons without clear names</li><li>Missing page language and page titles</li><li>Zooming blocked on phones, and other common problems</li></ul></div><aside class="service-scope-note"><h3>Honest about its limits</h3><p>Automated checks find common problems quickly, but they can’t judge everything, such as color contrast, keyboard use or content added by scripts. Each report says so. It isn’t a guarantee of legal compliance.</p><p>Included in every plan: <a href="plans.html">compare plans</a>.</p></aside></div></section>"""
     return detail_page("accessibility-services.html", "ACCESSIBILITY_MONITORING", "plan",
                        "Accessibility Monitoring for Your Website — MENU-MADE",
                        "A monthly scan of up to 10 pages of your website for common accessibility problems, with a plain-language report, ranked fixes and a month-over-month trend.",
@@ -1301,7 +1301,7 @@ def page_store_app():
 <div class="hero-actions"><a class="btn primary" data-plan-cta="STORE_APP_SETUP" data-cta-label="Start the Mobile App" href="contact.html?plan=STORE_APP_SETUP">Start the Mobile App</a><a class="btn ghost" href="contact.html#inquiry">Ask a question</a></div>
 </div><aside class="service-profile-plan" aria-labelledby="checklist-title"><p class="service-eyebrow">What you get</p><h2 id="checklist-title">An app guests keep</h2><ul>{''.join(f'<li>{c}</li>' for c in checklist)}</ul></aside></div></section>
 <section class="section"><div class="container service-preparation"><div><h2>How it works</h2><ul class="service-preparation-list">
-<li>After checkout, one short form for your app: name, logo, colours, menu, hours and the reward you want (pre-filled if Menu-Made already has your details).</li>
+<li>After checkout, one short form for your app: name, logo, colors, menu, hours and the reward you want (pre-filled if Menu-Made already has your details).</li>
 <li>You open developer accounts with Apple ($99 a year, paid to Apple) and Google ($25 once, paid to Google) as your business, and invite Menu-Made. Apple and Google ask for a free D-U-N-S number, which can take a few days to get. We email you the steps.</li>
 <li>We set up the app in both stores, build it, write the store listing and submit it. Part of this setup is done by hand on Apple’s and Google’s websites, because they require it.</li>
 <li>Apple and Google review the app, usually in 1 to 3 days. Most apps are live within 1 to 3 weeks of checkout, depending on how quickly the accounts are verified.</li>

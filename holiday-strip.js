@@ -2,9 +2,9 @@
 // Dec 25, 2026).
 (function () {
   'use strict';
-  // Banner button colour (owner, Nov 17, 2026): red when it sits on the right, over the strip's green side; green when
+  // Banner button color (owner, Nov 17, 2026): red when it sits on the right, over the strip's green side; green when
   // the strip wraps and it lands on the left, over the red side. Checked on load and whenever the strip changes size.
-  function sideColours() {
+  function sideColors() {
     document.querySelectorAll('.mm-holiday-strip').forEach(function (strip) {
       var btn = strip.querySelector('.btn');
       if (!btn) return;
@@ -16,5 +16,5 @@
       if (window.ResizeObserver) new ResizeObserver(check).observe(strip); else window.addEventListener('resize', check);
     });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sideColours); else sideColours();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sideColors); else sideColors();
 })();

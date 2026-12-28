@@ -36,7 +36,7 @@ test('the logo is found in the header by its class, before icons; partner logos 
   assert.ok(!list.some((c) => /opentable/.test(c.url.toString())));
 });
 
-test('colour and links: theme colour unless grey; Instagram, Facebook, Yelp and an order link, not share buttons', () => {
+test('color and links: theme color unless grey; Instagram, Facebook, Yelp and an order link, not share buttons', () => {
   assert.equal(brandColor(HOME), '#8b1e2d');
   assert.equal(brandColor('<meta name="theme-color" content="#ffffff">'), '');
   const links = findLinks(HOME, new URL('https://joes.example/'));

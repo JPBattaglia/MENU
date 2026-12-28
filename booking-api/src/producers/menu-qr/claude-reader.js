@@ -46,12 +46,12 @@ var MENU_EXTRACTION_TOOL = {
         type: "object",
         description: "How the printed menu looks, so the phone version can match it. Describe what you see; use the closest option.",
         properties: {
-          paper: { type: "string", description: "Background or paper colour as a hex code, e.g. #f3e6c4 for cream. #ffffff if plain white." },
-          text: { type: "string", description: "Colour of the description text, hex." },
-          heading: { type: "string", description: "Colour of the section headings, hex." },
-          item: { type: "string", description: "Colour of the item names, hex." },
-          price: { type: "string", description: "Colour of the prices, hex." },
-          accent: { type: "string", description: "Colour of rules, borders or ornaments, hex. Same as heading if none." },
+          paper: { type: "string", description: "Background or paper color as a hex code, e.g. #f3e6c4 for cream. #ffffff if plain white." },
+          text: { type: "string", description: "Color of the description text, hex." },
+          heading: { type: "string", description: "Color of the section headings, hex." },
+          item: { type: "string", description: "Color of the item names, hex." },
+          price: { type: "string", description: "Color of the prices, hex." },
+          accent: { type: "string", description: "Color of rules, borders or ornaments, hex. Same as heading if none." },
           title_font: { type: "string", enum: ["classic-serif", "elegant-serif", "modern-sans", "condensed-sans", "rounded-sans", "slab", "typewriter", "script"], description: "Kind of typeface used for the business name or menu title." },
           heading_font: { type: "string", enum: ["classic-serif", "elegant-serif", "modern-sans", "condensed-sans", "rounded-sans", "slab", "typewriter", "script"], description: "Kind of typeface used for section headings." },
           body_font: { type: "string", enum: ["classic-serif", "elegant-serif", "modern-sans", "condensed-sans", "rounded-sans", "slab", "typewriter"], description: "Kind of typeface used for item names and descriptions." },
@@ -65,7 +65,7 @@ var MENU_EXTRACTION_TOOL = {
       colors: {
         type: "array",
         items: { type: "string" },
-        description: "Up to 3 colours the menu's design uses for its text, headings and accents, as hex codes like #a8322d, the most prominent first. Not the paper or background colour. Empty if the menu is black and white."
+        description: "Up to 3 colors the menu's design uses for its text, headings and accents, as hex codes like #a8322d, the most prominent first. Not the paper or background color. Empty if the menu is black and white."
       },
       unreadable: { type: "string", description: "Describe any part you could not read with confidence. Empty if everything was legible." }
     },
@@ -139,7 +139,7 @@ async function readMenuWithClaudeUncached(contentBlock, env, model) {
         role: "user",
         content: [
           contentBlock,
-          { type: "text", text: "This is a restaurant or food business menu. Respond only by calling the record_menu tool once, with the whole menu. Read every page: a menu often runs over several pages, and a section can continue on the next page without repeating its heading, so keep those items in the same section and don't stop until the last item on the last page. Copy names, descriptions and prices exactly as printed; never invent, correct, translate or round anything. Put the diet and allergen marks the menu gives each item (its letters, symbols and key) in tags, and leave those marks out of the name; never add a mark the menu doesn't give. Keep the menu's own section order. Skip decorative text, logos, navigation and page numbers. Also fill in style with how the printed menu looks: its colours, kinds of typeface, capitals and layout." }
+          { type: "text", text: "This is a restaurant or food business menu. Respond only by calling the record_menu tool once, with the whole menu. Read every page: a menu often runs over several pages, and a section can continue on the next page without repeating its heading, so keep those items in the same section and don't stop until the last item on the last page. Copy names, descriptions and prices exactly as printed; never invent, correct, translate or round anything. Put the diet and allergen marks the menu gives each item (its letters, symbols and key) in tags, and leave those marks out of the name; never add a mark the menu doesn't give. Keep the menu's own section order. Skip decorative text, logos, navigation and page numbers. Also fill in style with how the printed menu looks: its colors, kinds of typeface, capitals and layout." }
         ]
       }]
     })
@@ -174,7 +174,7 @@ async function readMenuWithClaudeUncached(contentBlock, env, model) {
   };
 }
 
-// The menu's own colours from the read, as the "#a8322d, #2b2b2b" text the page design takes, or null.
+// The menu's own colors from the read, as the "#a8322d, #2b2b2b" text the page design takes, or null.
 function menuColors(menu) {
   const colors = (Array.isArray(menu?.colors) ? menu.colors : [])
     .map((value) => String(value || "").trim().toLowerCase())

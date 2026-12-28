@@ -1,5 +1,5 @@
 // PDFs printed by a real browser from the menu page's own HTML and CSS (owner, Nov 12, 2026: "build it"), so the
-// print PDF, tri-fold and table tent carry the chosen design exactly: colours, pattern, decorations, layout.
+// print PDF, tri-fold and table tent carry the chosen design exactly: colors, pattern, decorations, layout.
 // Uses Cloudflare Browser Run through the BROWSER binding (wrangler.jsonc); no token. Workers Paid includes 10
 // browser hours a month and each PDF takes a few seconds, drawn once per menu version (delivery.js keeps it in R2).
 //   renderMenuPdf(env, format, { pageHtml, qrSvg, qrUrl }) -> Uint8Array | null

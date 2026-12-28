@@ -89,7 +89,7 @@ test('tick: starts the build only when the keys are in, once, with the store app
   assert.match(r.note, /HTTP 422/);
 });
 
-test("build config: the restaurant's id, name, colour, content address and a 1024 px icon with its logo; only for the workflow", async () => {
+test("build config: the restaurant's id, name, color, content address and a 1024 px icon with its logo; only for the workflow", async () => {
   const f = await setup({ status: 'BUILDING' });
   const req = await oidc(f);
   const res = await req(`/api/store-build/config?store_app=${ID}`);

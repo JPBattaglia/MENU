@@ -16,7 +16,7 @@ test('the reader is asked for the menu style', () => {
   assert.ok(style.properties.paper && style.properties.heading_font && style.properties.item_layout);
 });
 
-test('style colours are forced to readable contrast and unknown values fall back', () => {
+test('style colors are forced to readable contrast and unknown values fall back', () => {
   const s = normalizeStyle({ paper: '#ffffff', text: '#eeeeee', item: '#ffff00', heading_font: 'comic-sans', body_font: 'script' });
   assert.ok(contrast(s.text, s.paper) >= 7);
   assert.ok(contrast(s.item, s.paper) >= 4.5);
@@ -27,7 +27,7 @@ test('style colours are forced to readable contrast and unknown values fall back
   assert.equal(normalizeStyle(null), null);
 });
 
-test('a menu with a style renders in its colours, fonts and capitals, and Menu Care keeps the style', () => {
+test('a menu with a style renders in its colors, fonts and capitals, and Menu Care keeps the style', () => {
   const html = buildDesignedMenuHtml({ businessName: 'Mangia Tutti', brandColors: null, menu: { ...MENU, style: CREAM }, logoDataUri: null });
   assert.match(html, /--paper: #f2e2b3/);
   assert.match(html, /\.item \{ color: var\(--item\); text-transform: uppercase/, 'item names in capitals, as printed');

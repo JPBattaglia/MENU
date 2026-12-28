@@ -8,7 +8,7 @@ The owner's two store apps (MΞNU and Nino Battaglia) are drawn by `app-shell/ww
   options, buttons, flows), check whether the matching app screen shows that thing, and if it does, make the same
   change in `app-shell/www/` in the same PR (or, for a NinoSite change, a MENU PR opened right after it).
   Say in the PR which app screen was updated, or why none needed it.
-- Data the apps read live (products, prices, plans, photos, colours) already updates by itself through
+- Data the apps read live (products, prices, plans, photos, colors) already updates by itself through
   `GET /api/app-hybrid/<key>` (booking-api/src/store-app/hybrid.js); keep that endpoint in step with site data changes.
 - Screen code reaches installed apps with no store build: `app-shell/www/live.js` runs the newest hybrid.js / app.js /
   app.css served at https://menu-made.com/app-shell/www/ (deployed on every merge to master). Only native changes

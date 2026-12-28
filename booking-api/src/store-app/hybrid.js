@@ -8,7 +8,7 @@
 // in the apps the next time they open, with no store build. Only a change to the app itself (a new tab, icon, phone
 // feature) needs a new build. Sources:
 //   menumade: the plans and prices in this worker's own catalog (the same answer as GET /api/catalog)
-//   nino:     ninobattaglia.com/catalog.json, the shop's public design list (prices, photos, colours, sizes)
+//   nino:     ninobattaglia.com/catalog.json, the shop's public design list (prices, photos, colors, sizes)
 // Public data only, cached at the edge for TTL seconds. CORS "*" because the app runs from capacitor://localhost or
 // https://localhost and the store screenshots load it from a local page.
 import { getSiteCatalog } from "../checkout/catalog.js";
@@ -20,7 +20,7 @@ import { queuePush } from "../producers/guest-app/engage.js";
 const TTL = 300;
 const MM = "https://menu-made.com";
 // Bumped whenever tools/howto-videos re-records the how-to videos, so phones fetch the new files.
-const HOWTO_VIDEO_VERSION = "20261227";
+const HOWTO_VIDEO_VERSION = "20261228";
 const NINO = "https://ninobattaglia.com";
 // Nino's shop API (NinoSite commerce-api): rewards card, ideas board and the last week's new designs (fans.mjs).
 const NINO_API = "https://nino-printful-commerce-api.ijpbattaglia.workers.dev";
@@ -120,7 +120,7 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
     busy: ["Reading your holiday menu…", "Finding the courses, dishes and prices…", "Drawing your menu in six holiday designs…"], wait: "This takes about a minute. Keep the app open.",
     buttons: [
       { label: "Generate menu", text: "Shows your menu in the next of six holiday designs. Tap it as often as you like." },
-      { label: "Customize", text: "Adds your logo, your colour and the line under your name, on every design. Items, prices and diet marks lets you fix a dish, change a price or mark it vegan, gluten-free and more." },
+      { label: "Customize", text: "Adds your logo, your color and the line under your name, on every design. Items, prices and diet marks lets you fix a dish, change a price or mark it vegan, gluten-free and more." },
       { label: "Make it live", text: `Orders the design on screen: ${holidayPrice} for one holiday, live through the day after it. A second holiday menu this season is ${dollars(HOLIDAY_PRICING.secondCents)}. Nothing renews.` }
     ]
   }] : [];
@@ -158,7 +158,7 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
         busy: ["Reading your menu…", "Finding the sections, dishes and prices…", "Drawing your menu in twelve designs…"], wait: "This takes about a minute. Keep the app open.",
         buttons: [
           { label: "Generate menu", text: "Shows your menu in the next of twelve designs. Tap it as often as you like." },
-          { label: "Customize", text: "Adds your logo, your colour and your name the way you want it, on every design. Items, prices and diet marks lets you fix a dish, change a price or mark it vegan, gluten-free and more." },
+          { label: "Customize", text: "Adds your logo, your color and your name the way you want it, on every design. Items, prices and diet marks lets you fix a dish, change a price or mark it vegan, gluten-free and more." },
           { label: "Make it live", text: `Orders the design on screen: ${setupLine} for your menu online with its QR code, the print menu and TV menu. Pro adds languages, the tri-fold and table tent; Max has no setup fee and we make your changes.` }
         ] },
       { key: "site", title: "Website generator", count: 12, text: "The same menu becomes a whole website: home, menu, about and contact pages.",
@@ -167,7 +167,7 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
         busy: ["Reading your menu…", "Writing your pages…", "Building your website in twelve designs…"], wait: "This takes a minute or two. Keep the app open.",
         buttons: [
           { label: "Generate site", text: "Shows your website in the next of twelve designs. Tap it as often as you like." },
-          { label: "Customize", text: "Adds your logo, photos, colour, hours and links to every design." },
+          { label: "Customize", text: "Adds your logo, photos, color, hours and links to every design." },
           { label: "Choose this site", text: "Orders the design on screen: $299 for the whole site as files you own, plus $50 for each extra page of a full site. Hosting is optional." }
         ] }
     ],
@@ -430,7 +430,7 @@ const HYBRID_LOOK = {
   // icon_bg: the icon's own background (owner, Nov 10, 2026: "needs a darker background so the logo contrasts better";
   // the brand teal #013f45 was too close to the gear's cyan). Of five shown he picked the second, #012a30 ("B").
   // icon_file: the gear brightened for the icon only (owner, Nov 10, 2026, after the darker background: "the logo
-  // needs to be brighter"); made from MENU=.png (brightness 1.6, contrast 1.05, colour 1.15). In the app the gear is unchanged.
+  // needs to be brighter"); made from MENU=.png (brightness 1.6, contrast 1.05, color 1.15). In the app the gear is unchanged.
   // Superseded Dec 23, 2026 (owner, from Jan 1, after the Christmas icon): his MENU-logo-sticker-1.5in gear (Dropbox
   // MENU site/Flyer), the gear brightened to cyan, the MΞNU wording taken out of the middle bar ("Plain no text": too
   // small to read on a phone), and the centre behind the bars filled dark red #4a0008 on the deep teal icon_bg. He
@@ -457,7 +457,7 @@ const HYBRID_LOOK = {
   // unchanged (logo_url).
   // Superseded Nov 13, 2026 (owner: "change the Nino App icon to this with the same white color background"): his
   // red-ring, navy-and-blue N disc (3788.jpg). nino-icon-logo.png is that picture squared to 1024 px with its black
-  // corners and outer white band flattened to the band's own colour #dddad5, and icon_bg is that same colour, so the
+  // corners and outer white band flattened to the band's own color #dddad5, and icon_bg is that same color, so the
   // disc's white band runs straight into the icon's background with no seam. Same 10% / 22% margins as before.
   nino: { label: "Nino", logo_url: `${MM}/assets/own-apps/nino-app-logo.png`, icon_file: "assets/own-apps/nino-icon-logo.png",
     icon_bg: "#dddad5", icon_pad: 0.1, icon_pad_android: 0.22,

@@ -31,7 +31,7 @@ test('offerings and hours parse into sections, items, prices and lines', () => {
   assert.deepEqual(parseHours(SITE.hours).map((h) => h.time), ['11am-9pm', '12pm-10pm']);
 });
 
-test('every template style keeps text readable (WCAG AA), with or without a brand colour, and builds a site that passes all checks', () => {
+test('every template style keeps text readable (WCAG AA), with or without a brand color, and builds a site that passes all checks', () => {
   const keys = Object.keys(STYLES);
   assert.ok(keys.length >= 8, `only ${keys.length} styles`);
   assert.ok(['classic', 'modern', 'bold'].every((k) => keys.includes(k)));
@@ -152,7 +152,7 @@ test('intake: the buyer is emailed a signed link, the form is validated, files a
     assert.equal((await call(f, link.replace(/t=.*/, 't=forged.token'))).status, 403);
     const forged = await call(f, `https://menu-made.com/api/site-intake/${f.PID}`, { method: 'POST', body: intakeForm('x.y') });
     assert.equal(forged.status, 403);
-    for (const [over, pattern] of [[{ phone: '12' }, /Phone number/], [{ brand_color: 'red' }, /Brand colour/], [{ subdomain: 'api' }, /reserved/], [{ facebook: 'http://x.example/a' }, /https/], [{ about: '' }, /required/]]) {
+    for (const [over, pattern] of [[{ phone: '12' }, /Phone number/], [{ brand_color: 'red' }, /Brand color/], [{ subdomain: 'api' }, /reserved/], [{ facebook: 'http://x.example/a' }, /https/], [{ about: '' }, /required/]]) {
       const bad = await submitIntake(f, over);
       assert.equal(bad.status, 400); assert.match(await bad.text(), pattern);
     }
