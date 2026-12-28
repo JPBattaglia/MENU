@@ -26,7 +26,7 @@ const NOT_THEIRS = /(menu-?made|opentable|resy|yelp|tripadvisor|doordash|ubereat
 // Event booking pages and forms (owner, Dec 4, 2026: a site with a booking option gets private events in every design).
 const EVENT_HOSTS = /(perfectvenue\.com|tripleseat\.com|eventective\.com|partyslate\.com|peerspace\.com|gatherhere\.com|sevenrooms\.com\/events|opentable\.com\/[^?]*private-dining|privatedining)/i;
 const EVENT_WORDS = /\b(private (events?|parties|party|dining|room|bookings?)|full buy-?outs?|buy-?outs?|book (an|your) (event|party)|event (bookings?|inquir(y|ies)|requests?)|host (your|an) (next )?(event|party)|party (bookings?|packages?))\b/i;
-const ORDER_HOSTS = /(toasttab\.com|order\.online|doordash\.com|ubereats\.com|grubhub\.com|opentable\.com|resy\.com|exploretock\.com|tock\.com|chownow\.com|square\.site|squareup\.com|clover\.com|slicelife\.com|sevenrooms\.com|yelp\.com\/reservations)/i;
+const ORDER_HOSTS = /(toasttab\.com|order\.online|doordash\.com|ubereats\.com|grubhub\.com|opentable\.com|resy\.com|exploretock\.com|tock\.com|chownow\.com|square\.site|squareup\.com|clover\.com|online\.skytab\.com|slicelife\.com|sevenrooms\.com|yelp\.com\/reservations)/i;
 
 async function pageHtml(url, env, fetcher) {
   try {

@@ -45,6 +45,9 @@ test('color and links: theme color unless grey; Instagram, Facebook, Yelp and an
   assert.equal(links.yelp, 'https://www.yelp.com/biz/joes-cafe-sf');
   assert.equal(links.order_url, 'https://order.toasttab.com/online/joes');
   assert.equal(links.order_label, 'Order online');
+  // Shift4's ordering pages (Dec 28, 2026).
+  const shift4 = findLinks('<a href="https://online.skytab.com/0123456789abcdef0123456789abcdef">Order</a>', new URL('https://joes.example/'));
+  assert.deepEqual([shift4.order_url, shift4.order_label], ['https://online.skytab.com/0123456789abcdef0123456789abcdef', 'Order online']);
 });
 
 test('their own photos: big pictures from the home and gallery pages, kept and ordered by one AI look', async (t) => {
