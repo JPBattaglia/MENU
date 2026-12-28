@@ -3039,8 +3039,15 @@ html.mm-video-open, html.mm-video-open body { overflow: hidden; }
 .mm-build-own[open] > summary { border-bottom: 1px solid rgba(95, 242, 255, 0.2); margin-bottom: 16px; }
 .mm-build-own > p { color: var(--muted); margin: 0 0 18px; }
 .mm-build-own > .mm-singles { padding-bottom: 24px; }
-.mm-steps .service-card { display: flex; flex-direction: column; gap: 10px; }
-.mm-steps .service-card .pill { align-self: flex-start; }
+/* The three steps show one sample menu going from paper to live (Dec 28, 2026; pictures: tools/home-steps/make.mjs). */
+.mm-steps .service-card { --mm-step-pad: 32px; display: flex; flex-direction: column; gap: 12px; padding: 0 var(--mm-step-pad) 28px; overflow: hidden; }
+.mm-step-pic { margin: 0 calc(-1 * var(--mm-step-pad)) 8px; padding: 16px 10px; background: radial-gradient(circle at 50% 45%, rgba(0,214,230,.38), rgba(0,214,230,0) 62%), linear-gradient(160deg, #003344, #01474f); border-bottom: 1px solid rgba(0,214,230,.45); }
+.mm-step-pic img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; border: 0; border-radius: 0; box-shadow: none; transition: transform .35s ease; }
+.mm-steps .service-card:hover .mm-step-pic img { transform: scale(1.035); }
+.mm-steps .service-card h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 1.45rem; line-height: 1.2; }
+.mm-step-num { flex: none; display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--brand); color: #003344; font-size: 1.3rem; font-weight: 700; }
+.mm-steps .service-card p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .mm-step-pic img { transition: none; } .mm-steps .service-card:hover .mm-step-pic img { transform: none; } }
 .mm-steps .service-card .service-bottom { margin-top: auto; }
 .mm-apps-compare th[scope="row"] { text-align: left; }
 @media (max-width: 640px) {
