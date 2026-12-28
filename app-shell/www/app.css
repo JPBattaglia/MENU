@@ -535,3 +535,15 @@ html.hy-nye .hy-pop-card::before { height: 6px; }
 html.hy-nye body.hy-xmas::before, html.hy-nye body.hy-xmas::after, html.hy-nye:has(body.hy-xmas)::after, html.hy-nye .hy-pop::before { content: none; }
 .hy-fireworks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
 .hy-pop > .hy-fireworks { z-index: 0; }
+
+/* The 12 website designs on Home (Dec 28, 2026), as on the website's home page. */
+.hy-show { position: relative; display: block; width: 100%; margin: 0 0 18px; padding: 0 8% 8% 0; border: 0; background: none; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+.hy-show-desk, .hy-show-phone { display: block; position: relative; overflow: hidden; background: #0b1218; }
+.hy-show-desk { aspect-ratio: 16 / 11; border-radius: 14px; box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 18px 40px rgba(0,0,0,.45); }
+.hy-show-phone { position: absolute; right: 0; bottom: 0; width: 27%; aspect-ratio: 390 / 780; border: 4px solid #0b1218; border-radius: 18px; box-shadow: 0 0 0 1px #45545f, 0 14px 30px rgba(0,0,0,.5); }
+.hy-show img { position: absolute; top: 0; left: 0; width: 100%; height: auto; opacity: 1; transition: opacity .6s ease; }
+.hy-show img.is-next { opacity: 0; }
+.hy-show:focus-visible { outline: 3px solid var(--hy-accent); outline-offset: 4px; border-radius: 14px; }
+.hy-show-note { margin: -4px 16px 12px; }
+.hy-sites .hy-strip-card { width: 172px; }
+@media (prefers-reduced-motion: reduce) { .hy-show img { transition: none; } }
