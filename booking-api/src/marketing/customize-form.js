@@ -25,7 +25,7 @@ const PANEL_CSS = `
 .panel { width: 420px; flex: none; min-height: 0; display: flex; flex-direction: column; background: #071f2c; box-shadow: -8px 0 24px rgba(4,16,24,.28); }
 .head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 4px 20px; } h2 { margin: 0; font-size: 20px; line-height: 1.2; color: #fff; }
 button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: #fff; font: 700 15px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; touch-action: manipulation; }
-.x { width: 44px; padding: 0; font-size: 28px; line-height: 1; } .line { box-shadow: inset 0 0 0 1px #6d8793; } .go { width: 100%; min-height: 48px; background: #007985; } .go[disabled] { opacity: .75; cursor: default; }
+.x { width: 44px; padding: 0; font-size: 28px; line-height: 1; } .line { box-shadow: inset 0 0 0 1px #6d8793; } .go { width: 100%; min-height: 48px; background: #007985; } 
 .tabs { flex: none; display: flex; gap: 4px; margin: 0 20px; padding: 4px; border-radius: 10px; background: #0d2a38; } .tabs button { flex: 1 1 auto; padding: 0 8px; font-size: 14px; } .tabs [aria-selected=true] { background: #007985; }
 form { flex: 1; min-height: 0; margin: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 18px 20px; scrollbar-width: thin; scrollbar-color: #7d949e transparent; }
 .pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -45,6 +45,7 @@ input[type=checkbox] { flex: none; width: 22px; height: 22px; margin: 0; accent-
 .err { padding: 10px 12px; border-radius: 8px; background: #5a1420; color: #fff; font-weight: 600; font-size: 15px; } [aria-invalid=true] { outline: 2px solid #ffb4a8; outline-offset: 2px; }
 .foot { flex: none; display: grid; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid #29434f; font-size: 14px; color: #b4cbd2; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .two .keep { background: #007985; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #9eeef3; outline-offset: 2px; }
+.note { position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 14px 20px; border-radius: 12px; background: #071f2c; color: #fff; font-weight: 600; box-shadow: 0 8px 28px rgba(4,16,24,.45); outline: 0; }
 .spin { display: inline-block; width: 16px; height: 16px; margin-right: 10px; vertical-align: -3px; border: 3px solid #ffffff55; border-top-color: #fff; border-radius: 50%; animation: s .9s linear infinite; } @keyframes s { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
 @media (max-width: 900px) { .wrap { flex-direction: column; --bar: 0px !important; } .panel { width: 100%; height: 58%; border-radius: 18px 18px 0 0; margin-top: -16px; position: relative; box-shadow: 0 -10px 30px rgba(7,31,44,.35); } .panel.tall { height: 70%; } .foot { padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); gap: 8px; } }
 @media (max-width: 900px) and (max-height: 520px) { .panel, .panel.tall { height: 100%; margin: 0; border-radius: 0; } .stage { display: none; } }
@@ -205,7 +206,7 @@ const PANEL_JS = String.raw`function customizePanel() {
       if (files.some(function (f) { return ["image/png", "image/jpeg", "image/webp"].indexOf(f.type) < 0; })) { fail("Photos have to be PNG, JPG or WebP images.", "photos"); return; }
       Promise.all(files.map(shrink)).then(function (done) { photos = photos.concat(done); paint(); changed(); });
     });
-    photoPane.done = function () { photos = []; paint(); }; paint();
+    paint();
   }
   function shrink(file) {
     return new Promise(function (ok) {
@@ -355,18 +356,19 @@ const PANEL_JS = String.raw`function customizePanel() {
     if (on) { say("Close without saving your changes?"); foot.querySelector(".keep").focus(); } else say(dirty ? CHANGED : IDLE);
   }
   function close() { if (sending) return; if (dirty) ask(true); else leave(); }
+  // Update closes the window at once (owner, Dec 27, 2026). Their design stays on screen with the changes and a short
+  // note until every design is saved; then the saved design opens. If something is wrong the window comes back, with
+  // everything typed and the reason beside its field.
   function update() {
-    if (sending) return; clear(); sending = true; save.disabled = true; save.textContent = ""; save.appendChild(el("span", "spin")); save.appendChild(document.createTextNode("Updating all " + total + " designs"));
-    say(site ? "This can take up to a minute. Keep this open." : "This takes a few seconds."); dirty = false; var had = { made: made, gone: remove.value };
-    fetch(action, { method: "POST", body: values(false), headers: { Accept: "application/json" } })
+    if (sending) return; clear(); sending = true; clearTimeout(timer);
+    var body = values(false), note = el("div", "note"); note.setAttribute("role", "status"); note.tabIndex = -1;
+    note.appendChild(el("span", "spin")); note.appendChild(document.createTextNode("Updating all " + total + " designs" + (site ? ". This can take up to a minute." : "")));
+    live(); panel.hidden = true; wrap.appendChild(note); note.focus({ preventScroll: true });
+    fetch(action, { method: "POST", body: body, headers: { Accept: "application/json" } })
       .then(function (r) { return r.json().catch(function () { return {}; }); }, function () { return { error: "We couldn't reach Menu-made. Check your connection and try again. Nothing you typed is lost." }; })
       .then(function (a) {
-        sending = false; save.disabled = false; save.textContent = "Update all " + total + " designs";
-        if (a.ok && a.url) {
-          saved = a.url; if (had.gone) now = ""; if (had.made && made === had.made) { now = had.made; made = ""; logo.value = ""; } remove.value = ""; if (photoPane.done && !dirty) photoPane.done(); redraw();
-          if (!dirty) say("Saved. All " + total + " designs are updated."); else say(CHANGED); return;
-        }
-        dirty = true; say(CHANGED); fail(a.error || "That didn't update. Please try again.", a.field);
+        sending = false; if (a.ok && a.url) { saved = a.url; dirty = false; leave(); return; }
+        note.remove(); panel.hidden = false; dirty = true; say(CHANGED); fail(a.error || "That didn't update. Please try again.", a.field);
       });
   }
 

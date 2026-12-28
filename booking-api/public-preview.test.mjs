@@ -534,3 +534,22 @@ test('Customize: the allergen check turns on the filter and chart in every desig
   assert.equal((await read()).menu.allergens_checked, undefined);
   assert.doesNotMatch(await page('modern'), /class="mmf"/);
 });
+
+test('the line under the name is on every format (owner, Dec 27, 2026); the plain "Menu" is not repeated', async (t) => {
+  const { f, token, customize } = await madePreview(t);
+  const { parseMenuHtml } = await import('./src/producers/menu-care/menu-edit.js');
+  const { buildTvMenuHtml } = await import('./src/producers/menu-qr/tv-menu.js');
+  const { buildPrintHtml } = await import('./src/producers/menu-qr/print-html.js');
+  const formats = async () => {
+    const pageHtml = await (await f.get(`/api/menu-preview/view/${token}/classic`)).text(), parsed = parseMenuHtml(pageHtml);
+    const print = (format) => buildPrintHtml(format, { pageHtml, qrSvg: '<svg></svg>', qrUrl: 'https://menu-made.com/m/x' });
+    return { tv: buildTvMenuHtml(parsed).html, tent: print('table-tent.pdf'), fold: print('tri-fold.pdf'), paper: print('print.pdf') };
+  };
+  const before = await formats();
+  assert.match(before.tv, /<span class="label">MENU<\/span>/); assert.match(before.tent, /\.face header p \{ display: none; \}/);
+  await customize({ design: 'classic', subtitle: 'Est. <1998>' });
+  const after = await formats();
+  assert.match(after.tv, /<p class="line">Est\. &lt;1998&gt;<\/p>/); assert.doesNotMatch(after.tv, /class="label">MENU/);
+  assert.doesNotMatch(after.tent, /\.face header p \{ display: none/);
+  for (const key of ['tent', 'fold', 'paper']) assert.match(after[key], /<p>Est\. &lt;1998&gt;<\/p>/, key);
+});

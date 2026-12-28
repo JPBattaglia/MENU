@@ -90,7 +90,9 @@ const bandColor = (s) => (s.dark ? mix(s.paper, "#000000", 0.28) : s.heading);
 // logo: { info, mode } as stored in the menu page (design.js logoTreatment). A logo that would not show against the
 // header band gets the same plate or box it has on the phone menu and the print formats (owner, Dec 16, 2026: "Logo
 // needs to be in the TV Screens"; a dark red logo on the Classic design's dark red band could not be seen).
-function buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrSvg, page = 1, style = null, hideName = false, pageHref = null, logo = null }) {
+function buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrSvg, page = 1, style = null, hideName = false, pageHref = null, logo = null, subtitle = "" }) {
+  // Their line under the name (owner, Dec 27, 2026: "should be on all formats"); "Menu" keeps the plain label.
+  const line = /^\s*(menu)?\s*$/i.test(subtitle || "") ? "" : String(subtitle).trim();
   const marked = markItems(menu);
   const sections = (marked.menu.sections || []).map((section) => ({
     name: String(section.name || "Menu"),
@@ -146,6 +148,8 @@ function buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrS
   header img.logo-badge { box-sizing: content-box; height: 8vh; padding: 1vh 1.6vh; border-radius: 1.6vh; background: var(--plate); }
   header img.logo-boxed { border-radius: 1vh; border: .3vh solid var(--accent); }
   h1 { margin: 0; font: 600 6vh/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .05em; }
+  header .who { min-width: 0; }
+  header .line { margin: .9vh 0 0; font-size: 2.2vh; line-height: 1.15; letter-spacing: .14em; text-transform: uppercase; opacity: .9; }
   header .label { margin-left: auto; font-size: 2vh; letter-spacing: .5em; opacity: .85; }
   main { height: 77vh; padding: 2.5vh 3vw 0; column-count: ${COLS}; column-gap: 3.5vw; column-rule: 1px solid #e6dfd3; column-fill: balance; font-size: var(--s); }
   section { break-inside: auto; }
@@ -182,8 +186,8 @@ function buildTvMenuHtml({ businessName, primary, accent, logoDataUri, menu, qrS
 <body>
   <header>
     ${logoDataUri ? `<img src="${esc(logoDataUri)}" alt="" class="logo-${treat.kind}"${treat.kind === "badge" ? ` style="--plate: ${treat.plate}"` : ""}>` : ""}
-    ${hideName && logoDataUri ? "" : `<h1>${esc(businessName || "Menu")}</h1>`}
-    <span class="label">MENU</span>
+    <div class="who">${hideName && logoDataUri ? "" : `<h1>${esc(businessName || "Menu")}</h1>`}${line ? `<p class="line">${esc(line)}</p>` : ""}</div>
+    ${line ? "" : '<span class="label">MENU</span>'}
   </header>
   <main>${body}
   </main>

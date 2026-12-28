@@ -124,11 +124,11 @@ ${plansHtml(plans)}
 </main></body></html>`;
 }
 
-function qrPage(token, design, business, qrSvg, qrUrl) {
+function qrPage(token, design, business, qrSvg, qrUrl, line = "") {
   const { css, bar } = chrome(token, design, "QR code");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>QR code</title>${css}
-<style>body{margin:0;background:#fff;color:#071f2c;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{display:grid;justify-items:center;gap:14px;padding:28px 16px 40px;text-align:center}main svg{width:min(70vw,60vh,420px);height:auto;background:#fff;fill:#000}h1{margin:0;font-size:28px}p{margin:0;max-width:520px}small{color:#557}</style></head>
-<body>${bar}<main><h1>${escapeHtml(business || "Your menu")}</h1>${qrSvg}<p><b>Scan it with your phone's camera.</b> It opens your menu, made from the photo a minute ago.</p><small>On the live version this code goes on your tables, window and receipts, and never changes when the menu does.</small></main></body></html>`;
+<style>body{margin:0;background:#fff;color:#071f2c;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{display:grid;justify-items:center;gap:14px;padding:28px 16px 40px;text-align:center}main svg{width:min(70vw,60vh,420px);height:auto;background:#fff;fill:#000}h1{margin:0;font-size:28px}p{margin:0;max-width:520px}.line{margin-top:-8px;letter-spacing:.14em;text-transform:uppercase;font-size:14px}small{color:#557}</style></head>
+<body>${bar}<main><h1>${escapeHtml(business || "Your menu")}</h1>${line ? `<p class="line">${escapeHtml(line)}</p>` : ""}${qrSvg}<p><b>Scan it with your phone's camera.</b> It opens your menu, made from the photo a minute ago.</p><small>On the live version this code goes on your tables, window and receipts, and never changes when the menu does.</small></main></body></html>`;
 }
 
 function tvPage(token, design, screen, pageNumber) {
@@ -225,7 +225,7 @@ async function handleRepShowcase(request, env, token, design, format, opts = {})
 
   if (format === "trifold" && !await triFoldFits(designHtml, qrUrl)) return sorry(TRI_FOLD_NOTE);
   if (format === "lang") return languagePage(request, env, token, design, designHtml, opts);
-  if (format === "qr") return new Response(qrPage(token, design, business, qrSvg, qrUrl), { status: 200, headers: HEADERS });
+  if (format === "qr") return new Response(qrPage(token, design, business, qrSvg, qrUrl, data.custom?.subtitle || ""), { status: 200, headers: HEADERS });
   if (format === "tv") {
     const parsed = (() => { try { return parseMenuHtml(designHtml); } catch { return null; } })();
     if (!parsed) return sorry("This menu can't be shown as a TV screen automatically.");
