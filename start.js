@@ -96,7 +96,7 @@ function bringMenu() {
   if (!(plus || planIncludes('MENU_CARE')) || order.once.has(MENU) || order.once.has(HOLIDAY) || hasOwnMenu || !sellable(offer(MENU))) return;
   order.once.add(MENU);
   menuNote = menuIncluded()
-    ? `Your plan starts with your menu online, so Online Menu + QR was added; with no setup fee. Already have a menu with us? Remove it.`
+    ? `Your plan starts with your menu online, so Online Menu + QR was added, with no setup fee. Already have a menu with us? Remove it.`
     : 'Your plan starts with your menu online, so Online Menu + QR was added with its one-time setup. Already have a menu with us? Remove it.';
 }
 let uploadedDocumentRequest = null;
