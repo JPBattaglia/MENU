@@ -24,7 +24,7 @@ const OFFERS = [
   { code: 'ACCESSIBILITY_MONITORING', name: 'Accessibility Monitoring', kind: 'PLAN', on_sale: true, prices: { month: 3900, year: 39000 }, includes: ['ACCESSIBILITY_MONITORING'], requires_setup: null },
   { code: 'GUEST_APP', name: 'Guest App', kind: 'PLAN', on_sale: true, prices: { month: 2900, year: 29000 }, includes: ['GUEST_APP'], requires_setup: 'GUEST_APP_SETUP' },
   { code: 'GUEST_APP_SETUP', name: 'Guest App Setup', kind: 'ONE_TIME', on_sale: true, price_cents: 29900 },
-  { code: 'ONLINE_MENU_QR', name: 'Online Menu + QR', kind: 'ONE_TIME', on_sale: true, price_cents: 14900, menu_package: { setup_cents: 14900, hosting_first_year_cents: 0, included_pages: 3, additional_page_cents: 2000, max_pages: 50 } },
+  { code: 'ONLINE_MENU_QR', name: 'Online Menu + QR', kind: 'ONE_TIME', on_sale: true, price_cents: 14900, menu_package: { setup_cents: 14900, hosting_first_year_cents: 0, included_pages: 3, additional_page_cents: 2000, max_pages: 50, setup_waiver: { ends: null } } },
   { code: 'HOLIDAY_MENU', name: 'Holiday Menu', kind: 'ONE_TIME', on_sale: true, price_cents: 5900 },
   { code: 'WEBSITE_PACKAGE', name: 'Website Package', kind: 'ONE_TIME', on_sale: true, price_cents: 49900 },
   { code: 'SITE_FILES', name: 'Your Website', kind: 'ONE_TIME', on_sale: true, price_cents: 29900 },
@@ -165,10 +165,10 @@ test('an offer that is not on sale cannot be bought live, but can in test mode',
 });
 
 test('menu page count is priced from the catalog package and invalid counts block checkout', async () => {
-  // Menus come with a plan (Nov 19, 2026): with Plus the $149 setup is charged; a plan with Menu Care (Max, or the
-  // older Menu Care plan here) makes the setup free, and only pages past 3 are charged.
+  // Menus come with a plan (Nov 19, 2026): no plan has a setup fee (Dec 28, 2026), and only
+  // pages past 3 are charged.
   const plus = await page('?service=menu');
-  for (const [pages, total] of [['1', '$168.99'], ['4', '$188.99']]) {
+  for (const [pages, total] of [['1', '$19.99'], ['4', '$39.99']]) {
     plus.get('menuPages').value = pages; await plus.get('menuPages').fire('input');
     assert.equal(plus.get('cartTotal').textContent, total);
   }
@@ -214,11 +214,12 @@ test('your own plan from the plans page: the picks, the one-time services and th
   assert.equal(overlap.state().plan, 'GOOGLE_PROFILE_CARE', 'Google Profile Care already answers reviews');
 });
 
-test('each plan starts from its foundation (owner, Nov 19, 2026): every menu plan brings the menu with its $149 setup, free with Max; Website Care needs the site', async () => {
+test('each plan starts from its foundation (owner, Nov 19, 2026): every menu plan brings the menu with no setup fee (Dec 28, 2026); Website Care needs the site', async () => {
   const pro = await page('?plan=MENU_PRO&interval=month');
   assert.deepEqual(pro.state(), { plan: 'MENU_PRO', once: ['ONLINE_MENU_QR'] }, 'Pro brings Online Menu + QR');
-  assert.equal(pro.get('cartTotal').textContent, '$188.00', '$39 + $149 setup');
-  assert.equal(pro.get('menuSetupAmount').textContent, '$149.00');
+  assert.equal(pro.get('cartTotal').textContent, '$39.00', 'only the plan: no setup fee');
+  assert.equal(pro.get('menuSetupAmount').textContent, 'Included with your plan');
+  assert.match(pro.get('menuPlanNote').textContent, /with no setup fee/);
   assert.match(pro.get('menuPlanNote').textContent, /Already have a menu with us\? Remove it/);
   await pro.get('cartItems').fire('click', { target: { dataset: { remove: 'ONLINE_MENU_QR' } } });
   assert.deepEqual(pro.state(), { plan: 'MENU_PRO', once: [] }, 'removing the menu keeps Pro for the menu they have');
@@ -229,11 +230,11 @@ test('each plan starts from its foundation (owner, Nov 19, 2026): every menu pla
   const max = await page('?plan=BUNDLE_PREMIUM&interval=month');
   assert.deepEqual(max.state(), { plan: 'BUNDLE_PREMIUM', once: ['ONLINE_MENU_QR'] });
   assert.equal(max.get('cartTotal').textContent, '$79.00', 'no setup fee with Max');
-  assert.equal(max.get('menuSetupAmount').textContent, 'Free with MΞNU Max');
+  assert.equal(max.get('menuSetupAmount').textContent, 'Included with your plan');
 
   const plus = await page('?plan=MENU_PLUS&interval=month');
   assert.deepEqual(plus.state(), { plan: 'MENU_PLUS', once: ['ONLINE_MENU_QR'] });
-  assert.equal(plus.get('cartTotal').textContent, '$168.99', '$19.99 + $149 setup');
+  assert.equal(plus.get('cartTotal').textContent, '$19.99', 'only the plan: no setup fee');
   // A menu on its own brings Plus (no free plan); Pro is one tap in "Your menu plan"; taking the plan off blocks checkout.
   const menuOnly = await page('?service=menu');
   assert.deepEqual(menuOnly.state(), { plan: 'MENU_PLUS', once: ['ONLINE_MENU_QR'] });

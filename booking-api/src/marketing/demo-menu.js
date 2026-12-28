@@ -230,9 +230,9 @@ async function handleProspectFollowups(request, env, { now = Date.now() } = {}) 
     ...previewless.filter((r) => !seen.has(r.id) && seen.add(r.id)).map((r) => ({ kind: "no_preview", id: r.id, name: r.name, city: r.city, email: r.email, website: r.website, gaps_json: r.gaps_json, menu_url: r.menu_url, offer_code: r.offer_code }))
   ].slice(0, 50);
   // New pricing (owner, Nov 19, 2026): follow-ups quote the $149 setup and the plans, not the free plan.
-  // Holiday setup waiver (owner, Nov 23, 2026): no setup quoted through Dec 31; regular wording again on Jan 1 PT.
+  // No setup fee on any plan (owner, Dec 28, 2026).
   const price = setupWaiverOn()
-    ? "No $149 setup through Dec 31, just from $19.99/mo with MΞNU Plus (Pro $39/mo adds other languages, a tri-fold and table tents; Max $79/mo and we make your changes)"
+    ? "No setup fee, just from $19.99/mo with MΞNU Plus (Pro $39/mo adds other languages, a tri-fold and table tents; Max $79/mo and we make your changes)"
     : "$149 setup, then from $19.99/mo with MΞNU Plus (Pro $39/mo adds other languages, a tri-fold and table tents; Max $79/mo has no setup fee and we make your changes)";
   return json({ ok: true, prospects, price });
 }

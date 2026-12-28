@@ -182,9 +182,9 @@ async function buyAndPay(env, app, holder, { run, base, token, requestId, custom
   const orderId = opened2.body.order_id;
   test = await updateTest(env, test, { order_id: orderId });
   holder.current = test;
-  // The plan's own catalog price, never a typed number; the $149 setup is charged with Plus, free with Max.
+  // The plan's own catalog price, never a typed number; no plan has a setup fee.
   const cents = (await resolvePlan(run.plan, "MONTH", env, { requirePublic: false }))?.priceCents;
-  // Holiday setup waiver (Nov 20, 2026): no setup on any plan through Dec 31; ends by itself, same check as checkout.
+  // No setup fee on any plan (Dec 28, 2026), same check as checkout.
   const setupFree = run.setupFree || setupWaiverOn();
   const setupCents = setupFree ? 0 : MENU_PACKAGE_PRICING.setupCents;
   const order = await env.DB.prepare(`SELECT stripe_checkout_session_id, total_cents FROM orders WHERE id = ?`).bind(orderId).first();

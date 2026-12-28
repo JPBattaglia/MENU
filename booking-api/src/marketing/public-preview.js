@@ -46,7 +46,7 @@ import { completePrepaidHoliday } from "../checkout/session.js";
 import { frameAware, wantsJson, preflight } from "./framed.js";
 import { customizeAware, draftLogo, draftPage } from "./customize-form.js";
 import { sniffImage } from "../producers/website/intake.js";
-import { MENU_PACKAGE_PRICING, SETUP_WAIVER, setupWaiverOn } from "../checkout/quote.js";
+import { MENU_PACKAGE_PRICING, setupWaiverOn } from "../checkout/quote.js";
 import { getSiteCatalog } from "../checkout/catalog.js";
 import { pausedForSale } from "../lib/switches.js";
 import { signLinkToken, verifyLinkToken } from "../lib/links.js";
@@ -85,10 +85,9 @@ const firstYearCents = () => MENU_PACKAGE_PRICING.setupCents + MENU_PACKAGE_PRIC
 // MΞNU Plus monthly (migration 0065); the Start page and checkout use the catalog price.
 const PLUS_MONTH_CENTS = 1999;
 const plusLine = () => `from ${dollars(PLUS_MONTH_CENTS)}/mo`;
-// Holiday setup waiver (owner, Nov 23, 2026): while it is on, preview emails, the reminder and the rep showcase say
-// there is no setup through Dec 31 instead of quoting the $149 setup. Back to the regular wording on Jan 1 PT.
+// No setup fee on any plan (owner, Dec 28, 2026): preview emails, the reminder and the rep showcase say so.
 const setupLine = (now = Date.now()) => setupWaiverOn(now)
-  ? `no ${dollars(MENU_PACKAGE_PRICING.setupCents)} setup through ${SETUP_WAIVER.ends}, just ${plusLine()} with MΞNU Plus (Pro ${dollars(3900)}/mo adds languages, tri-fold and table tent; Max ${dollars(7900)}/mo, and we make your changes)`
+  ? `no setup fee, just ${plusLine()} with MΞNU Plus (Pro ${dollars(3900)}/mo adds languages, tri-fold and table tent; Max ${dollars(7900)}/mo, and we make your changes)`
   : `${dollars(MENU_PACKAGE_PRICING.setupCents)} setup, then ${plusLine()} with MΞNU Plus (Pro ${dollars(3900)}/mo adds languages, tri-fold and table tent; Max ${dollars(7900)}/mo, no setup fee, and we make your changes)`;
 const dollars = (cents) => `$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const cleanText = (value, max) => String(value || "").replace(/[\r\n\x00]/g, " ").trim().slice(0, max);
@@ -862,7 +861,7 @@ async function showcasePlans(env) {
     }
   } catch { /* keep the figures above */ }
   return { plus: dollars(cents.MENU_PLUS), pro: dollars(cents.MENU_PRO), max: dollars(cents.BUNDLE_PREMIUM),
-    setup: dollars(MENU_PACKAGE_PRICING.setupCents), waiverEnds: setupWaiverOn() ? SETUP_WAIVER.ends : "" };
+    setup: dollars(MENU_PACKAGE_PRICING.setupCents), noSetup: setupWaiverOn() };
 }
 
 async function handlePreviewShowcase(request, env, token, design, format, opts = {}) {

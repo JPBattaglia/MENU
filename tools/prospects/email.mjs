@@ -15,7 +15,7 @@ const SITE_COUNT = SITE_DESIGNS.length;
 // domain is a bulk-mail signal; a prospect's own preview link still identifies them.
 const WEBSITE = "https://menu-made.com/website-design";
 const ONLINE_MENU = "https://menu-made.com/online-menu";
-// Menus: a $149 setup, then MΞNU Plus from $19.99/mo, Pro $39 or Max $79 with no setup (owner, Nov 19, 2026: "no FREE");
+// Menus: no setup fee (owner, Dec 28, 2026), MΞNU Plus from $19.99/mo, Pro $39 or Max $79 (owner, Nov 19, 2026: "no FREE");
 // the website is $299 one time (Nov 6).
 const OFFERS = {
   ONLINE_MENU_QR: { name: "Online Menu + QR", url: ONLINE_MENU },
@@ -82,7 +82,7 @@ const builtFrom = (p) => (p.website ? "what's on your current site" : "your publ
 const SIGNATURE = "JP Battaglia\nMenu-made, San Francisco\n(415) 937-0669";
 const menuSubject = (p) => `${poss(p.name)} menu on a phone`;
 const siteSubject = (p) => `A website for ${p.name}`;
-const FREE_LINE = "Seeing it is free. To keep it live with its own link and QR code, it's a one-time $149 setup, then $19.99 a month, and you change prices or mark items sold out yourself.";
+const FREE_LINE = "Seeing it is free. To keep it live with its own link and QR code, it's $19.99 a month with no setup fee, and you change prices or mark items sold out yourself.";
 // Nov 25, 2026 (owner: "yes" to the outreach fixes after 266 emails, 0 replies): a first cold email asks only for a
 // reply, never for money. Prices come in the follow-up and the reply; the preview page shows them too.
 const FIRST_FREE_LINE = "Seeing it is free.";
@@ -129,7 +129,7 @@ export function buildFollowup(p) {
   return render(p, `Following up: ${menuSubject(p)}`, ["Hi again,",
     `Following up on the phone menu I made for ${p.name}. It's still here for a little while longer:`,
     p.url,
-    "To keep it live: a one-time $149 setup, then $19.99 a month with MΞNU Plus (your link, QR code, print menu and TV menu). For other languages, a tri-fold and table tents it's $39 a month, or $79 a month and I make every change for you with no setup fee.",
+    "To keep it live: $19.99 a month, no setup fee, with MΞNU Plus (your link, QR code, print menu and TV menu). For other languages, a tri-fold and table tents it's $39 a month, or $79 a month and I make every change for you.",
     "Anything you'd want changed first?"]);
 }
 

@@ -95,7 +95,7 @@ window.addEventListener("message",function(e){if(gone||!e.data)return;if(e.data.
 // which has no format to tap. Same wording as the plans page; prices from the catalog (plans, from public-preview.js).
 function plansHtml(plans) {
   if (!plans) return "";
-  const setup = plans.waiverEnds ? `no ${plans.setup} setup through ${plans.waiverEnds}` : `+ ${plans.setup} setup`;
+  const setup = plans.noSetup ? "no setup fee" : `+ ${plans.setup} setup`;
   const list = (items) => `<ul>${items.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>`;
   return `<h2>Three plans. Max does the work for you.</h2>
 <p>Each plan has everything in the one before it.</p>
