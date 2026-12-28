@@ -99,7 +99,7 @@ body.hybrid {
 .hy-steps { list-style: none; padding: 0; display: grid; gap: 12px; }
 .hy-step { width: 100%; display: flex; gap: 14px; align-items: center; text-align: left; font: inherit; background: var(--hy-card); border: 1px solid var(--hy-card-line); border-radius: var(--hy-radius); padding: 16px; color: var(--hy-ink); }
 .hy-step-pic { flex-wrap: wrap; overflow: hidden; }
-.hy-step-pic img { flex: 0 0 calc(100% + 32px); width: calc(100% + 32px); height: auto; margin: -16px -16px 0; padding: 12px 24px; box-sizing: border-box; background: radial-gradient(circle at 50% 45%, rgba(0,214,230,.38), rgba(0,214,230,0) 62%), linear-gradient(160deg, #003344, #01474f); }
+.hy-step-pic .mm-step-pic { flex: 0 0 calc(100% + 32px); width: calc(100% + 32px); margin: -16px -16px 0; padding: 12px 24px; box-sizing: border-box; background: radial-gradient(circle at 50% 45%, rgba(0,214,230,.38), rgba(0,214,230,0) 62%), linear-gradient(160deg, #003344, #01474f); }
 .hy-step-pic .hy-step-text { flex: 1; min-width: 0; }
 .hy-step-text { display: flex; flex-direction: column; gap: 2px; }
 .hy-step-text strong { font-family: var(--hy-display); font-size: 18px; }
@@ -550,3 +550,92 @@ html.hy-nye body.hy-xmas::before, html.hy-nye body.hy-xmas::after, html.hy-nye:h
 .hy-plan-pic { display: block; width: 100%; height: auto; box-sizing: border-box; margin-bottom: 8px; padding: 10px; border-radius: 12px; background: radial-gradient(circle at 50% 45%, rgba(0,214,230,.4), rgba(0,214,230,0) 64%), linear-gradient(160deg, #003344, #01474f); }
 .hy-plan-pic-pro { background: radial-gradient(circle at 50% 45%, rgba(255,150,110,.42), rgba(255,150,110,0) 64%), linear-gradient(160deg, #2a1b2c, #4b2a33); }
 .hy-plan-pic-max { background: radial-gradient(circle at 50% 45%, rgba(246,221,163,.4), rgba(246,221,163,0) 64%), linear-gradient(160deg, #1f2a1c, #4a3d17); }
+
+/* Three steps, moving (owner, Dec 28, 2026: "make the 3 steps images in the home page more animated"). Each picture is
+   made of separate pieces (tools/home-steps/make.mjs) placed on an 880 x 600 board; --u is one unit of it. With nothing
+   playing the pieces rest as the finished picture, which is also what visitors who ask for less motion see.
+   The same block is in main.css and app-shell/www/app.css. */
+.mm-anim { --u: calc(100cqw / 880); container-type: inline-size; position: relative; width: 100%; max-width: 440px; aspect-ratio: 880 / 600; margin: 0 auto; }
+.mm-anim > * { position: absolute; box-sizing: border-box; margin: 0; }
+.mm-step-pic .mm-anim img { display: block; max-width: none; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+.mm-an-paper { left: calc(256 * var(--u)); top: calc(44 * var(--u)); width: calc(368 * var(--u)); height: calc(512 * var(--u)); rotate: -4deg; overflow: hidden; box-shadow: 0 calc(26 * var(--u)) calc(50 * var(--u)) rgba(0,0,0,.45); }
+.mm-an-paper img { width: 100%; }
+.mm-an-read { position: absolute; inset: 0; background: linear-gradient(rgba(0,214,230,.1), rgba(0,214,230,.34)); transform: scaleY(0); transform-origin: 50% 0; }
+.mm-an-frame { inset: calc(20 * var(--u)) calc(196 * var(--u)); }
+.mm-an-frame i { position: absolute; width: calc(52 * var(--u)); height: calc(52 * var(--u)); border: calc(6 * var(--u)) solid #00d6e6; }
+.mm-an-frame i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: calc(16 * var(--u)); }
+.mm-an-frame i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: calc(16 * var(--u)); }
+.mm-an-frame i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: calc(16 * var(--u)); }
+.mm-an-frame i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: calc(16 * var(--u)); }
+.mm-an-scan { left: calc(206 * var(--u)); right: calc(206 * var(--u)); top: calc(296 * var(--u)); height: calc(5 * var(--u)); border-radius: 9px; background: #00d6e6; box-shadow: 0 0 calc(24 * var(--u)) calc(6 * var(--u)) rgba(0,214,230,.7); }
+.mm-an-chip { display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(13 * var(--u)) calc(24 * var(--u)); border-radius: 99px; background: #fff; color: #0b3b2a; font: 700 calc(29 * var(--u))/1.2 Arial, Helvetica, sans-serif; white-space: nowrap; box-shadow: 0 calc(8 * var(--u)) calc(22 * var(--u)) rgba(0,0,0,.42); }
+.mm-an-chip i { width: calc(17 * var(--u)); height: calc(17 * var(--u)); border-radius: 50%; background: #17b26a; }
+.mm-an-found { right: calc(96 * var(--u)); bottom: calc(74 * var(--u)); }
+.mm-an-phone { left: calc(316 * var(--u)); top: calc(42 * var(--u)); width: calc(248 * var(--u)); height: calc(501 * var(--u)); padding: calc(7 * var(--u)); border-radius: calc(34 * var(--u)); background: #0b1218; box-shadow: 0 0 0 calc(2 * var(--u)) #3b4a55, 0 calc(26 * var(--u)) calc(50 * var(--u)) rgba(0,0,0,.45); }
+.mm-an-scr { position: relative; display: block; width: 100%; height: 100%; border-radius: calc(27 * var(--u)); overflow: hidden; }
+.mm-an-scr img { width: 100%; }
+.mm-an-scr img + img { position: absolute; left: 0; top: 0; opacity: 0; }
+.mm-an-ring { position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 calc(5 * var(--u)) #00d6e6, 0 0 calc(60 * var(--u)) rgba(0,214,230,.55); }
+.mm-an-p1 { z-index: 1; transform: translate(calc(-214 * var(--u)), calc(14 * var(--u))) rotate(-9deg) scale(.855); }
+.mm-an-p2 { z-index: 1; transform: translate(calc(214 * var(--u)), calc(14 * var(--u))) rotate(9deg) scale(.855); }
+.mm-an-p3 { z-index: 3; }
+.mm-an-tick { z-index: 4; left: calc(522 * var(--u)); top: calc(20 * var(--u)); width: calc(66 * var(--u)); height: calc(66 * var(--u)); padding: calc(12 * var(--u)); border-radius: 50%; background: #00d6e6; box-shadow: 0 calc(8 * var(--u)) calc(20 * var(--u)) rgba(0,0,0,.4); }
+.mm-an-tick svg { display: block; width: 100%; height: 100%; fill: none; stroke: #003344; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.mm-an-p4 { left: calc(150 * var(--u)); z-index: 2; rotate: -4deg; }
+.mm-an-tent { left: calc(462 * var(--u)); top: calc(150 * var(--u)); width: calc(288 * var(--u)); filter: drop-shadow(0 calc(18 * var(--u)) calc(20 * var(--u)) rgba(0,0,0,.35)); }
+.mm-an-tent img { width: 100%; }
+.mm-an-beam { left: calc(514 * var(--u)); top: calc(322 * var(--u)); width: calc(184 * var(--u)); height: calc(5 * var(--u)); border-radius: 9px; background: #00d6e6; box-shadow: 0 0 calc(22 * var(--u)) calc(6 * var(--u)) rgba(0,214,230,.75); opacity: 0; }
+.mm-an-live { left: calc(330 * var(--u)); top: calc(22 * var(--u)); z-index: 4; }
+.mm-an-fix { left: calc(52 * var(--u)); bottom: calc(40 * var(--u)); z-index: 4; opacity: 0; }
+.mm-an-pause { display: flex; width: fit-content; min-height: 44px; margin: 18px auto 0; padding: 8px 20px; align-items: center; border: 1px solid rgba(95,242,255,.5); border-radius: 99px; background: none; color: #5ff2ff; font: inherit; font-size: 1rem; cursor: pointer; }
+.mm-an-pause:hover { background: rgba(0,214,230,.14); }
+.mm-an-pause:focus-visible { outline: 3px solid #f6dda3; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .mm-an-pause { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .mm-playing .mm-anim * { animation-duration: 9s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  .mm-playing .mm-anim:not(.is-seen) * { animation-play-state: paused; }
+  .mm-playing .mm-an-paper { animation-name: mm-an-paper; }
+  .mm-playing .mm-an-read { animation-name: mm-an-read; }
+  .mm-playing .mm-an-frame { animation-name: mm-an-frame; }
+  .mm-playing .mm-an-scan { animation-name: mm-an-scan; }
+  .mm-playing .mm-an-found { animation-name: mm-an-found; }
+  .mm-playing .mm-an-p1 { animation-name: mm-an-p1; } .mm-playing .mm-an-p2 { animation-name: mm-an-p2; } .mm-playing .mm-an-p3 { animation-name: mm-an-p3; }
+  .mm-playing .mm-an-ring, .mm-playing .mm-an-tick { animation-name: mm-an-ring; } .mm-playing .mm-an-tick { animation-name: mm-an-tick; }
+  .mm-playing .mm-anim-live * { animation-duration: 11s; }
+  .mm-playing .mm-an-tent { animation-name: mm-an-tent; } .mm-playing .mm-an-beam { animation-name: mm-an-beam; }
+  .mm-playing .mm-an-p4 { animation-name: mm-an-p4; } .mm-playing .mm-an-p4 .mm-an-scr img { animation-name: mm-an-scroll; } .mm-playing .mm-an-p4 .mm-an-scr img + img { animation-name: mm-an-changed; }
+  .mm-playing .mm-an-live { animation-name: mm-an-live; } .mm-playing .mm-an-fix { animation-name: mm-an-fix; }
+  .mm-playing .mm-anim .mm-an-live i { animation: mm-an-dot 1.8s ease-out infinite; }
+}
+@keyframes mm-an-paper { 0% { opacity: 0; transform: translateY(40%) rotate(7deg); } 9%, 91% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-34%) rotate(-3deg); } }
+@keyframes mm-an-read { 0%, 20% { transform: scaleY(0); opacity: 1; } 52% { transform: scaleY(1); opacity: 1; } 62%, 100% { transform: scaleY(1); opacity: 0; } }
+@keyframes mm-an-frame { 0%, 8% { opacity: 0; transform: scale(1.22); } 17%, 86% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: scale(1.1); } }
+@keyframes mm-an-scan { 0%, 16% { opacity: 0; transform: translateY(calc(-256 * var(--u))); } 20% { opacity: 1; transform: translateY(calc(-256 * var(--u))); } 52% { opacity: 1; transform: translateY(calc(256 * var(--u))); } 57%, 100% { opacity: 0; transform: translateY(calc(256 * var(--u))); } }
+@keyframes mm-an-found { 0%, 56% { opacity: 0; transform: scale(.5); } 61% { opacity: 1; transform: scale(1.1); } 65%, 89% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; transform: none; } }
+@keyframes mm-an-p1 {
+  0%, 17% { transform: none; z-index: 3; }
+  26%, 45% { transform: translate(calc(-214 * var(--u)), calc(14 * var(--u))) rotate(-9deg) scale(.855); z-index: 2; }
+  46% { z-index: 1; }
+  54%, 91% { transform: translate(calc(214 * var(--u)), calc(14 * var(--u))) rotate(9deg) scale(.855); z-index: 1; }
+  96% { z-index: 3; } 100% { transform: none; z-index: 3; } }
+@keyframes mm-an-p2 {
+  0%, 17% { transform: translate(calc(214 * var(--u)), calc(14 * var(--u))) rotate(9deg) scale(.855); z-index: 1; }
+  22% { z-index: 3; } 26%, 45% { transform: none; z-index: 3; }
+  50% { z-index: 2; } 54%, 91% { transform: translate(calc(-214 * var(--u)), calc(14 * var(--u))) rotate(-9deg) scale(.855); z-index: 2; }
+  92% { z-index: 1; } 100% { transform: translate(calc(214 * var(--u)), calc(14 * var(--u))) rotate(9deg) scale(.855); z-index: 1; } }
+@keyframes mm-an-p3 {
+  0%, 17% { transform: translate(calc(-214 * var(--u)), calc(14 * var(--u))) rotate(-9deg) scale(.855); z-index: 2; }
+  18% { z-index: 1; } 26%, 45% { transform: translate(calc(214 * var(--u)), calc(14 * var(--u))) rotate(9deg) scale(.855); z-index: 1; }
+  50% { z-index: 3; } 54%, 91% { transform: none; z-index: 3; }
+  96% { z-index: 2; } 100% { transform: translate(calc(-214 * var(--u)), calc(14 * var(--u))) rotate(-9deg) scale(.855); z-index: 2; } }
+@keyframes mm-an-ring { 0%, 58% { opacity: 0; } 63%, 88% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes mm-an-tick { 0%, 60% { opacity: 0; transform: scale(.3); } 65% { opacity: 1; transform: scale(1.18); } 69%, 88% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; transform: scale(.6); } }
+@keyframes mm-an-tent { 0% { opacity: 0; transform: translateY(16%); } 6%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes mm-an-beam { 0%, 7% { opacity: 0; transform: translateY(calc(-88 * var(--u))); } 9% { opacity: 1; transform: translateY(calc(-88 * var(--u))); } 14% { transform: translateY(calc(88 * var(--u))); } 19% { opacity: 1; transform: translateY(calc(-88 * var(--u))); } 21%, 100% { opacity: 0; transform: translateY(calc(-88 * var(--u))); } }
+@keyframes mm-an-p4 { 0%, 19% { opacity: 0; transform: translate(calc(330 * var(--u)), calc(34 * var(--u))) scale(.12) rotate(14deg); } 22% { opacity: 1; } 28% { opacity: 1; transform: scale(1.03); } 31%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes mm-an-live { 0%, 31% { opacity: 0; transform: scale(.4); } 34% { opacity: 1; transform: scale(1.1); } 37%, 94% { opacity: 1; transform: none; } 99%, 100% { opacity: 0; transform: none; } }
+@keyframes mm-an-scroll { 0%, 40% { transform: none; } 54%, 100% { transform: translateY(calc(-262 * var(--u))); } }
+@keyframes mm-an-changed { 0%, 40% { transform: none; opacity: 0; } 54%, 61% { transform: translateY(calc(-262 * var(--u))); opacity: 0; } 64%, 100% { transform: translateY(calc(-262 * var(--u))); opacity: 1; } }
+@keyframes mm-an-fix { 0%, 62% { opacity: 0; transform: scale(.5); } 66% { opacity: 1; transform: scale(1.1); } 69%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: none; } }
+@keyframes mm-an-dot { 0% { box-shadow: 0 0 0 0 rgba(23,178,106,.6); } 70%, 100% { box-shadow: 0 0 0 calc(16 * var(--u)) rgba(23,178,106,0); } }
+.hy-step-pic .mm-an-tick { display: grid; place-items: center; padding: 0; color: #003344; font: 700 calc(44 * var(--u))/1 Arial, sans-serif; }

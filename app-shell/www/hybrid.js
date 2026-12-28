@@ -24,6 +24,35 @@
     expand: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"
   };
   var STEP_PICS = ["upload", "design", "live"];
+  // One of the moving step pictures (app.css .mm-anim; the website's index.html has the same pieces). Each entry is
+  // [class, children]; a name ending in ".webp" is a picture.
+  var STEP_PIECES = {
+    upload: [["mm-an-paper", ["paper.webp", ["mm-an-read"]]], ["mm-an-frame", [[""], [""], [""], [""]]], ["mm-an-scan"], ["mm-an-chip mm-an-found", [[""], "9 dishes found"]]],
+    design: [["mm-an-phone mm-an-p1", [["mm-an-scr", ["diner.webp"]]]], ["mm-an-phone mm-an-p2", [["mm-an-scr", ["garden.webp"]]]], ["mm-an-phone mm-an-p3", [["mm-an-ring"], ["mm-an-scr", ["night.webp"]]]], ["mm-an-tick", ["\u2713"]]],
+    live: [["mm-an-tent", ["tent.webp"]], ["mm-an-beam"], ["mm-an-phone mm-an-p4", [["mm-an-scr", ["night.webp", "night-changed.webp"]]]], ["mm-an-chip mm-an-live", [[""], "Live"]], ["mm-an-chip mm-an-fix", [[""], "Turkey Club is now $16"]]]
+  };
+  function stepPic(name) {
+    var wrap = document.createElement("div"), board = document.createElement("div");
+    wrap.className = "mm-step-pic"; board.className = "mm-anim mm-anim-" + name; wrap.setAttribute("aria-hidden", "true"); wrap.appendChild(board);
+    (function add(to, list) {
+      list.forEach(function (x) {
+        if (typeof x === "string" && /\.webp$/.test(x)) { var img = document.createElement("img"); img.src = "https://menu-made.com/assets/steps/parts/" + x; img.alt = ""; img.loading = "lazy"; to.appendChild(img); return; }
+        if (typeof x === "string") { to.appendChild(document.createTextNode(x)); return; }
+        var n = document.createElement(x[1] ? "span" : "i"); if (x[0]) n.className = x[0]; if (x[1]) add(n, x[1]); to.appendChild(n);
+      });
+    })(board, STEP_PIECES[name]);
+    return wrap;
+  }
+  // Plays them while on screen, with a Pause button; still for people who ask for less motion.
+  function playSteps(box, list) {
+    if (!("IntersectionObserver" in window) || !list.querySelector(".mm-anim") || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    var see = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle("is-seen", e.isIntersecting); }); }, { threshold: 0.25 });
+    [].forEach.call(list.querySelectorAll(".mm-anim"), function (a) { see.observe(a); });
+    list.classList.add("mm-playing");
+    var b = document.createElement("button"); b.type = "button"; b.className = "mm-an-pause"; b.textContent = "Pause animation";
+    b.addEventListener("click", function () { b.textContent = list.classList.toggle("mm-playing") ? "Pause animation" : "Play animation"; });
+    box.appendChild(b);
+  }
   var LABELS = { home: "Home", preview: "Preview", plans: "Pricing", account: "Account", shop: "Shop", work: "Work", rewards: "Rewards", cart: "Cart", ideas: "Ideas" };
 
   var t, cfg, data, root, screen, current = null, currentOpts = {}, interval = "month", chosenPlan = null, filter = "all", query = "";
@@ -956,17 +985,16 @@
       var list = el("ol", "hy-steps");
       (data.steps || []).forEach(function (step, i) {
         var li = el("li"); var b = el("div", "hy-step");
-        // The same three pictures as the website's home page (Dec 28, 2026).
+        // The same three moving pictures as the website's home page (Dec 28, 2026).
         if (data.steps.length === STEP_PICS.length) {
           b.className += " hy-step-pic";
-          var pic = el("img"); pic.src = "https://menu-made.com/assets/steps/" + STEP_PICS[i] + ".webp"; pic.alt = ""; pic.width = 880; pic.height = 600; pic.loading = "lazy";
-          pic.addEventListener("error", function () { pic.remove(); }); b.appendChild(pic);
+          b.appendChild(stepPic(STEP_PICS[i]));
         }
         b.appendChild(el("span", "hy-num", String(i + 1)));
         var txt = el("span", "hy-step-text"); txt.appendChild(el("strong", null, step.title)); txt.appendChild(el("span", "hy-muted", step.text));
         b.appendChild(txt); li.appendChild(b); list.appendChild(li);
       });
-      s.appendChild(list);
+      s.appendChild(list); playSteps(s, list);
       s.appendChild(el("h3", "hy-label", "Need the whole website?"));
       s.appendChild(el("p", "hy-muted hy-show-note", "One sample cafe in 12 designs. Open one and tap around."));
       var sites = el("div", "hy-strip hy-sites");
