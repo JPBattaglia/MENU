@@ -3533,3 +3533,40 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .mm-project-sheet { max-width: 480px; padding: 0; }
 .mm-project-sheet .mm-show-desktop .mm-show-screen { aspect-ratio: 4 / 4.6; }
 @media (max-width: 900px) { .mm-project { padding: 56px 0; } .mm-project-in, .mm-project:nth-of-type(even) .mm-project-in { grid-template-columns: minmax(0, 1fr); gap: 34px; } .mm-project:nth-of-type(even) .mm-project-copy { order: 0; } }
+
+/* ===== Pricing: pictures of what each plan makes (owner, Dec 28, 2026; tools/plan-pictures/make.mjs) ===== */
+.mm-plan-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mm-plan-cards .mm-bundle { overflow: visible; }
+.mm-plan-pic { margin: -10px -8px 14px; border-radius: 14px; }
+.mm-plan-pic img, .mm-exhibit-pic img { display: block; width: 100%; height: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.mm-plan-pic-plus, .mm-plan-pic-pro, .mm-plan-pic-max { padding: 12px 8px; background: radial-gradient(circle at 50% 45%, rgba(0,214,230,.4), rgba(0,214,230,0) 64%), linear-gradient(160deg, #003344, #01474f); }
+.mm-plan-pic-pro { background: radial-gradient(circle at 50% 45%, rgba(255,150,110,.42), rgba(255,150,110,0) 64%), linear-gradient(160deg, #2a1b2c, #4b2a33); }
+.mm-plan-pic-max { background: radial-gradient(circle at 50% 45%, rgba(246,221,163,.4), rgba(246,221,163,0) 64%), linear-gradient(160deg, #1f2a1c, #4a3d17); }
+.mm-exhibit-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 54px 0 22px; color: #fff; font-size: 1.35em; }
+.mm-exhibit-plan span { padding: 7px 18px; border-radius: 99px; background: var(--brand); color: #003344; font-size: .85em; font-weight: 700; }
+.mm-exhibit-grid { display: grid; gap: 24px; }
+.mm-exhibit-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mm-exhibit-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mm-exhibit { margin: 0; }
+.mm-exhibit-pic { padding: 18px; border: 1px solid rgba(95,242,255,.25); border-radius: 20px; background: radial-gradient(circle at 50% 45%, rgba(0,214,230,.3), rgba(0,214,230,0) 66%), linear-gradient(160deg, #003344, #01474f); overflow: hidden; }
+.mm-exhibit-pic img { transition: transform .35s ease; }
+.mm-exhibit:hover .mm-exhibit-pic img { transform: scale(1.03); }
+.mm-exhibit-3 .mm-exhibit-pic { background: radial-gradient(circle at 50% 45%, rgba(255,150,110,.34), rgba(255,150,110,0) 66%), linear-gradient(160deg, #2a1b2c, #4b2a33); border-color: rgba(255,180,150,.3); }
+.mm-exhibit figcaption { margin-top: 14px; color: var(--muted); line-height: 1.5; }
+.mm-exhibit figcaption strong { display: block; margin-bottom: 3px; color: #fff; font-size: 1.15em; }
+.mm-exhibit-wide { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.mm-exhibit-wide .mm-exhibit-pic { background: radial-gradient(circle at 50% 45%, rgba(246,221,163,.34), rgba(246,221,163,0) 66%), linear-gradient(160deg, #1f2a1c, #4a3d17); border-color: rgba(246,221,163,.35); }
+.mm-exhibit-wide .mm-checks li { margin-bottom: 14px; line-height: 1.5; }
+.mm-site-offer { --show-accent: #f6dda3; background: linear-gradient(135deg, #10141f, #2b1839 60%, #10141f); }
+.mm-site-offer-in { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 54px; align-items: center; margin-bottom: 54px; }
+.mm-site-offer-in h2 { margin: 0 0 12px; }
+.mm-site-offer-in .hero-actions { margin-top: 24px; }
+.mm-site-fan { position: relative; aspect-ratio: 16 / 11; }
+.mm-site-fan img { position: absolute; width: 66%; height: 62%; object-fit: cover; object-position: top; margin: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; box-shadow: 0 24px 50px rgba(0,0,0,.5); }
+.mm-site-fan img:nth-child(1) { left: 0; top: 0; }
+.mm-site-fan img:nth-child(2) { right: 0; top: 16%; }
+.mm-site-fan img:nth-child(3) { left: 12%; bottom: 0; }
+@media (max-width: 960px) { .mm-plan-cards { grid-template-columns: minmax(0, 560px); justify-content: center; } .mm-exhibit-wide, .mm-site-offer-in { grid-template-columns: minmax(0, 1fr); gap: 30px; } }
+@media (max-width: 640px) { .mm-exhibit-2, .mm-exhibit-3 { grid-template-columns: minmax(0, 1fr); } .mm-exhibit-pic { padding: 10px; } }
+@media (prefers-reduced-motion: reduce) { .mm-exhibit-pic img { transition: none; } .mm-exhibit:hover .mm-exhibit-pic img { transform: none; } }
+.mm-page-hero:has(+ #bundles) .container { max-width: 1120px; }
