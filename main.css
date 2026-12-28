@@ -3628,12 +3628,13 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .mm-how-num { box-shadow: 0 10px 22px rgba(0,0,0,.35); }
 @media (max-width: 620px) { .mm-how { padding: 70px 0 104px; border-radius: 30px 30px 0 0; } .mm-how-head { min-height: 0; } .mm-ghost { top: 12%; right: -8%; } .mm-how + .menu-faq { border-radius: 30px 30px 0 0; } }
 @media (prefers-reduced-motion: reduce) { .mm-cal section { transition: none; } .mm-cal section:hover { transform: none; } }
-/* The scroll movement itself, run by the browser's own scrolling (depth.js sets --d and adds .mm-glide). */
+/* The scroll movement itself, run by the browser's own scrolling (depth.js sets --d and adds .mm-glide).
+   --far is the strength: kept low so it is only barely noticeable (owner, Dec 28, 2026). */
 @supports (animation-timeline: view()) {
   @keyframes mm-depth { from { translate: 0 calc(var(--d) * var(--far) * 1px); } to { translate: 0 calc(var(--d) * var(--far) * -1px); } }
-  .mm-glide [data-depth-section] { --far: .75; view-timeline: --mm-section block; }
+  .mm-glide [data-depth-section] { --far: .24; view-timeline: --mm-section block; }
   .mm-glide .mm-scene { view-timeline: --mm-scene block; }
-  .mm-glide .mm-ghost { --far: 1; animation: mm-depth linear both; animation-timeline: --mm-section; }
+  .mm-glide .mm-ghost { --far: .3; animation: mm-depth linear both; animation-timeline: --mm-section; }
   .mm-glide .mm-scene [data-depth] { animation: mm-depth linear both; animation-timeline: --mm-scene; }
-  @media (max-width: 620px) { .mm-glide [data-depth-section] { --far: .42; } .mm-glide .mm-ghost { --far: .6; } }
+  @media (max-width: 620px) { .mm-glide [data-depth-section] { --far: .16; } .mm-glide .mm-ghost { --far: .2; } }
 }

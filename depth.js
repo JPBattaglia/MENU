@@ -1,5 +1,5 @@
 // Depth on scroll (owner, Dec 28, 2026: "add in some dimension like parallax into the sections", then "a little
-// smoother as it scrolls"). Anything with data-depth="N" moves up to N pixels as its section crosses the screen: high
+// smoother as it scrolls"). Anything with data-depth="N" moves as its section crosses the screen, up to about a third of N pixels: high
 // numbers feel close, negative ones far away.
 //   - Browsers with scroll-driven animations: main.css (.mm-glide) moves the layers inside the browser's own scrolling,
 //     so they never lag behind it. This file only hands each layer its distance.
@@ -20,7 +20,7 @@
 
   // Places are measured once and after the page changes size, never while scrolling.
   function measure() {
-    vh = window.innerHeight; k = window.innerWidth < 621 ? .55 : 1;
+    vh = window.innerHeight; k = window.innerWidth < 621 ? .2 : .32;
     groups.forEach(function (g) { var r = g.scene.getBoundingClientRect(); g.mid = r.top + window.pageYOffset + r.height / 2; });
     wake();
   }
@@ -39,7 +39,7 @@
       if (Math.abs(g.tx - g.mx) + Math.abs(g.ty - g.my) > .001) busy = true;
       g.layers.forEach(function (l) {
         if (!glide) l.el.style.translate = '0 ' + (g.at * l.d * k).toFixed(3) + 'px';
-        if (l.lean) l.el.style.transform = 'translate3d(' + (g.mx * l.d * .22).toFixed(3) + 'px,' + (g.my * l.d * .14).toFixed(3) + 'px,0)';
+        if (l.lean) l.el.style.transform = 'translate3d(' + (g.mx * l.d * .07).toFixed(3) + 'px,' + (g.my * l.d * .045).toFixed(3) + 'px,0)';
       });
     });
     if (busy) requestAnimationFrame(frame); else running = false;
