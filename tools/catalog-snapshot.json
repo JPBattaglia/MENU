@@ -192,7 +192,7 @@
         "max_pages": 50,
         "setup_cents": 14900,
         "setup_waiver": {
-          "ends": "Dec 31"
+          "ends": null
         }
       },
       "on_sale": true,

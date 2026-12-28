@@ -180,8 +180,8 @@ test('site catalog lists every plan with monthly and annual prices, bundle conte
     assert.equal(by.ONLINE_MENU_QR.on_sale, true);
     assert.equal(by.ONLINE_MENU_QR.kind, 'ONE_TIME');
     // Holiday setup waiver (owner, Nov 20, 2026): set through Dec 31, 2026 PT, null after.
-    const waiverOn = Date.now() <= Date.parse('2026-12-31T23:59:59-08:00');
-    assert.deepEqual(by.ONLINE_MENU_QR.menu_package, { setup_cents: 14900, hosting_first_year_cents: 0, included_pages: 3, additional_page_cents: 2000, max_pages: 50, setup_waiver: waiverOn ? { ends: 'Dec 31' } : null });
+    const waiverOn = true; // no setup fee on any plan (owner, Dec 28, 2026)
+    assert.deepEqual(by.ONLINE_MENU_QR.menu_package, { setup_cents: 14900, hosting_first_year_cents: 0, included_pages: 3, additional_page_cents: 2000, max_pages: 50, setup_waiver: waiverOn ? { ends: null } : null });
     h.env.DB.raw.prepare(`UPDATE offers SET is_public = 1 WHERE code = 'BUNDLE_STARTER'`).run();
     const after = Object.fromEntries((await (await h.call('/api/catalog')).json()).offers.map((o) => [o.code, o]));
     assert.equal(after.BUNDLE_STARTER.on_sale, true);
@@ -689,7 +689,7 @@ test('Plus, Pro and Max (owner, Nov 19, 2026): $149 setup with Plus ($19.99) and
     assert.equal(by.ONLINE_MENU_QR.price_cents, 14900);
 
     // Holiday setup waiver (owner, Nov 20, 2026): through Dec 31, 2026 PT the setup is also free on Plus and Pro.
-    const waiverOn = Date.now() <= Date.parse('2026-12-31T23:59:59-08:00');
+    const waiverOn = true; // no setup fee on any plan (owner, Dec 28, 2026)
     const plus = await h.checkout({ items: [{ key: 'MENU_PLUS' }, { key: 'ONLINE_MENU_QR' }], interval: 'month', menu_pages: 3, customer: buyer });
     assert.equal(plus.status, 200, JSON.stringify(plus.body));
     let p = h.stripe.sessions.at(-1).params;

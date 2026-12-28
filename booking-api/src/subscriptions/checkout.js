@@ -142,14 +142,13 @@ async function buildSubscriptionCart(itemsInput, data, env, environment) {
       for (const item of normalizedItems) {
         if (!item.menuPackage || !plan) continue;
         item.extraMetadata = { ...(item.extraMetadata || {}), plan_hosted: plan.offerCode };
-        // Holiday setup waiver (owner, Nov 20, 2026): through Dec 31 PT the $149 setup is also free on Plus and Pro.
+        // No setup fee on Plus or Pro either (owner, Dec 28, 2026).
         // Extra pages are still charged; a $0 line stays off Stripe as with Max.
-        const holidayWaiver = anyPlan && setupWaiverOn();
-        if (!max && !holidayWaiver) continue;
+        const noSetup = anyPlan && setupWaiverOn();
+        if (!max && !noSetup) continue;
         const waived = Math.min(item.priceCents, MENU_PACKAGE_PRICING.setupCents);
         item.priceCents -= waived;
-        const reason = max ? plan.offerName : `Holiday setup waiver (${plan.offerName})`;
-        item.menuPackage = { ...item.menuPackage, waived_cents: waived, waived_reason: reason, total_cents: item.priceCents };
+        item.menuPackage = { ...item.menuPackage, waived_cents: waived, waived_reason: plan.offerName, total_cents: item.priceCents };
         item.extraMetadata = { ...item.extraMetadata, setup_waived_cents: waived };
       }
     },

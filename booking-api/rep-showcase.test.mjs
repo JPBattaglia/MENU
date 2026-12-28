@@ -152,12 +152,12 @@ test('buying: the list of formats ends with a phone checkout QR and a tablet che
   const hub = await (await get(`/api/menu-preview/showcase/${TOKEN}/garden`)).text();
   assert.ok(hub.includes(`/api/menu-preview/choose/${TOKEN}/garden`), 'checkout keeps the design on screen');
   assert.match(hub, /Scan with your phone to sign up/);
-  assert.match(hub, setupWaiverOn() ? /no \$149 setup through Dec 31, just from \$19\.99\/mo with MΞNU Plus/ : /\$149 setup, then from \$19\.99\/mo with MΞNU Plus/);
+  assert.match(hub, setupWaiverOn() ? /no setup fee, just from \$19\.99\/mo with MΞNU Plus/ : /\$149 setup, then from \$19\.99\/mo with MΞNU Plus/);
   assert.match(hub, /Pro &amp; Max/, 'the tri-fold, table tent and languages are marked Pro');
   // Owner, Dec 16, 2026: Pro and Max are not the same; the plans sit side by side and Max shows what it adds.
   assert.match(hub, /<section class="plan"><h3>MΞNU Pro<\/h3><p class="cost"><b>\$39\/mo<\/b>[^<]*<\/p><p class="adds">Everything in Plus, and:<\/p><ul><li>Your menu in other languages<\/li><li>Tri-fold menu<\/li><li>QR table tents<\/li><\/ul>/);
   assert.match(hub, /<section class="plan max"><span class="tag">We do the work<\/span><h3>MΞNU Max<\/h3><p class="cost"><b>\$79\/mo<\/b> no setup fee<\/p><p class="adds">Everything in Pro, and:<\/p><ul><li>We make your menu changes for you<\/li>[\s\S]*Replies to your Google reviews[\s\S]*Accessibility checks of your website/);
-  assert.match(hub, setupWaiverOn() ? /<b>\$19\.99\/mo<\/b> no \$149 setup through Dec 31/ : /<b>\$19\.99\/mo<\/b> \+ \$149 setup/);
+  assert.match(hub, setupWaiverOn() ? /<b>\$19\.99\/mo<\/b> no setup fee/ : /<b>\$19\.99\/mo<\/b> \+ \$149 setup/);
   assert.match(hub, /\.plan\.max\{background:linear-gradient\(180deg,#0a7b85,#086871\);color:#fff;border:1px solid cyan/, 'the Max card in the site\'s own card colors');
   assert.ok(!/Start free|name="email"/.test(hub), 'no free plan');
   assert.ok(!hub.includes('rep-inbox@'), 'your inbox is not shown as their email');

@@ -81,8 +81,8 @@ let checkoutInFlight = false;
 const startParams = new URLSearchParams(location.search);
 let hasOwnMenu = startParams.get('have') === 'menu';
 const hasOwnSite = startParams.get('have') === 'site';
-// New pricing (owner, Nov 19, 2026): a $149 setup, then MΞNU Plus ($19.99/mo), MΞNU Pro (MENU_PRO, $39/mo) or MΞNU Max
-// (BUNDLE_PREMIUM, $79/mo, no setup fee). All three include MENU_PLUS; Max includes MENU_CARE. No free plan.
+// New pricing (owner, Nov 19, 2026): MΞNU Plus ($19.99/mo), MΞNU Pro (MENU_PRO, $39/mo) or MΞNU Max
+// (BUNDLE_PREMIUM, $79/mo). All three include MENU_PLUS; Max includes MENU_CARE. No free plan.
 const PLUS = 'MENU_PLUS';
 const PRO = 'MENU_PRO';
 const MENU_PLANS = [PLUS, PRO];
@@ -96,7 +96,7 @@ function bringMenu() {
   if (!(plus || planIncludes('MENU_CARE')) || order.once.has(MENU) || order.once.has(HOLIDAY) || hasOwnMenu || !sellable(offer(MENU))) return;
   order.once.add(MENU);
   menuNote = menuIncluded()
-    ? `Your plan starts with your menu online, so Online Menu + QR was added; its setup is ${planIncludes('MENU_CARE') ? 'free with MΞNU Max' : `free through ${setupWaiver()?.ends || 'Dec 31'} (holiday special)`}. Already have a menu with us? Remove it.`
+    ? `Your plan starts with your menu online, so Online Menu + QR was added; with no setup fee. Already have a menu with us? Remove it.`
     : 'Your plan starts with your menu online, so Online Menu + QR was added with its one-time setup. Already have a menu with us? Remove it.';
 }
 let uploadedDocumentRequest = null;
@@ -163,11 +163,10 @@ function menuQuote() {
   const baseCents = free ? 0 : pkg.setup_cents + pkg.hosting_first_year_cents;
   return { pages, extraPages, extrasCents, totalCents: baseCents + extrasCents, free, pkg };
 }
-// The $149 setup is free with MΞNU Max (owner, Nov 19, 2026: "waived at max"), monthly or yearly. Holiday setup waiver
-// (owner, Nov 20, 2026): through Dec 31 PT it is also free on Plus and Pro; the catalog's setup_waiver is null after that.
+// No setup fee on any plan (owner, Dec 28, 2026): the catalog says so with setup_waiver on Plus and Pro.
 function setupWaiver() { return offer(MENU)?.menu_package?.setup_waiver || null; }
 function menuIncluded() { return planIncludes('MENU_CARE') || Boolean(setupWaiver() && planIncludes(PLUS)); }
-function menuFreeLabel() { return planIncludes('MENU_CARE') ? 'Free with MΞNU Max' : `Free through ${setupWaiver()?.ends || 'Dec 31'}`; }
+function menuFreeLabel() { return 'Included with your plan'; }
 
 // The plan the checkout will start. A Website Package bought without a plan starts Website Care on a trial.
 function effectivePlan() {
@@ -253,7 +252,7 @@ function lineFor(code, kind) {
     small.textContent = Catalog.label(o, interval()) + (interval() === 'year' ? ' · billed yearly' : ' · billed monthly');
   } else if (code === MENU) {
     const quote = menuQuote();
-    small.textContent = quote ? `${quote.pages} page${quote.pages === 1 ? '' : 's'} · one-time setup${quote.free ? (planIncludes('MENU_CARE') ? ' · free with MΞNU Max' : ` · free through ${setupWaiver()?.ends || 'Dec 31'}`) : ''} · hosted by your plan` : 'Enter your page count';
+    small.textContent = quote ? `${quote.pages} page${quote.pages === 1 ? '' : 's'}${quote.free ? ' · no setup fee' : ' · one-time setup'} · hosted by your plan` : 'Enter your page count';
   } else if (code === 'GUEST_APP_SETUP') {
     small.textContent = Catalog.label(o, interval()) + ' · one-time app build';
   } else if (code === HOLIDAY && planIncludes(PLUS) && holidayCents !== 0) {
@@ -619,7 +618,7 @@ function add(code, { quiet = false } = {}) {
     // Max is one tap away.
     if (code === MENU && !order.plan && sellable(offer(PLUS))) {
       order.plan = PLUS;
-      menuNote = 'Your online menu comes with a plan: MΞNU Plus is added. Want other languages, a tri-fold and table tents? Pick Pro. Rather we do the work, with no setup fee? Choose Max above.';
+      menuNote = 'Your online menu comes with a plan: MΞNU Plus is added. Want other languages, a tri-fold and table tents? Pick Pro. Rather we do the work? Choose Max above.';
     }
   }
   window.MenuMadeFunnel?.track('service_selected', code);

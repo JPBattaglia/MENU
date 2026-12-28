@@ -5,7 +5,7 @@ import { HOLIDAY_PRICING, OCCASION_NAMES, holidayEndsOn, holidayOnSale, holidayQ
 // Keep the quoted menu scope with its existing offer/order item, so prepaid
 // hosting and extra pages do not create unrelated fulfillment projects.
 // New pricing (owner, Nov 19, 2026): "Charge set up fee of $149 then monthly". Hosting is the plan (Plus, Pro or Max),
-// so there is no paid first year any more; the $149 is waived with Max.
+// so there is no paid first year any more. The $149 is no longer charged with any plan (Dec 28, 2026, setupWaiverOn).
 const MENU_PACKAGE_PRICING = Object.freeze({
   setupCents: 14900,
   hostingFirstYearCents: 0,
@@ -14,12 +14,15 @@ const MENU_PACKAGE_PRICING = Object.freeze({
   maxPages: 50
 });
 
-// Holiday setup waiver (owner, Nov 20, 2026): no $149 setup on MΞNU Plus or Pro through Dec 31, 2026 PT (Max already
-// has none). Chosen over a permanent $99 setup after 480 visitors / 0 buyers Nov 18 to 20. Ends by itself on Jan 1.
-const SETUP_WAIVER = Object.freeze({ until: "2026-12-31T23:59:59-08:00", ends: "Dec 31" });
-function setupWaiverOn(now = Date.now()) {
-  return now <= Date.parse(SETUP_WAIVER.until);
+// No setup fee on any MΞNU plan (owner, Dec 28, 2026: yes to removing the $149 "for good"; from Nov 20 it was waived
+// through Dec 31). setupCents stays as the menu line's list price: checkout takes it off whenever a plan is bought, the
+// line stays on the order so the menu is made, and extra pages are still charged. To bring a fee back for new
+// customers, make this return false.
+function setupWaiverOn() {
+  return true;
 }
+// Read only by the app content (store-app/hybrid.js), whose dated wording store-app/no-setup-words.js replaces.
+const SETUP_WAIVER = Object.freeze({ ends: "Dec 31" });
 
 class CheckoutValidationError extends Error {
   constructor(message, status = 400) {
@@ -85,7 +88,7 @@ function appendCheckoutLineItem(params, item, index, environment, { autoTax = fa
       params.append(`${prefix}[price_data][product_data][description]`, `Your ${OCCASION_NAMES[item.holiday.occasion]} menu online with its own link and QR code, a print-ready PDF and a table tent, live through ${item.holiday.ends_on}. Up to ${HOLIDAY_PRICING.includedPages} pages; $20 per extra page. You approve it before it goes live. No hosting fee; nothing renews.${item.holiday.both_other ? ` Includes your ${OCCASION_NAMES[item.holiday.both_other]} menu too: we email you a link to send it when it's ready.` : item.holiday.prepaid ? " Already covered by your order for both holidays." : ""}`);
     }
     if (item.menuPackage) {
-      params.append(`${prefix}[price_data][product_data][description]`, "$149 setup includes up to 3 pages and two revisions; $20 per additional page. Your MΞNU plan keeps the menu online.");
+      params.append(`${prefix}[price_data][product_data][description]`, "Includes up to 3 pages and two revisions; $20 per additional page. Your MΞNU plan keeps the menu online.");
     }
   } else {
     params.append(`${prefix}[price]`, item.stripePriceId);

@@ -3340,8 +3340,6 @@ html.mm-lightbox-open { overflow: hidden; }
 
 /* Holiday setup waiver (Nov 20, 2026): link in the home strip, hidden once the catalog says the waiver ended. */
 .mm-holiday-strip p a { color: inherit; text-decoration: underline; text-decoration-color: #f6d983; text-underline-offset: 3px; }
-[data-setup-waiver][hidden] { display: none !important; }
-.mm-setup-waiver strong { color: #f6d983; }
 .mm-allergen-card h2{margin-top:0}
 .mm-allergen-tick{font-weight:700;margin:6px 0}
 
