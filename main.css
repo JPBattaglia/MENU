@@ -3581,8 +3581,6 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .mm-how-head { display: flex; justify-content: space-between; align-items: center; gap: 40px; margin-bottom: 34px; }
 .mm-how-head h2 { margin: 0 0 12px; color: #fff; font: 700 clamp(30px, 3.6vw, 42px)/1.12 'Aldrich', sans-serif; }
 .mm-how-head p { max-width: 640px; margin: 0; color: #e6f1f2; line-height: 1.6; }
-.mm-how-head img { flex: 0 0 340px; width: 340px; height: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
-.mm-how-head img.mm-how-shot { height: 210px; object-fit: cover; object-position: top; border: 1px solid rgba(255,255,255,.3); border-radius: 12px; box-shadow: 0 20px 44px rgba(0,0,0,.45); }
 .mm-how-steps { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin: 0; padding: 0; list-style: none; }
 .mm-how-steps.mm-how-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mm-how-steps li { position: relative; margin: 0; color: #fff; }
@@ -3601,14 +3599,32 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .mm-cal-google { --chip: #5fd0ff; } .mm-cal-review { --chip: #ffc53d; } .mm-cal-idea { --chip: #ff9ccb; } .mm-cal-site { --chip: #7fe0a8; }
 .mm-cal-any { grid-column: 1 / -1; margin: 0; padding: 16px 20px; border-radius: 14px; background: var(--how); color: #2b230d; line-height: 1.5; }
 .mm-cal-note { margin: 12px 0 0; color: #e6dfc8; }
-@media (max-width: 900px) { .mm-how-steps, .mm-how-steps.mm-how-3, .mm-cal { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mm-how-steps li::after { display: none; } .mm-how-head img { flex-basis: 260px; width: 260px; } }
+@media (max-width: 900px) { .mm-how-steps, .mm-how-steps.mm-how-3, .mm-cal { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mm-how-steps li::after { display: none; } .mm-scene { flex-basis: 46%; } }
 @media (max-width: 620px) {
   .mm-how { padding: 56px 0; }
   .mm-how-head { display: block; }
-  .mm-how-head img { width: 100%; margin-top: 22px; }
+  .mm-scene { width: 100%; max-width: 420px; margin: 26px auto 0; }
   .mm-cal { grid-template-columns: minmax(0, 1fr); }
   .mm-how-steps, .mm-how-steps.mm-how-3 { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   .mm-how-steps li { padding-left: 70px; }
   .mm-how-num { position: absolute; left: 0; top: 0; }
   .mm-how-steps li:not(:last-child)::after { display: block; top: 60px; bottom: -22px; left: 25px; right: auto; width: 3px; height: auto; }
 }
+/* Depth (owner, Dec 28, 2026; script: depth.js): each section lies over the one before it, a large faded word sits far
+   behind, and the pictures float at different distances. Layers: assets/layers (tools/plan-pictures/make.mjs). */
+.mm-how { position: relative; isolation: isolate; overflow: hidden; margin-top: -44px; padding: 92px 0 130px; border-radius: 44px 44px 0 0; box-shadow: 0 -26px 60px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.16); }
+#menu.mm-how { margin-top: 0; background: linear-gradient(135deg, #003a42, #01606b 60%, #003a42); }
+.mm-how + .menu-faq { position: relative; z-index: 1; margin-top: -44px; padding-top: 90px; border-radius: 44px 44px 0 0; background: #00323a; box-shadow: 0 -26px 60px rgba(0,0,0,.42); }
+.mm-ghost { position: absolute; z-index: -1; right: -2%; top: 24%; color: var(--how); font: 400 clamp(150px, 31vw, 460px)/.8 'Aldrich', sans-serif; opacity: .075; pointer-events: none; user-select: none; will-change: translate; }
+.mm-how-head { min-height: 360px; margin-bottom: 44px; }
+.mm-scene { position: relative; flex: 0 0 48%; aspect-ratio: 520 / 390; }
+.mm-scene img { position: absolute; height: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; will-change: translate; }
+.mm-scene-menu .l1 { width: 82%; left: 0; top: 2%; } .mm-scene-menu .l2 { width: 42%; right: 0; top: 14%; rotate: 6deg; } .mm-scene-menu .l3 { width: 32%; left: 20%; top: 26%; } .mm-scene-menu .l4 { width: 25%; right: 14%; bottom: -8%; rotate: -5deg; }
+.mm-scene-max .l1 { width: 46%; left: 4%; top: 0; rotate: -4deg; } .mm-scene-max .l2 { width: 62%; right: 0; top: 4%; } .mm-scene-max .l3 { width: 42%; right: 14%; top: 36%; } .mm-scene-max .l4 { width: 62%; right: 2%; top: 62%; }
+.mm-scene-site .l1 { width: 66%; left: 0; top: 0; rotate: -5deg; } .mm-scene-site .l2 { width: 66%; right: -2%; top: 14%; rotate: 4deg; } .mm-scene-site .l3 { width: 72%; left: 12%; bottom: -6%; }
+.mm-scene-app .l1 { width: 42%; right: 8%; top: 0; rotate: 7deg; } .mm-scene-app .l2 { width: 44%; left: 14%; top: 3%; rotate: -4deg; } .mm-scene-app .l3 { width: 62%; left: 24%; bottom: 4%; }
+.mm-cal section { transition: transform .25s ease, box-shadow .25s ease; box-shadow: 0 14px 30px rgba(0,0,0,.3); }
+.mm-cal section:hover { transform: translateY(-6px); box-shadow: 0 24px 44px rgba(0,0,0,.42); }
+.mm-how-num { box-shadow: 0 10px 22px rgba(0,0,0,.35); }
+@media (max-width: 620px) { .mm-how { padding: 70px 0 104px; border-radius: 30px 30px 0 0; } .mm-how-head { min-height: 0; } .mm-ghost { top: 12%; right: -8%; } .mm-how + .menu-faq { border-radius: 30px 30px 0 0; } }
+@media (prefers-reduced-motion: reduce) { .mm-cal section { transition: none; } .mm-cal section:hover { transform: none; } }
