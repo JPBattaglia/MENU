@@ -50,11 +50,11 @@ await pdf('print', 'print.pdf'); await pdf('tri', 'tri-fold.pdf'); await pdf('te
 // The table tent is one sheet folded in the middle: its lower half is the side a guest sees.
 execFileSync('python3', ['-c', 'import sys;from PIL import Image;i=Image.open(sys.argv[1]);i.crop((0,i.height//2,i.width,i.height)).save(sys.argv[2])', file('tent-1.png'), file('tent.png')]);
 
-// The buyer's own app (app-shell/www), with the sample cafe's content: Home and Rewards.
+// The buyer's own app (app-shell/www), with the sample cafe's content: Home, Menu and Rewards.
 const APP = { ok: true, name: SAMPLE.business, address: '48 Sample Street, San Francisco', brand_color: '#17635c', tel: '4155550142', map_url: 'https://example.com', order_url: 'https://example.com',
   specials: 'Pumpkin pancakes with maple butter, all week.', hours: [{ day: 'Mon to Fri', time: '7am - 4pm' }, { day: 'Sat and Sun', time: '8am - 3pm' }],
   menu: SAMPLE_MENU.sections, loyalty: { enabled: true, goal: 10, reward: 'a free latte' } };
-for (const tab of ['home', 'rewards']) {
+for (const tab of ['home', 'menu', 'rewards']) {
   const p = await browser.newPage({ viewport: { width: 390, height: 790 }, deviceScaleFactor: 2 });
   await p.route('**/*', (r) => {
     const u = new URL(r.request().url()), json = (o) => r.fulfill({ json: o, headers: { 'access-control-allow-origin': '*' } });
@@ -66,7 +66,7 @@ for (const tab of ['home', 'rewards']) {
     try { return r.fulfill({ body: readFileSync(join(ROOT, 'app-shell/www', f)), contentType: { html: 'text/html', js: 'text/javascript', css: 'text/css' }[f.split('.').pop()] }); } catch { return r.fulfill({ status: 404, body: '' }); }
   });
   await p.goto('http://app.test/'); await p.waitForTimeout(1800);
-  if (tab === 'rewards') { await p.click('#t-rewards'); await p.waitForTimeout(500); }
+  if (tab !== 'home') { await p.click(`#t-${tab}`); await p.waitForTimeout(500); }
   await p.screenshot({ path: file(`app-${tab}.png`) }); await p.close();
 }
 for (const k of ['pop', 'coastal', 'neon']) execFileSync('python3', ['-c', 'import sys;from PIL import Image;Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2])', join(ROOT, `assets/designs/${k}-desktop.webp`), file(`site-${k}.png`)]);
@@ -98,7 +98,7 @@ const L = {
   changed: phone('changed.png', 'left:310px;top:40px', 240), ask: bubble('you', 'Turkey Club is $16 now, and we’re out of Grilled Cheese.', 'left:240px;top:200px;width:392px'),
   done: bubble('us', 'Done. It’s live.', 'left:300px;top:240px;width:236px'), reply: '<div class="reply" style="left:240px;top:200px;width:392px"><b>★★★★★</b><span>Reply posted</span><p>Thank you! See you next Sunday.</p></div>',
   'site-pop': web('pop'), 'site-coastal': web('coastal'), 'site-neon': web('neon'),
-  'app-home': phone('app-home.png', 'left:310px;top:40px', 240), 'app-rewards': phone('app-rewards.png', 'left:310px;top:40px', 240),
+  'app-home': phone('app-home.png', 'left:310px;top:40px', 240), 'app-menu': phone('app-menu.png', 'left:310px;top:40px', 240), 'app-rewards': phone('app-rewards.png', 'left:310px;top:40px', 240),
   note: '<div class="note" style="left:220px;top:220px;width:430px"><i></i><div><strong>Bella Luna Cafe</strong><p>Pumpkin pancakes are back, all week.</p></div></div>'
 };
 const CSS = `*{box-sizing:border-box;margin:0}html,body{width:880px;height:600px;overflow:hidden;background:transparent;font-family:Arial,"Liberation Sans",sans-serif}

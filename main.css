@@ -3613,7 +3613,7 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 /* Depth (owner, Dec 28, 2026; script: depth.js): each section is a card, a large faded word sits far behind,
    and the pictures float at different distances. Layers: assets/layers (tools/plan-pictures/make.mjs). */
 .mm-how { position: relative; isolation: isolate; overflow: hidden; overflow: clip; width: min(1240px, calc(100% - 48px)); box-sizing: border-box; margin: 0 auto 36px; padding: 72px 0 76px; border-radius: 40px; box-shadow: 0 26px 60px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.12); }
-#menu.mm-how { background: linear-gradient(135deg, #003a42, #01606b 60%, #003a42); }
+#menu.mm-how, .mm-how-teal { background: linear-gradient(135deg, #003a42, #01606b 60%, #003a42); }
 .mm-ghost { position: absolute; z-index: -1; right: -2%; top: 24%; color: var(--how); font: 400 clamp(150px, 31vw, 460px)/.8 'Aldrich', sans-serif; opacity: .075; pointer-events: none; user-select: none; will-change: translate; }
 .mm-how-head { min-height: 360px; margin-bottom: 44px; }
 .mm-scene { position: relative; flex: 0 0 48%; aspect-ratio: 520 / 390; }
@@ -3636,4 +3636,28 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
   .mm-glide .mm-ghost { --far: .3; animation: mm-depth linear both; animation-timeline: --mm-section; }
   .mm-glide .mm-scene [data-depth] { animation: mm-depth linear both; animation-timeline: --mm-scene; }
   @media (max-width: 620px) { .mm-glide [data-depth-section] { --far: .16; } .mm-glide .mm-ghost { --far: .2; } }
+}
+
+/* Mobile App and Contact pages: the same cards (owner, Dec 28, 2026). The Contact cards hold forms, so nothing in them is
+   cut off at the edge (open lists and the call calendar can reach past it). */
+.mm-scene-hero .container.mm-how-head { max-width: var(--container, 1120px); margin-bottom: 0; }
+.mm-scene-hero .mm-how-head > :first-child { flex: 1 1 0; min-width: 0; }
+.mm-scene-hero .mm-how-head p { font-size: inherit; }
+.mm-hero-price strong { color: #fff; font-size: 1.5em; }
+.mm-scene-hero .mm-how-head .mm-hero-price, .mm-scene-hero .mm-how-head .conversion-help { margin-top: 18px; }
+.mm-scene-hero .hero-actions { margin-top: 26px; }
+.mm-how-title { margin: 0 0 40px; color: #fff; font: 700 clamp(30px, 3.6vw, 42px)/1.12 'Aldrich', sans-serif; }
+.mm-screens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin: 0; padding: 0; list-style: none; text-align: center; }
+.mm-screens li { margin: 0; color: #fff; }
+.mm-screens img { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto 6px; border: 0; border-radius: 0; box-shadow: none; }
+.mm-screens strong, .mm-note-row strong { display: block; color: #fff; font-size: 1.25em; line-height: 1.25; }
+.mm-screens p, .mm-note-row p { max-width: 300px; margin: 8px auto 0; color: #dfeced; line-height: 1.55; }
+.mm-note-row { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 44px; }
+.mm-note-row img { flex: 0 1 420px; min-width: 0; height: auto; border: 0; border-radius: 0; box-shadow: none; }
+.mm-note-row p { margin-left: 0; }
+.start-page .mm-how { isolation: auto; overflow: visible; }
+@media (max-width: 620px) {
+  .mm-screens { grid-template-columns: minmax(0, 1fr); gap: 40px; } .mm-screens img { max-width: 250px; }
+  .mm-note-row { display: block; text-align: center; } .mm-note-row img { width: 100%; max-width: 380px; margin: 0 auto; } .mm-note-row p { margin-left: auto; }
+  .start-page .mm-how .container { padding: 0 12px; }
 }
