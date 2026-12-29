@@ -382,12 +382,12 @@ async function menuVideo(local) {
   // The editor says "Saved. Your live menu is updated: …"; hold on it so it can be read. No save, no video.
   await s.page.waitForFunction(() => /^Saved/.test(document.getElementById('saveStatus')?.textContent || ''), null, { timeout: 15000 });
   await s.wait(2200);
-  s.cap('Other languages · MΞNU Plus and Pro', 'Below, pick up to 5 languages and tap Save languages.');
+  s.cap('Other languages · MΞNU Pro and Max', 'Below, pick up to 5 languages and tap Save languages.');
   await s.scrollTo('h2:has-text("other languages")', { offset: 120 });
   await s.tap(s.page.locator('label:has-text("Español") input').first(), { after: 300 });
   await s.tap(s.page.locator('label:has-text("Français") input').first(), { after: 400 });
   await s.tap('button:has-text("Save languages")', { after: 1600 });
-  s.cap('Other languages · MΞNU Plus and Pro', 'Guests tap their language at the top of your menu.');
+  s.cap('Other languages · MΞNU Pro and Max', 'Guests tap their language at the top of your menu.');
   await s.goto(acct.hosted);
   await s.wait(1200);
   await s.tap('nav.mm-langs a[lang=es]', { after: 0 });
