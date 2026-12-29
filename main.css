@@ -3782,3 +3782,9 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
   .mm-sides-swap > .service-profile-plan { order: 1; }
   .mm-sides-swap > .service-lead-copy { order: 2; }
 }
+
+/* Menus page: the no-hassle line, who it's for and the sample menu link (owner, Dec 29, 2026). */
+.mm-tool-hero .mm-no-hassle { margin: 14px 0 0; font-weight: 700; color: var(--brand); font-size: 1.05em; }
+.mm-tool-hero .mm-made-for { margin: 6px 0 0; color: var(--muted); }
+.mm-try-sample { margin: 10px 0 0; font-size: 15px; }
+.mm-try-sample a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }

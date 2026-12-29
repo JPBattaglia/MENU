@@ -533,7 +533,10 @@
     var me = t.store.get("me") || {};
     var form = el("form", "hy-card hy-form"); form.noValidate = true;
     form.appendChild(el("p", null, g.form_text ? g.form_text : g.key === "menu" ? "Upload the menu you have now. You'll see it as a phone menu in " + g.count + " designs." : "Upload the menu you have now. You'll see a whole website built from it, in " + g.count + " designs."));
+    // As on the website's Menus page (Dec 29, 2026): the no-hassle line, and a sample menu to open first.
+    if (g.key === "menu") form.appendChild(el("p", "hy-no-hassle", "No sign-up, no sales call, no typing your menu in."));
     var how = howToVideo(g); if (how) form.appendChild(how);
+    if (g.key === "menu") form.appendChild(button("Or open a sample menu first", "hy-link", function () { openWeb(SITE + "sample-menu.html"); }));
     function field(id, label, type, value, extra) {
       var l = el("label", null, label); l.setAttribute("for", id); form.appendChild(l);
       var i = el("input"); i.id = id; i.type = type; i.value = value || ""; for (var k in extra || {}) i.setAttribute(k, extra[k]); form.appendChild(i);
