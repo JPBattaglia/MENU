@@ -24,12 +24,12 @@
 //
 // request_id is the upload made a moment earlier through /api/inquiry (purpose "checkout": stored, no emails).
 //
-// Rep mode (owner, Nov 5, 2026): for in-person visits (Shift4 from January), JP opens /online-menu?rep=<signed link>
+// Rep mode (owner, Nov 5, 2026): for in-person visits (Shift4 from January), JP opens the rep link (rep-link.js)
 // on his phone, photographs a paper menu and shows the owner their own phone menu on the spot. A valid rep token
 // skips the per-email, per-network and daily public limits (REP_PER_DAY caps the cost instead); the restaurant's
 // email is optional (blank = the preview link goes to the owner inbox). The link is emailed to the owner inbox:
-//   GET/POST /api/menu-preview/rep-link   "Email me the rep link" (always goes to the owner inbox; REP_TTL_DAYS)
-// and a fresh one is in every Friday numbers email, so there's no token to remember.
+//   GET/POST /api/menu-preview/rep-link   "Email me the rep link" (always goes to the owner inbox)
+// It is in every Friday numbers email too. It does not expire (owner, Dec 28, 2026); rep-link.js says how to cancel it.
 import { stackSizePrices } from "../producers/menu-qr/long-prices.js";
 import { r2Get, r2Put } from "../lib/r2-retry.js";
 import { nowIso, parseJsonOrNull } from "../lib/http.js";
@@ -49,11 +49,11 @@ import { sniffImage } from "../producers/website/intake.js";
 import { MENU_PACKAGE_PRICING, setupWaiverOn } from "../checkout/quote.js";
 import { getSiteCatalog } from "../checkout/catalog.js";
 import { pausedForSale } from "../lib/switches.js";
-import { signLinkToken, verifyLinkToken } from "../lib/links.js";
 import { ownerEmailAddress } from "../lib/config.js";
 import { simplePage } from "../lib/http.js";
 import { addFreeButton, freeButton } from "./free-menu.js";
 import { addShowcaseButton, handleRepShowcase } from "./rep-showcase.js";
+import { isRep, repUrl } from "./rep-link.js";
 
 const PREVIEW_HOURS = 72;
 const PROSPECT_DAYS = 21;          // prospect-email previews (demo-menu.js), same as the website ones
@@ -64,8 +64,6 @@ const REP_PER_DAY = 40;
 // make previews over and over while testing. The switch is only a browser setting, so SANDBOX_PER_DAY caps what
 // anyone who finds it could cost, and sandbox previews never use up the public daily allowance.
 const SANDBOX_PER_DAY = 40;
-const REP_KIND = "menu-rep";
-const REP_TTL_DAYS = 120;
 const PER_NETWORK_DAY = 2;
 const EMAIL_DAYS = 30;
 const PER_EMAIL = 3; // free previews per email per EMAIL_DAYS; the same file again reuses the last one
@@ -106,13 +104,6 @@ const viewUrl = (token) => `${SITE}/api/menu-preview/view/${token}`;
 const designUrl = (token, key) => `${SITE}/api/menu-preview/view/${token}/${key}`;
 const chooseUrl = (token, key) => `${SITE}/api/menu-preview/choose/${token}/${key}`;
 const hexOk = (v) => /^#[0-9a-f]{6}$/.test(String(v || ""));
-const repUrl = async (env) => `${SITE}/online-menu?rep=${encodeURIComponent(await signLinkToken(env, { kind: REP_KIND, id: "owner", ttlDays: REP_TTL_DAYS }))}#try-free`;
-async function isRep(env, token) {
-  if (!token || !env.PRODUCTION_RUNNER_SECRET) return false;
-  const payload = await verifyLinkToken(env, String(token), [REP_KIND], "owner").catch(() => null);
-  return !!payload && !payload.expired;
-}
-
 function newToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(18));
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -533,7 +524,7 @@ async function holidayReminder(env, row, email, { url, ends, n, now }) {
 async function handleRepLink(request, env) {
   const inbox = ownerEmailAddress(env);
   if (request.method === "GET") {
-    return simplePage(200, "Rep mode", `<p>Rep mode lets you photograph a menu on a visit and show the owner their phone menu on the spot. We'll email a link to <strong>${escapeHtml(inbox)}</strong>; open it on your phone and keep it (it works for ${REP_TTL_DAYS} days).</p>
+    return simplePage(200, "Rep mode", `<p>Rep mode lets you photograph a menu on a visit and show the owner their phone menu on the spot. We'll email a link to <strong>${escapeHtml(inbox)}</strong>; open it once on each device you use for visits. It doesn't expire.</p>
 <form method="post" action="/api/menu-preview/rep-link"><button type="submit">Email me the rep link</button></form>`);
   }
   const link = await repUrl(env);
@@ -542,9 +533,9 @@ async function handleRepLink(request, env) {
     subject: "Your rep mode link for on-the-spot menu previews",
     html: brandedEmailHtml({ preheader: "Show a business its own phone menu during a visit.", eyebrow: "OWNER", heading: "Rep mode",
       paragraphs: ["Open this on your phone during a visit. Take a photo of their menu (or upload their PDF), add the business name and, if they want it, their email. About a minute later you can hand them the phone with their menu on it.",
-        `No daily limits for you (up to ${REP_PER_DAY} a day), and the preview link is emailed to them, or to you if you leave their email blank. Add it to your home screen so it's always one tap away. The link works for ${REP_TTL_DAYS} days; a fresh one comes in every Friday numbers email.`],
+        `No daily limits for you (up to ${REP_PER_DAY} a day), and the preview link is emailed to them, or to you if you leave their email blank. Add the page it opens to your Home Screen so it's always one tap away. The link doesn't expire. Keep it to yourself: anyone who has it gets rep mode. If it ever gets out, it can be canceled and replaced.`],
       buttons: [{ label: "Open rep mode", url: link, primary: true }] }),
-    text: `Rep mode (works for ${REP_TTL_DAYS} days):\n${link}`,
+    text: `Rep mode (this link doesn't expire, keep it to yourself):\n${link}`,
     idempotencyKey: `rep-link/${Math.floor(Date.now() / 600000)}`, purpose: "OWNER_ACTION", templateKey: "rep_link_v1"
   }).catch((error) => ({ ok: false, error }));
   if (!sent?.ok) return simplePage(502, "The email didn't send", "<p>Please try again in a minute.</p>");

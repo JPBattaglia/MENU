@@ -26,6 +26,12 @@
   let upload = null; // { key, requestId } so a retry doesn't upload the same file twice
   let rep = new URLSearchParams(location.search).get('rep') || '';
   try { if (rep) localStorage.setItem('mm-rep', rep); else rep = localStorage.getItem('mm-rep') || ''; } catch { /* storage off */ }
+  if (!rep && new URLSearchParams(location.search).get('rep-off') === '1') {
+    const off = document.createElement('p');
+    off.className = 'mm-try-rep';
+    off.textContent = 'Rep mode is off on this device. Open your newest rep link from your email to turn it on.';
+    form.prepend(off);
+  }
   if (rep) {
     const label = form.querySelector('label[for="site_email"]');
     if (label) label.textContent = 'Email (we send you the link)';
@@ -34,6 +40,13 @@
     note.className = 'mm-try-rep';
     note.textContent = 'Rep mode is on for this device.';
     form.prepend(note);
+    // A canceled or expired link turns itself off here, so "Rep mode is on" is never shown when it isn't (owner, Dec 28, 2026).
+    fetch(`${API}/api/menu-preview/rep-check`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rep }) })
+      .then(r => r.ok ? r.json() : null).then(r => {
+        if (r?.rep !== false) return;
+        try { localStorage.removeItem('mm-rep'); } catch { /* storage off */ }
+        location.replace(location.pathname + '?rep-off=1#try-free');
+      }).catch(() => { /* offline: leave it as it is */ });
     // General mode (owner, Dec 5, 2026), rep mode only for now: a business that isn't food or drink gets its site
     // built from its own website, with what it offers (services, programs, classes) where the menu would be.
     const fileLabel = form.querySelector('label[for="site_file"]'), linkLabel = form.querySelector('label[for="site_link"]');
