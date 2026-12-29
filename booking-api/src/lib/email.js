@@ -203,6 +203,7 @@ async function sendTransactionalEmail(env, { to, subject, html, text, idempotenc
   let ok = false;
   let providerId = null;
   let error = null;
+  let recipientRejected = false; // Resend refused this one address (e.g. test@example.com), not email as a whole
   const dry = env.RESEND_API_KEY ? await skipSelfTestSend(env, to) : false;
   if (dry) {
     ok = true;
@@ -239,13 +240,15 @@ async function sendTransactionalEmail(env, { to, subject, html, text, idempotenc
         providerId = data?.id || null;
       } else {
         error = data?.message || data?.error || `Resend returned HTTP ${response.status}`;
+        recipientRejected = (response.status === 422 || response.status === 400) && /`to`|recipient/i.test(String(data?.message || ""));
       }
     } catch (sendError) {
       error = sendError instanceof Error ? sendError.message : String(sendError);
     }
   }
   // Stage 12, task 7: a failed owner alert, or three failed sends in a row, reaches the owner through GitHub instead.
-  if (env.RESEND_API_KEY && !dry) await noteMailResult(env, { ok, toOwner: to === (env.OWNER_EMAIL || REPLY_TO_ADDRESS), error }).catch(() => null);
+  // A bad recipient address is that one message's problem, not "email is down", so it doesn't count toward the alert.
+  if (env.RESEND_API_KEY && !dry && !recipientRejected) await noteMailResult(env, { ok, toOwner: to === (env.OWNER_EMAIL || REPLY_TO_ADDRESS), error }).catch(() => null);
   try {
     const timestamp = nowIso();
     await env.DB.prepare(`

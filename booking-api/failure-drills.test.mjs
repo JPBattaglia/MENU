@@ -69,6 +69,19 @@ test('Resend down: a failed owner alert goes through GitHub at once; a success r
   assert.equal(g.github.length, 0, 'the streak restarted after the success');
 });
 
+test('A rejected recipient address (Resend 422 on `to`) is not "email down": no GitHub alert', async () => {
+  const f = setup({ resend: 422 });
+  const o = globalThis.fetch;
+  globalThis.fetch = async (url, init) => String(url).startsWith('https://api.resend.com/')
+    ? Response.json({ name: 'validation_error', message: 'Invalid `to` field. Please use our testing email address instead of domains like `example.com`.' }, { status: 422 })
+    : o(url, init);
+  try {
+    for (let i = 0; i < 4; i++) await sendTransactionalEmail(f.env, { to: 'test@example.com', subject: 'Hello', html: '<p>Hi</p>', text: 'Hi', idempotencyKey: `bad-${i}`, purpose: 'WEBSITE_PREVIEW', templateKey: 'drill_v1' });
+  } finally { globalThis.fetch = o; }
+  assert.equal(f.github.length, 0);
+  assert.equal(f.n(`SELECT COUNT(*) AS n FROM communications WHERE status = 'FAILED'`), 4, 'each failure is still logged');
+});
+
 test('GitHub refusing a job: one email a day for a token problem, none for a short outage', async () => {
   const f = setup({ resend: 200 });
   const now = Date.parse('2026-11-01T10:00:00Z');
