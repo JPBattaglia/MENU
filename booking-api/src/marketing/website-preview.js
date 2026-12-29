@@ -3,7 +3,7 @@
 // from what we can read, never invented: their menu (uploaded, or the menu file on their site), their current website's
 // text, or their public listing (prospects with no website). It can't stand in for the product: every page carries a
 // "Preview, not live" watermark and a bar, it can't be printed, it's noindex, and it ends (public: PREVIEW_HOURS,
-// no open limit (owner, Nov 7, 2026); prospect emails and rep previews: PROSPECT_DAYS, so a rep can send the link on, Dec 8, 2026). "Choose this site" opens Your Website checkout with the business and
+// no open limit (owner, Nov 7, 2026); prospect emails: PROSPECT_DAYS; rep previews: REP_DAYS, so a rep can send the link on). "Choose this site" opens Your Website checkout with the business and
 // email filled in and the chosen design attached (site_choice).
 //
 //   POST /api/website-preview/create   { request_id, email, business, website?, phone?, address?, hours?, rep?, tracking? }
@@ -31,7 +31,7 @@ import { hexOk } from "../producers/website/styles.js";
 import { writeCopy } from "../producers/website/copy.js";
 import { generate } from "../ai/generate.js";
 import { pausedForSale } from "../lib/switches.js";
-import { isRep } from "./rep-link.js";
+import { REP_DAYS, isRep, repEnds } from "./rep-link.js";
 import { ownerEmailAddress } from "../lib/config.js";
 import { verifyRenderer } from "../producers/social-posts/render-jobs.js";
 import { DRAFTS_AUDIENCE, DRAFTS_WORKFLOW } from "./prospects.js";
@@ -786,7 +786,7 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
   const token = newToken();
   const tracking = body?.tracking && typeof body.tracking === "object" ? body.tracking : {};
   await env.DB.prepare(`INSERT INTO website_previews (token, source, request_id, email, business, ip_hash, campaign, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'BUILDING', ?, ?)`)
-    .bind(token, rep ? "rep" : "public", requestId || null, email, business, ipHash, rep ? "rep" : sandbox ? "sandbox" : oneLine(tracking.campaign, 100) || null, t, hoursFromNow(rep ? PROSPECT_DAYS * 24 : PREVIEW_HOURS, now)).run();
+    .bind(token, rep ? "rep" : "public", requestId || null, email, business, ipHash, rep ? "rep" : sandbox ? "sandbox" : oneLine(tracking.campaign, 100) || null, t, hoursFromNow(rep ? REP_DAYS * 24 : PREVIEW_HOURS, now)).run();
   const started = Date.now();
   const scope = { entityType: "WEBSITE_PREVIEW", entityId: token };
   let built;
@@ -839,11 +839,11 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
       eyebrow: "YOUR WEBSITE",
       heading: `Here's ${business} as a website`,
       paragraphs: [
-        `Open it on your phone: <a href="${escapeHtml(url)}">see your website preview</a>. It's only a preview and ends in ${rep ? PROSPECT_DAYS : PREVIEW_HOURS / 24} days.`,
+        `Open it on your phone: <a href="${escapeHtml(url)}">see your website preview</a>. It's only a preview and ends in ${rep ? REP_DAYS : PREVIEW_HOURS / 24} days.`,
         `Tap <strong>Generate site</strong> to see it in the next of ${DESIGNS.length} designs. When one feels right, tap <strong>Choose this site</strong>: ${SITE_FILES_PRICE} for the whole site as files you own, or add Website Care and we host it for you.`
       ]
     }),
-    text: `Your website preview: ${url}\nIt ends in ${rep ? PROSPECT_DAYS : PREVIEW_HOURS / 24} days.\nTap Generate site to see the next of ${DESIGNS.length} designs, then Choose this site (${SITE_FILES_PRICE}) on the one you want.`,
+    text: `Your website preview: ${url}\nIt ends in ${rep ? REP_DAYS : PREVIEW_HOURS / 24} days.\nTap Generate site to see the next of ${DESIGNS.length} designs, then Choose this site (${SITE_FILES_PRICE}) on the one you want.`,
     idempotencyKey: `website-preview/${token}`, purpose: "WEBSITE_PREVIEW", templateKey: "website_preview_v1"
   }).catch((error) => console.error("Website preview email failed:", error instanceof Error ? error.message : String(error)));
   return json({ ok: true, url, token, seconds, pages: built.pages, ...(rep ? { start: url } : {}) });
@@ -880,7 +880,8 @@ async function handleWebsitePreviewView(request, env, token, page, { now = Date.
     await env.DB.prepare(`UPDATE website_previews SET open_count = open_count + 1, first_opened_at = COALESCE(first_opened_at, ?) WHERE token = ?`).bind(t, token).run();
     if (row.source === "prospect") await env.DB.prepare(`UPDATE prospect_demos SET open_count = open_count + 1, first_opened_at = COALESCE(first_opened_at, ?), last_opened_at = ? WHERE token = ?`).bind(t, t, token).run();
   }
-  return new Response(request.method === "HEAD" ? null : customizeAware(frameAware(await object.text())), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
+  const html = await object.text();
+  return new Response(request.method === "HEAD" ? null : customizeAware(frameAware(row.source === "rep" ? repEnds(html, row.expires_at) : html)), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
 }
 
 // The Menu-made app's site generator screen (app-shell/www/hybrid.js): the designs, the three buttons and what
@@ -901,7 +902,7 @@ async function handleWebsitePreviewState(request, env, token, { now = Date.now()
     ok: true, kind: "site", business: site.name || "", ends_at: row.expires_at, design: DESIGNS[0].key,
     designs: DESIGNS.map((d) => ({ key: d.key, label: d.label, blurb: d.blurb, url: designUrl(token, d.key), choose_url: chooseUrl(token, d.key) })),
     next_label: "Generate site", choose_label: `Choose this site: ${sitePrice(site)}`,
-    note: `${["prospect", "rep"].includes(row.source) ? `A private preview made for you by Menu-made, ends in ${PROSPECT_DAYS} days.` : `Free preview: ends in ${PREVIEW_HOURS / 24} days.`}${hasSamplePhotos(site) ? " The photos are samples until you add yours." : ""}`,
+    note: `${["prospect", "rep"].includes(row.source) ? (row.source === "rep" ? repEnds("A private preview made for you by Menu-made, ends in 0 days.", row.expires_at) : `A private preview made for you by Menu-made, ends in ${PROSPECT_DAYS} days.`) : `Free preview: ends in ${PREVIEW_HOURS / 24} days.`}${hasSamplePhotos(site) ? " The photos are samples until you add yours." : ""}`,
     customize: {
       url: `${SITE}/api/website-preview/customize/${token}`, title: "Customize your site", submit: `Update all ${DESIGNS.length} designs`,
       busy: `Updating all ${DESIGNS.length} designs. This can take up to a minute; keep the app open.`, left: Math.max(0, MAX_CUSTOMIZE - Number(data.customized || 0)),

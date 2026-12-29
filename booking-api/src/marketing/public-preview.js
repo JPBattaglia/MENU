@@ -53,7 +53,7 @@ import { ownerEmailAddress } from "../lib/config.js";
 import { simplePage } from "../lib/http.js";
 import { addFreeButton, freeButton } from "./free-menu.js";
 import { addShowcaseButton, handleRepShowcase } from "./rep-showcase.js";
-import { isRep, isRepDevice, repUrl } from "./rep-link.js";
+import { REP_DAYS, isRep, isRepDevice, repEnds, repUrl } from "./rep-link.js";
 
 const PREVIEW_HOURS = 72;
 const PROSPECT_DAYS = 21;          // prospect-email previews (demo-menu.js), same as the website ones
@@ -390,7 +390,7 @@ async function handlePreviewCreate(request, env, { now = Date.now() } = {}) {
   const started = Date.now();
   // Claim the slot first, so two quick submits can't both start a build.
   await env.DB.prepare(`INSERT INTO menu_previews (token, request_id, email, business, ip_hash, campaign, status, created_at, expires_at, occasion) VALUES (?, ?, ?, ?, ?, ?, 'BUILDING', ?, ?, ?)`)
-    .bind(token, requestId, email, business, upload.ip_hash || "", campaign, t, hoursFromNow(PREVIEW_HOURS, now), occasion).run();
+    .bind(token, requestId, email, business, upload.ip_hash || "", campaign, t, hoursFromNow(rep ? REP_DAYS * 24 : PREVIEW_HOURS, now), occasion).run();
   try {
     const object = await r2Get(env.ASSETS, doc.storageKey);
     if (!object) throw new Error("menu file is not stored");
@@ -419,7 +419,7 @@ async function handlePreviewCreate(request, env, { now = Date.now() } = {}) {
       eyebrow: holiday ? "HOLIDAY MENU" : "ONLINE MENU + QR",
       heading: holiday ? `Here's ${business}'s ${holiday} menu on a phone` : `Here's ${business}'s menu on a phone`,
       paragraphs: [
-        `Open it on your phone: <a href="${escapeHtml(url)}">see your menu preview</a>. It's only a preview, with no QR code, and it ends in ${PREVIEW_HOURS / 24} days.`,
+        `Open it on your phone: <a href="${escapeHtml(url)}">see your menu preview</a>. It's only a preview, with no QR code, and it ends in ${rep ? REP_DAYS : PREVIEW_HOURS / 24} days.`,
         `Tap <strong>Generate menu</strong> to see it in ${designCount} ${holiday ? "holiday " : ""}designs, and <strong>Customize</strong> to add your logo and color.`,
         holiday
           ? `Like it? <a href="${escapeHtml(startUrl(token, occasion, both))}">${prepaid ? "Complete your order: it is already paid for" : `Make it live for ${both ? `${bothPrice()} for both holidays` : holidayPrice()}`}</a>: its own link and QR code, a print-ready PDF and a table tent, live through the holiday. Your menu file is already attached, so checkout takes a minute.`
@@ -427,8 +427,8 @@ async function handlePreviewCreate(request, env, { now = Date.now() } = {}) {
       ]
     }),
     text: holiday
-      ? `Your ${holiday} menu preview: ${url}\nIt ends in ${PREVIEW_HOURS / 24} days and has no QR code.\nMake it live (${prepaid ? "already paid" : both ? `${bothPrice()} for both holidays` : holidayPrice()}): ${startUrl(token, occasion, both)}`
-      : `Your menu preview: ${url}\nIt ends in ${PREVIEW_HOURS / 24} days and has no QR code.\nMake it live (${setupLine()}): ${startUrl(token)}`,
+      ? `Your ${holiday} menu preview: ${url}\nIt ends in ${rep ? REP_DAYS : PREVIEW_HOURS / 24} days and has no QR code.\nMake it live (${prepaid ? "already paid" : both ? `${bothPrice()} for both holidays` : holidayPrice()}): ${startUrl(token, occasion, both)}`
+      : `Your menu preview: ${url}\nIt ends in ${rep ? REP_DAYS : PREVIEW_HOURS / 24} days and has no QR code.\nMake it live (${setupLine()}): ${startUrl(token)}`,
     idempotencyKey: `menu-preview/${token}`, purpose: "MENU_PREVIEW", templateKey: holiday ? "holiday_menu_preview_v1" : "menu_preview_v1"
   }).catch((error) => console.error("Preview email failed:", error instanceof Error ? error.message : String(error)));
   return json({ ok: true, url, token, seconds, ...(rep ? { start: startUrl(token) } : {}) });
@@ -543,11 +543,11 @@ async function handleRepLink(request, env) {
 }
 
 async function handlePreviewView(request, env, token, { now = Date.now(), design = null } = {}) {
-  const gone = () => plainPage(410, "This preview has ended", `Free previews last ${PREVIEW_HOURS / 24} days. To get your menu as a phone page with a QR code, see <a href="${escapeHtml(`${SITE}/online-menu`)}">Online Menu + QR</a>.`);
+  const gone = (rep = false) => plainPage(410, "This preview has ended", `${rep ? `It was open for ${REP_DAYS} days.` : `Free previews last ${PREVIEW_HOURS / 24} days.`} To get your menu as a phone page with a QR code, see <a href="${escapeHtml(`${SITE}/online-menu`)}">Online Menu + QR</a>.`);
   if (!/^[a-f0-9]{36}$/.test(token) || !env.DB || !env.ASSETS) return gone();
   if (design && !menuDesignFor(design)) return gone();
   const row = await env.DB.prepare(`SELECT token, status, created_at, expires_at, open_count, design, campaign, occasion, email, free_project_id FROM menu_previews WHERE token = ?`).bind(token).first();
-  if (!row || row.status !== "READY" || (row.expires_at <= new Date(now).toISOString() && !row.free_project_id)) return gone();
+  if (!row || row.status !== "READY" || (row.expires_at <= new Date(now).toISOString() && !row.free_project_id)) return gone(row?.campaign === "rep");
   const agent = request.headers.get("User-Agent") || "";
   const counted = request.method === "GET" && agent && !SCANNER.test(agent);
   // The generator's pages; a preview made before the generator has its one page.
@@ -603,6 +603,7 @@ async function handlePreviewView(request, env, token, { now = Date.now(), design
   // Stored pages keep the label they were made with; regular menus always show today's price (Nov 19, 2026).
   if (!isOccasion(row.occasion)) page = page.replace(/(<a class="mm-gen-pick"[^>]*>)[^<]*(<\/a>)/g, (_, open, close) => `${open}${escapeHtml(makeLiveLabel(null))}${close}`);
   // Rep mode (Nov 19, 2026): "All formats" shows the QR code, table tent, tri-fold, print menu and TV screen on the spot.
+  if (row.campaign === "rep") page = repEnds(page, row.expires_at);
   // Only on the rep's own device (owner, Dec 28, 2026): the business opening the same link gets the preview and Customize.
   if (row.campaign === "rep" && await isRepDevice(request, env)) page = addShowcaseButton(page, token, key);
   return new Response(customizeAware(frameAware(stackSizePrices(page))), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
@@ -630,7 +631,7 @@ async function handlePreviewState(request, env, token, { now = Date.now() } = {}
     ...(isOccasion(row.occasion) ? { occasion: row.occasion } : {}),
     designs: list.map((d) => ({ key: d.key, label: d.label, blurb: d.blurb, url: designUrl(token, d.key), choose_url: chooseUrl(token, d.key) })),
     next_label: "Generate menu", choose_label: makeLiveLabel(row.occasion, data?.both === true, paidNow || data?.prepaid === true),
-    note: `Free preview: no QR code, ends in ${PREVIEW_HOURS / 24} days.`,
+    note: row.campaign === "rep" ? repEnds("Free preview: no QR code, ends in 0 days.", row.expires_at) : `Free preview: no QR code, ends in ${PREVIEW_HOURS / 24} days.`,
     // Free plan (Nov 14, 2026): a third button, POSTed by the app; null on holiday previews.
     free: freeButton(env, row, now),
     customize: {

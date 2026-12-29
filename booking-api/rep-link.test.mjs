@@ -1,7 +1,7 @@
 // The rep mode link (Dec 28, 2026): doesn't expire, can be canceled, and older links keep working until then.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleRepCheck, handleRepOpen, isRep, repUrl } from './src/marketing/rep-link.js';
+import { handleRepCheck, REP_DAYS, handleRepOpen, isRep, repEnds, repUrl } from './src/marketing/rep-link.js';
 import { signLinkToken } from './src/lib/links.js';
 
 const make = () => { const settings = {}; return { settings, PRODUCTION_RUNNER_SECRET: 'test-secret', DB: { prepare: () => ({ bind: (key) => ({ first: async () => key in settings ? { value: settings[key] } : null }) }) } }; };
@@ -44,4 +44,9 @@ test('if the setting cannot be read, the check says so instead of turning rep mo
   const env = make(), key = await keyOf(env); env.DB = { prepare() { throw new Error('down'); } };
   assert.equal(await isRep(env, key), false);
   assert.equal((await handleRepCheck(new Request('https://menu-made.com/', { method: 'POST', body: JSON.stringify({ rep: key }) }), env)).status, 503);
+});
+
+test('rep previews last 10 days, and their pages give the end date', () => {
+  assert.equal(REP_DAYS, 10);
+  assert.equal(repEnds('Free preview: no QR code, ends in 3 days. A private preview, ends in 21 days.', '2027-01-08T05:30:00.000Z'), 'Free preview: no QR code, ends Jan 7. A private preview, ends Jan 7.');
 });

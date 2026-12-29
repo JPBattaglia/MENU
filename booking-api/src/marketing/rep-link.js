@@ -17,6 +17,13 @@ const REP_KIND = "menu-rep";
 const VERSION_KEY = "rep_link_version";
 const FOREVER_DAYS = 36500;
 
+// Menus and websites made in rep mode are both open this long (owner, Dec 28, 2026: "both last 10 days"), so a business
+// can take the link home, edit and decide. Each keeps the end date it was made with.
+const REP_DAYS = 10;
+// Their pages give that date ("ends Jan 7") in place of a number of days, which would be wrong from the second day on.
+const repEnds = (text, expiresAt) => String(text).replace(/\bends in \d+ days/g,
+  () => `ends ${new Date(expiresAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" })}`);
+
 async function repVersion(env) {
   const row = await env.DB.prepare(`SELECT value FROM worker_settings WHERE key = ?`).bind(VERSION_KEY).first()
     .catch((error) => { if (/no such table/i.test(String(error?.message || error))) return null; throw error; }); // no table: never canceled
@@ -68,4 +75,4 @@ async function handleRepCheck(request, env) {
   } catch { return json({ ok: false }, 503); }
 }
 
-export { REP_KIND, checkRep, handleRepCheck, handleRepOpen, isRep, isRepDevice, repUrl };
+export { REP_DAYS, REP_KIND, checkRep, handleRepCheck, handleRepOpen, isRep, isRepDevice, repEnds, repUrl };
