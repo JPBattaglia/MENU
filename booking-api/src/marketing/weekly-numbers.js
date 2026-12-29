@@ -9,7 +9,7 @@
 import { nowIso } from "../lib/http.js";
 import { sendTransactionalEmail, brandedEmailHtml } from "../lib/email.js";
 import { ownerEmailAddress } from "../lib/config.js";
-import { repUrl } from "./public-preview.js";
+import { repUrl } from "./rep-link.js";
 import { verifyRenderer } from "../producers/social-posts/render-jobs.js";
 
 const AUDIENCE = "menu-made-weekly-numbers";
@@ -265,7 +265,7 @@ async function handleWeeklyNumbers(request, env, { now = Date.now() } = {}) {
   const rep = env.PRODUCTION_RUNNER_SECRET ? await repUrl(env).catch(() => null) : null;
   const sent = await sendTransactionalEmail(env, {
     to: ownerEmailAddress(env), subject: report.subject,
-    // A fresh rep mode link every week (owner, Nov 5, 2026), so it's always in the inbox when a visit comes up.
+    // The rep mode link every week (owner, Nov 5, 2026), so it's always in the inbox when a visit comes up.
     html: brandedEmailHtml({ preheader: report.rows.map(([k]) => k).join(", "), eyebrow: "FRIDAY NUMBERS", heading: report.subject, paragraphs: report.paragraphs, rows: report.rows,
       ...(rep ? { buttons: [{ label: "Rep mode: show a menu on a visit", url: rep, primary: false }] } : {}) }),
     text: report.text + (rep ? `\n\nRep mode (show a business its phone menu during a visit): ${rep}` : ""), idempotencyKey: `weekly-numbers/${report.day}`, purpose: "OWNER_REPORT", templateKey: "weekly_numbers_v1"

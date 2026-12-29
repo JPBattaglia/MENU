@@ -1,3 +1,4 @@
+import { handleRepCheck, handleRepOpen } from "./marketing/rep-link.js";
 import { handleAdminQueue } from "./admin/queue.js";
 import { handleCompConfirm, handleCompStart, handleFreeConfirm, handleFreeStart } from "./marketing/free-menu.js";
 import { handleMenuLink } from "./marketing/menu-link.js";
@@ -211,6 +212,8 @@ var worker_default = {
       return sitePreview[1] === "view" ? handleWebsitePreviewView(request, env, sitePreview[2], sitePreview[3] || "index.html") : handleWebsitePreviewHandoff(env, sitePreview[2]);
     }
     if (url.pathname === "/api/system/prospects/site-demo" && request.method === "POST") return handleProspectSiteDemo(request, env);
+    if (url.pathname === "/api/menu-preview/rep" && request.method === "GET") return handleRepOpen(request, env);
+    if (url.pathname === "/api/menu-preview/rep-check" && request.method === "POST") return handleRepCheck(request, env);
     if (url.pathname === "/api/menu-preview/rep-link" && (request.method === "GET" || request.method === "POST")) return handleRepLink(request, env);
     if (url.pathname === "/api/menu-preview/link" && (request.method === "POST" || request.method === "OPTIONS")) return handleMenuLink(request, env);
     if (url.pathname === "/api/menu-preview/create" && (request.method === "POST" || request.method === "OPTIONS")) return handlePreviewCreate(request, env);

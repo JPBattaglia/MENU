@@ -32,6 +32,18 @@
     intro.className = 'mm-try-rep';
     intro.textContent = 'Rep mode is on for this device.';
     form.prepend(intro);
+    // A canceled or expired link turns itself off here, so "Rep mode is on" is never shown when it isn't (owner, Dec 28, 2026).
+    fetch(`${API}/api/menu-preview/rep-check`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rep }) })
+      .then(r => r.ok ? r.json() : null).then(r => {
+        if (r?.rep !== false) return;
+        try { localStorage.removeItem('mm-rep'); } catch { /* storage off */ }
+        location.replace(location.pathname + '?rep-off=1#try-free');
+      }).catch(() => { /* offline: leave it as it is */ });
+  } else if (params.get('rep-off') === '1') {
+    const off = document.createElement('p');
+    off.className = 'mm-try-rep';
+    off.textContent = 'Rep mode is off on this device. Open your newest rep link from your email to turn it on.';
+    form.prepend(off);
   }
 
   const say = (html, isError = false) => { stopWait(); status.innerHTML = html; status.classList.toggle('is-error', isError); };

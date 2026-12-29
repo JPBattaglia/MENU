@@ -31,7 +31,7 @@ import { hexOk } from "../producers/website/styles.js";
 import { writeCopy } from "../producers/website/copy.js";
 import { generate } from "../ai/generate.js";
 import { pausedForSale } from "../lib/switches.js";
-import { verifyLinkToken } from "../lib/links.js";
+import { isRep } from "./rep-link.js";
 import { ownerEmailAddress } from "../lib/config.js";
 import { verifyRenderer } from "../producers/social-posts/render-jobs.js";
 import { DRAFTS_AUDIENCE, DRAFTS_WORKFLOW } from "./prospects.js";
@@ -85,12 +85,6 @@ function newToken() {
 
 async function count(env, sql, ...args) {
   return Number((await env.DB.prepare(sql).bind(...args).first())?.n || 0);
-}
-
-async function isRep(env, token) {
-  if (!token || !env.PRODUCTION_RUNNER_SECRET) return false;
-  const payload = await verifyLinkToken(env, String(token), ["menu-rep"], "owner").catch(() => null);
-  return !!payload && !payload.expired;
 }
 
 // The menu read by Claude (menu-qr structure) as the builder's offerings text: "# Section" then "Name | desc | $price".
