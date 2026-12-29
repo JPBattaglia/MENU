@@ -655,8 +655,10 @@
         fail(j.error || "Something went wrong making your preview. Please try again.");
       }).catch(function (err) { fail(err && err.message && !/fetch|network|load failed/i.test(err.message) ? err.message : "You need a connection to make a preview."); });
     });
-    // The designs come first, then the form, in the order the website's page has them.
+    // In the order the website's pages have them (Dec 28, 2026): the menu generator is at the top, then its designs;
+    // the website generator follows its sample designs.
     var gallery = g.designs ? designGallery(g.designs, function () { try { form.scrollIntoView({ behavior: "smooth", block: "start" }); biz.focus({ preventScroll: true }); } catch (e) {} }) : null;
+    if (g.key === "menu") { s.appendChild(form); if (gallery) s.appendChild(gallery); return; }
     if (gallery) s.appendChild(gallery);
     s.appendChild(form);
   }
@@ -995,6 +997,15 @@
         b.appendChild(txt); li.appendChild(b); list.appendChild(li);
       });
       s.appendChild(list); playSteps(s, list);
+      // The menu plans come right after the three steps, as on the website's home page (Dec 28, 2026).
+      if ((data.plans || []).length) {
+        var low = data.plans.reduce(function (m, p) { return Math.min(m, p.month_cents || m); }, Infinity);
+        var plan = el("div", "hy-card");
+        plan.appendChild(el("strong", null, "Keep it running"));
+        plan.appendChild(el("p", "hy-muted", "Plans keep your menu, Google profile and website up to date" + (isFinite(low) ? ", from " + money(low) + " a month." : ".")));
+        plan.appendChild(button("See the plans", "hy-btn hy-btn-ghost hy-btn-big", function () { show("plans"); }));
+        s.appendChild(plan);
+      }
       s.appendChild(el("h3", "hy-label", "Need the whole website?"));
       s.appendChild(el("p", "hy-muted hy-show-note", "One sample cafe in 12 designs. Open one and tap around."));
       var sites = el("div", "hy-strip hy-sites");
@@ -1018,14 +1029,6 @@
         });
         s.appendChild(strip);
       }
-      if ((data.plans || []).length) {
-        var low = data.plans.reduce(function (m, p) { return Math.min(m, p.month_cents || m); }, Infinity);
-        var plan = el("div", "hy-card");
-        plan.appendChild(el("strong", null, "Keep it running"));
-        plan.appendChild(el("p", "hy-muted", "Plans keep your menu, Google profile and website up to date" + (isFinite(low) ? ", from " + money(low) + " a month." : ".")));
-        plan.appendChild(button("See the plans", "hy-btn hy-btn-ghost hy-btn-big", function () { show("plans"); }));
-        s.appendChild(plan);
-      }
       s.appendChild(pushCard("News from Menu-made", "Get a notification when there's something new."));
     },
     preview: function (s) {
@@ -1038,7 +1041,9 @@
       genForm(s, g); gen.error = "";
     },
     plans: function (s) {
-      s.appendChild(header("Pricing", "Every plan starts with your menu"));
+      // A plain opening, as on the website's Pricing page (Dec 28, 2026): what the plans are and where they start.
+      var from = (data.plans || []).reduce(function (m, p) { return Math.min(m, p.month_cents || m); }, Infinity);
+      s.appendChild(header("Pricing", isFinite(from) ? "Online menu plans from " + money(from) + "/mo" : "Every plan starts with your menu"));
       var toggle = el("div", "hy-toggle"); toggle.setAttribute("role", "group"); toggle.setAttribute("aria-label", "Billing");
       [["month", "Monthly"], ["year", "Yearly, 2 months free"]].forEach(function (o) {
         var b = button(o[1], "hy-toggle-btn", function () { interval = o[0]; show("plans", { keep: true }); });
