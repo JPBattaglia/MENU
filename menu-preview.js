@@ -26,8 +26,8 @@
     const label = form.querySelector('label[for="try_email"]');
     if (label) label.textContent = 'Email (we send you the link)';
     $('try_email').required = false;
-    const fine = form.querySelector('.mm-try-fine');
-    if (fine) fine.textContent = 'Rep mode: no limits for you. Take a photo of their menu or upload the PDF.';
+    // In rep mode the free-preview limits line doesn't apply, and no line replaces it (owner, Dec 29, 2026).
+    form.querySelector('.mm-try-fine')?.remove();
     const intro = document.createElement('p');
     intro.className = 'mm-try-rep';
     intro.textContent = 'Rep mode is on for this device.';
