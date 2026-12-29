@@ -3750,3 +3750,24 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 
 /* Page openings: a readable line length on a computer. */
 .mm-page-hero:not(.mm-scene-hero) .hero-intro { max-width: 760px; }
+
+/* The free generators, up where people land (owner, Dec 28, 2026): on Menus the card is beside the headline; on Websites it
+   follows the sample sites. On a phone the form comes before the video. */
+.mm-tool-hero { padding-top: 44px; }
+.mm-tool-hero .service-detail-hero { align-items: center; }
+.mm-tool-hero .mm-tool-points { margin: 22px 0 0; font-size: 1.1em; }
+.mm-try.mm-try-card { display: block; width: 100%; padding: 28px 32px; border: 2px solid var(--brand); background: rgba(0,32,39,.72); box-shadow: 0 26px 60px rgba(0,0,0,.35); scroll-margin-top: 110px; }
+.mm-try-card h2 { margin: 0 0 10px; font: 700 clamp(24px, 2.4vw, 30px)/1.2 'Aldrich', sans-serif; }
+.mm-tool-note { color: var(--muted); line-height: 1.55; }
+@media (max-width: 900px) {
+  .mm-tool-hero { padding-top: 26px; }
+  .mm-tool-hero .service-detail-hero { gap: 24px; }
+  .mm-tool-hero .mm-tool-points { display: none; }
+  .mm-try.mm-try-card { padding: 22px 20px; }
+}
+@media (max-width: 760px) {
+  .mm-form-first { gap: 0; }
+  .mm-form-first .mm-try-copy { display: contents; }
+  .mm-form-first .mm-try-form { order: 1; margin-top: 10px; }
+  .mm-form-first .mm-try-video { order: 2; margin-top: 26px; }
+}

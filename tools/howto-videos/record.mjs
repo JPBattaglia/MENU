@@ -59,6 +59,15 @@ const NO_PRICES_SCRIPT = `(() => {
   const strip = () => {
     for (const el of document.querySelectorAll('[data-holiday-both], .mm-occasion [data-price-for], .service-price, .mm-holiday-strip-wrap')) el.style.display = 'none';
     for (const el of document.querySelectorAll('.mm-gen-pick')) if (/^Make it live/.test(el.textContent) && el.textContent !== 'Make it live') el.textContent = 'Make it live';
+    // A sentence built around a price loses the words that lead to it too ("Plans start at $19.99/mo.").
+    for (const el of document.querySelectorAll('main p [data-price-for]')) {
+      const before = el.previousSibling, after = el.nextSibling;
+      if (!before || before.nodeType !== 3 || !/(\\bPlans start at|\\bfrom)\\s*$/.test(before.nodeValue)) continue;
+      const whole = /\\bPlans start at\\s*$/.test(before.nodeValue);
+      before.nodeValue = before.nodeValue.replace(/\\s*(\\bPlans start at|\\bfrom)\\s*$/, '');
+      if (whole && after && after.nodeType === 3) after.nodeValue = after.nodeValue.replace(/^\\s*\\./, '');
+      el.remove();
+    }
     for (const el of document.querySelectorAll('.pill')) if (/\\$\\d/.test(el.textContent)) el.textContent = el.textContent.split('·')[0].trim();
     for (const root of document.querySelectorAll(SEL)) {
       const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -313,8 +322,8 @@ async function menuVideo(local) {
   const acct = await seedPlusAccount(local);
   const s = await session(local, { cookie: acct.cookie });
   await openFromHome(s, E, 'Menus');
-  s.cap(E, 'Scroll to the free preview. Add your business name and email.');
-  await s.scrollTo('#try-free', { offset: 40 });
+  s.cap(E, 'The free preview is right at the top. Add your business name and email.');
+  await s.scrollTo('#try-free', { offset: 125 });
   await s.type('#try_business', SAMPLE.business);
   await s.type('#try_email', SAMPLE.email);
   s.cap(E, 'Choose your menu: a PDF or a clear photo. Or paste a link to it.');
