@@ -3771,3 +3771,6 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
   .mm-form-first .mm-try-form { order: 1; margin-top: 10px; }
   .mm-form-first .mm-try-video { order: 2; margin-top: 26px; }
 }
+
+/* Checkout on a rep's device: whose email goes here. */
+.mm-rep-email { margin: 8px 0 0; color: #f6dda3; font-size: 15px; line-height: 1.4; }

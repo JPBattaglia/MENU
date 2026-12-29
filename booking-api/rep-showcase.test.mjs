@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupWaiverOn } from './src/checkout/quote.js';
 import { createD1, createR2 } from './test-support/d1.mjs';
+import { repUrl } from './src/marketing/rep-link.js';
 const { default: worker } = await import('./src/worker.js');
 
 const TOKEN = 'a'.repeat(36);
@@ -17,15 +18,18 @@ const menu = {
 };
 
 async function setup() {
-  const env = { DB: createD1(), ASSETS: createR2() };
+  const env = { DB: createD1(), ASSETS: createR2(), PRODUCTION_RUNNER_SECRET: 'test-secret' };
   const now = new Date().toISOString();
   const ends = new Date(Date.now() + 72 * 3600e3).toISOString();
   for (const [token, campaign] of [[TOKEN, 'rep'], [PUBLIC, null]]) {
     env.DB.raw.prepare(`INSERT INTO menu_previews (token, request_id, email, business, campaign, status, created_at, expires_at) VALUES (?, 'r', 'owner@cafe.example', 'Golden Dragon', ?, 'READY', ?, ?)`).run(token, campaign, now, ends);
     await env.ASSETS.put(`menu-previews/${token}/data.json`, JSON.stringify({ business: 'Golden Dragon', menu, custom: {} }));
   }
-  const get = (path) => worker.fetch(new Request(`https://menu-made.com${path}`), env, { waitUntil() {} });
-  return { env, get };
+  // get: the rep's own device (its cookie); asBusiness: the same address opened by anyone else.
+  const Cookie = `mm_rep=${new URL(await repUrl(env)).searchParams.get('rep')}`;
+  const get = (path) => worker.fetch(new Request(`https://menu-made.com${path}`, { headers: { Cookie } }), env, { waitUntil() {} });
+  const asBusiness = (path) => worker.fetch(new Request(`https://menu-made.com${path}`), env, { waitUntil() {} });
+  return { env, get, asBusiness };
 }
 
 test('a rep preview shows every format, watermarked and not printable, with no approval step', async () => {
@@ -192,4 +196,17 @@ test('a menu too long for a tri-fold has none: no card, a line saying why, and t
   // The short menu keeps its tri-fold.
   const short = await setup();
   assert.ok((await (await short.get(`/api/menu-preview/showcase/${TOKEN}/classic`)).text()).includes(`/showcase/${TOKEN}/classic/trifold`));
+});
+
+test('the business opening the same preview link gets the preview and Customize, never the rep pages (owner, Dec 28, 2026)', async () => {
+  const { get, asBusiness } = await setup();
+  const view = `/api/menu-preview/view/${TOKEN}/classic`;
+  const mine = await (await get(view)).text(), theirs = await (await asBusiness(view)).text();
+  assert.match(mine, /All formats/);
+  assert.doesNotMatch(theirs, /All formats|\/showcase\//);
+  assert.match(theirs, /Customize/);
+  for (const f of ['', '/qr', '/lang?lang=es']) {
+    const res = await asBusiness(`/api/menu-preview/showcase/${TOKEN}/classic${f}`);
+    assert.equal(res.status, 303); assert.equal(res.headers.get('Location'), view);
+  }
 });

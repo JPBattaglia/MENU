@@ -18,6 +18,7 @@ test('the link lasts, and opens a page with no analytics that saves the key', as
   assert.doesNotMatch(html, /gtag|fbq|<script[^>]+src/);
   assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer');
   assert.equal(res.headers.get('Cache-Control'), 'no-store');
+  assert.match(res.headers.get('Set-Cookie'), /^mm_rep=.+; HttpOnly; Secure; SameSite=Lax$/);
 });
 
 test('raising the version cancels every link that is out there', async () => {
