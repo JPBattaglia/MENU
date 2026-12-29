@@ -53,7 +53,7 @@ import { ownerEmailAddress } from "../lib/config.js";
 import { simplePage } from "../lib/http.js";
 import { addFreeButton, freeButton } from "./free-menu.js";
 import { addShowcaseButton, handleRepShowcase } from "./rep-showcase.js";
-import { isRep, repUrl } from "./rep-link.js";
+import { isRep, isRepDevice, repUrl } from "./rep-link.js";
 
 const PREVIEW_HOURS = 72;
 const PROSPECT_DAYS = 21;          // prospect-email previews (demo-menu.js), same as the website ones
@@ -603,7 +603,8 @@ async function handlePreviewView(request, env, token, { now = Date.now(), design
   // Stored pages keep the label they were made with; regular menus always show today's price (Nov 19, 2026).
   if (!isOccasion(row.occasion)) page = page.replace(/(<a class="mm-gen-pick"[^>]*>)[^<]*(<\/a>)/g, (_, open, close) => `${open}${escapeHtml(makeLiveLabel(null))}${close}`);
   // Rep mode (Nov 19, 2026): "All formats" shows the QR code, table tent, tri-fold, print menu and TV screen on the spot.
-  if (row.campaign === "rep") page = addShowcaseButton(page, token, key);
+  // Only on the rep's own device (owner, Dec 28, 2026): the business opening the same link gets the preview and Customize.
+  if (row.campaign === "rep" && await isRepDevice(request, env)) page = addShowcaseButton(page, token, key);
   return new Response(customizeAware(frameAware(stackSizePrices(page))), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
 }
 
@@ -856,6 +857,7 @@ async function showcasePlans(env) {
 }
 
 async function handlePreviewShowcase(request, env, token, design, format, opts = {}) {
+  if (!await isRepDevice(request, env)) return new Response(null, { status: 303, headers: { Location: `/api/menu-preview/view/${token}/${design}`, "Cache-Control": "no-store" } });
   return handleRepShowcase(request, env, token, design, format, { ...opts, loadLogo: loadPreviewLogo, renderDesign: renderMenuDesign,
     chooseUrl, buyLabel: setupLine(), ownerEmail: ownerEmailAddress(env), plans: format ? null : await showcasePlans(env) });
 }

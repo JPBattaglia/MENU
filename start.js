@@ -135,10 +135,20 @@ function setFieldState(input, errorEl, valid, message) {
   input.setAttribute('aria-invalid', String(!valid));
   if (errorEl) { errorEl.textContent = message; errorEl.classList.toggle('show', !valid); }
 }
+const repDevice = (() => { try { return Boolean(localStorage.getItem('mm-rep')); } catch { return false; } })();
+if (repDevice && els.email) {
+  const note = document.createElement('p');
+  note.className = 'mm-rep-email';
+  note.textContent = 'Rep mode: enter the customer’s email. Their files, links and account all go there.';
+  els.email.closest('.field').append(note);
+}
 function clearFieldState(input, errorEl) { setFieldState(input, errorEl, true, ''); }
 function validateEmailField() {
-  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(els.email.value.trim());
-  setFieldState(els.email, $('lead_email_error'), valid, 'Enter a valid email address.');
+  // On a rep's device (owner, Dec 28, 2026) the order must be in the customer's name: everything they buy, and the way
+  // in to edit it, goes to this address.
+  const ours = repDevice && /@menu-made\.com$/i.test(els.email.value.trim());
+  const valid = !ours && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(els.email.value.trim());
+  setFieldState(els.email, $('lead_email_error'), valid, ours ? 'Enter the customer’s own email, so what they buy goes to them.' : 'Enter a valid email address.');
   return valid;
 }
 function validatePhoneField() {
