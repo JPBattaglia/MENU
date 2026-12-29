@@ -3774,3 +3774,11 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 
 /* Checkout on a rep's device: whose email goes here. */
 .mm-rep-email { margin: 8px 0 0; color: #f6dda3; font-size: 15px; line-height: 1.4; }
+
+/* Menus page: the What you get card on the left, the how-to video on the right (owner, Dec 29, 2026). Phones keep
+   the video first. */
+@media (min-width: 901px) {
+  :where(body.service-detail-page) .service-detail-hero.mm-sides-swap { grid-template-columns: minmax(0,.92fr) minmax(0,1fr); }
+  .mm-sides-swap > .service-profile-plan { order: 1; }
+  .mm-sides-swap > .service-lead-copy { order: 2; }
+}
