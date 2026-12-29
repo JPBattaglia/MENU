@@ -3747,3 +3747,6 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 @keyframes mm-an-changed { 0%, 40% { transform: none; opacity: 0; } 54%, 61% { transform: translateY(calc(-262 * var(--u))); opacity: 0; } 64%, 100% { transform: translateY(calc(-262 * var(--u))); opacity: 1; } }
 @keyframes mm-an-fix { 0%, 62% { opacity: 0; transform: scale(.5); } 66% { opacity: 1; transform: scale(1.1); } 69%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: none; } }
 @keyframes mm-an-dot { 0% { box-shadow: 0 0 0 0 rgba(23,178,106,.6); } 70%, 100% { box-shadow: 0 0 0 calc(16 * var(--u)) rgba(23,178,106,0); } }
+
+/* Page openings: a readable line length on a computer. */
+.mm-page-hero:not(.mm-scene-hero) .hero-intro { max-width: 760px; }
