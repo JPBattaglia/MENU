@@ -6,14 +6,14 @@
 import { FROM_ADDRESS, REPLY_TO_ADDRESS, escapeHtml } from "../lib/email.js";
 import { r2Put } from "../lib/r2-retry.js";
 
-const ORIGINS = new Set(["https://battagliatony.com", "https://www.battagliatony.com"]);
+export const ORIGINS = new Set(["https://battagliatony.com", "https://www.battagliatony.com"]);
 const MB = 1024 * 1024;
 export const MAX_FILES = 5;
 // Resend and most mailboxes refuse mail over about 20-25 MB once attachments are encoded (a third larger).
 export const MAX_TOTAL = 14 * MB;
 const PER_HOUR = 5;
 const PER_DAY_ALL = 60;
-const FROM = FROM_ADDRESS.replace(/^.*</, "Tony Battaglia Memorial <");
+export const FROM = FROM_ADDRESS.replace(/^.*</, "Tony Battaglia Memorial <");
 
 const at = (bytes, offset, text) => [...text].every((c, i) => bytes[offset + i] === c.charCodeAt(0));
 const starts = (bytes, values) => values.every((v, i) => bytes[i] === v);
@@ -30,7 +30,7 @@ const TYPES = {
   txt: { mime: "text/plain", ok: (b) => !b.includes(0) }
 };
 
-function reply(origin, status, body) {
+export function reply(origin, status, body) {
   const headers = { "Cache-Control": "no-store", Vary: "Origin" };
   if (ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return Response.json(body, { status, headers });
@@ -50,7 +50,7 @@ export async function readForm(request, max) {
   return new Response(new Blob(chunks), { headers: { "Content-Type": request.headers.get("Content-Type") } }).formData();
 }
 
-function base64(bytes) {
+export function base64(bytes) {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(binary);
