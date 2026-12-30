@@ -4,3 +4,8 @@
 # apps never get screen changes. Read-only public files, so any origin may read them.
 /app-shell/www/*
   Access-Control-Allow-Origin: *
+# Menu fonts (Dec 30, 2026): menu pages are sandboxed and PDFs are drawn from a page with no address of its own, so both
+# load these cross-origin. The files never change under the same name.
+/assets/fonts/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable

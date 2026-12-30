@@ -41,7 +41,7 @@ const PRO_SERVICES = ["ACCESSIBILITY_MONITORING", "GOOGLE_PROFILE_CARE", "MENU_C
 // (UTC, after the Guest App test's 20:00-20:20) and its own test business, so the two runs never share a menu.
 const RUNS = {
   // New pricing (Nov 19, 2026): Plus pays the $149 setup; Max (offer BUNDLE_PREMIUM, kind name kept) has none.
-  MENU_PLUS_RUN: { plan: "MENU_PLUS", label: "MΞNU Plus", entitlements: ["MENU_PLUS"], jobs: [], setupFree: false, hour: 20, minute: 20, business: "Plus Self-Test Cafe", design: "chalkboard" },
+  MENU_PLUS_RUN: { plan: "MENU_PLUS", label: "MΞNU Plus", entitlements: ["MENU_PLUS"], jobs: [], setupFree: false, hour: 20, minute: 20, business: "Plus Self-Test Cafe", design: "farmhouse" },
   // MΞNU Pro (offer MENU_PRO, Dec 1, 2026): Plus plus the hosted website (WEBSITE_CARE, a monthly report) and the tri-fold.
   // 21:00 UTC is the old free-plan slot (FREE_MENU_RUN stopped when the free plan was retired, Nov 19).
   MENU_PRO_PLAN_RUN: { plan: "MENU_PRO", label: "MΞNU Pro", entitlements: ["MENU_PLUS", "MENU_PRO", "WEBSITE_CARE"], jobs: ["WEBSITE_CARE"], setupFree: false, hour: 21, minute: 0, business: "Pro Plan Self-Test Diner", design: "bistro" },

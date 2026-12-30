@@ -338,7 +338,7 @@ async function menuVideo(local) {
   await s.goto(href);
   await s.wait(1200);
   await s.scrollBy(520, { ms: 1400 }); await s.wait(500); await s.scrollBy(-520, { ms: 900 });
-  s.cap(E, 'Tap Generate menu to see the next design. There are 12 to choose from.');
+  s.cap(E, 'Tap Generate menu to see the next design. There are 15 to choose from.');
   for (let i = 0; i < 3; i++) { await s.tap('.mm-gen-next', { after: 0 }); await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1700); }
   s.cap(E, 'Tap Customize and add your logo. You see it on the menu right away.');
   await s.tap('.mm-gen-own', { after: 1200 });
@@ -355,7 +355,7 @@ async function menuVideo(local) {
   s.cap(E, 'Tap an item to edit its description or mark it vegan, gluten-free and more.');
   await s.tap('#mm-cz .name:has-text("Avocado Toast")', { after: 700 });
   await s.tap('#mm-cz .chips button:text-is("Vegetarian")', { after: 1500 });
-  s.cap(E, 'Tap Update all 12 designs. Your changes show in every design.');
+  s.cap(E, 'Tap Update all 15 designs. Your changes show in every design.');
   await s.updateAndClose();
   await s.moveTo(s.page.getByText('Avocado Toast').first(), { dx: 300 }); await s.wait(1300);
   s.cap(E, 'Like a design? Tap Make it live and pick MΞNU Plus, Pro or Max at checkout.');
@@ -428,7 +428,7 @@ async function websiteVideo(local) {
   await s.goto(href);
   await s.wait(1300);
   await s.scrollBy(700, { ms: 1800 }); await s.wait(500); await s.scrollBy(-700, { ms: 1000 });
-  s.cap(E, 'Tap Generate site to see the next design. There are 12 to choose from.');
+  s.cap(E, 'Tap Generate site to see the next design. There are 15 to choose from.');
   for (let i = 0; i < 3; i++) { await s.tap('.mm-gen-next', { after: 0 }); await s.page.waitForLoadState('load'); await s.sync(); await s.wait(1800); }
   s.cap(E, 'Tap Customize and add your logo. You see it on the site right away.');
   await s.tap('.mm-gen-own', { after: 1200 });

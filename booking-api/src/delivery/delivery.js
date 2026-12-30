@@ -258,7 +258,7 @@ async function handleDraftFormat(request, env, projectId, format) {
     const screen = buildTvMenuHtml({ ...parsed, qrSvg: qrModulesToSvg(QRCode.create(qrScanUrl(qrUrl, env), { errorCorrectionLevel: "M" }).modules), page, pageHref });
     return new Response(screen.html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow",
       ...(screen.pages > 1 ? { "Refresh": `${TURN_SECONDS}; url=${pageHref(screen.page % screen.pages + 1)}` } : {}),
-      "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+      "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src https://menu-made.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
   }
   const spec = PRINT_FORMATS[format];
   if (!spec) return simplePage(404, "Not found", "<p>This page doesn't exist.</p>");
@@ -292,7 +292,7 @@ async function handleHostedMenuTv(request, env, slug) {
       "Cache-Control": "public, max-age=60",
       "Refresh": refresh,
       "X-Content-Type-Options": "nosniff",
-      "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src https://menu-made.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     }
   });
 }

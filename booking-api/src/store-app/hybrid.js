@@ -152,12 +152,12 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
     // A menu from a link instead of a file (Nov 19, 2026; marketing/menu-link.js).
     link_url: `${MM}/api/menu-preview/link`,
     generators: [
-      { key: "menu", title: "Menu generator", count: 12, text: "Your printed menu becomes a phone menu page with a QR code.",
+      { key: "menu", title: "Menu generator", count: 15, text: "Your printed menu becomes a phone menu page with a QR code.",
         create_url: `${MM}/api/menu-preview/create`, state_url: `${MM}/api/menu-preview/state/`, start: "Make my menu preview",
         video: howTo("menu-generator", "How to use the menu generator, step by step"),
-        busy: ["Reading your menu…", "Finding the sections, dishes and prices…", "Drawing your menu in twelve designs…"], wait: "This takes about a minute. Keep the app open.",
+        busy: ["Reading your menu…", "Finding the sections, dishes and prices…", "Drawing your menu in fifteen designs…"], wait: "This takes about a minute. Keep the app open.",
         buttons: [
-          { label: "Generate menu", text: "Shows your menu in the next of twelve designs. Tap it as often as you like." },
+          { label: "Generate menu", text: "Shows your menu in the next of fifteen designs. Tap it as often as you like." },
           { label: "Customize", text: "Adds your logo, your color and your name the way you want it, on every design. Items, prices and diet marks lets you fix a dish, change a price or mark it vegan, gluten-free and more." },
           { label: "Make it live", text: `Orders the design on screen: ${setupLine} for your menu online with its QR code, up to five more languages, the print menu, table tents and TV menu. Pro adds your website, hosted by us, and the tri-fold; Max has no setup fee and we make your changes.` }
         ] },

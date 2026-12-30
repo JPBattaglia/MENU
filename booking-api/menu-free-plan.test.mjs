@@ -164,7 +164,7 @@ test('free menus keep the print set and other designs for paid plans; MΞNU Plus
   assert.match(await (await f.call(`${path}/print.pdf`)).text(), /Comes with MΞNU Plus/);
   assert.match(await (await f.call(`${path}/tv`)).text(), /Comes with MΞNU Plus/);
   const post = (p, body) => f.call(p, { method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const locked = await post('/api/account/menu/design', { business: project.business_id, design: 'modern' });
+  const locked = await post('/api/account/menu/design', { business: project.business_id, design: 'taproom' });
   assert.equal(locked.status, 402);
 
   // Get MΞNU Plus from the editor: a live Stripe checkout for this business.
@@ -193,11 +193,11 @@ test('free menus keep the print set and other designs for paid plans; MΞNU Plus
   assert.doesNotMatch(await (await f.call(`${path}/tv`)).text(), /Comes with MΞNU Plus/);
   const editor = await (await f.call(`/api/account/menu?business=${project.business_id}`, { headers: { Cookie: cookie } })).json();
   assert.equal(editor.plan.free, false);
-  assert.ok(editor.designs.some((d) => d.key === 'modern'));
-  const switched = await post('/api/account/menu/design', { business: project.business_id, design: 'modern' });
+  assert.ok(editor.designs.some((d) => d.key === 'taproom'));
+  const switched = await post('/api/account/menu/design', { business: project.business_id, design: 'taproom' });
   assert.equal(switched.status, 200, await switched.clone().text());
   const after = await (await f.call(path)).text();
-  assert.notEqual(after, menu, 'the live page is now in Modern');
+  assert.notEqual(after, menu, 'the live page is now in Taproom');
   assert.match(after, /Garlic Bread/);
   assert.equal((await post('/api/account/menu/plus', { business: project.business_id, interval: 'month' })).status, 409, 'already covered');
 });
