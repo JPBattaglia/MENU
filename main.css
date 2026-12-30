@@ -3794,3 +3794,9 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 
 /* Start page: "Pick your site" sits under its sentence (Dec 30, 2026). */
 #siteNudge .cta-pill{display:flex;width:max-content;margin-top:10px}
+
+/* Plan cards: the optional website build sits on its own line under "no setup fee" (Dec 30, 2026). */
+.mm-site-build{display:block;margin-top:4px}
+
+/* The two links under the home page plans line up with the centered notes above them (Dec 30, 2026). */
+.mm-addon-note ~ .conversion-help{max-width:none;margin-left:auto;margin-right:auto;text-align:center;justify-content:center}
