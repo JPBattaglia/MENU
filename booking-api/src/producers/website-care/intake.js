@@ -8,7 +8,7 @@ import { nowIso, parseJsonOrNull, simplePage } from "../../lib/http.js";
 import { verifyLinkToken } from "../../lib/links.js";
 import { loadWorkflowDefinition } from "../../workflows/definitions.js";
 import { PRODUCING, stableId } from "../../subscriptions/sync.js";
-import { loadLiveSite } from "./live.js";
+import { contactChangesOnly, loadLiveSite } from "./live.js";
 import { DomainError, emailInstructions, requestCustomDomain, saasConfig, dnsInstructions } from "../website/domains.js";
 
 const LINK_KIND = "sitecare";
@@ -82,15 +82,15 @@ async function createSiteChangeRequest(env, subscriptionId, text, { source = "FO
   return { requestId, projectId, runId, slug: live.slug };
 }
 
-function formPage(subscriptionId, token, { error = null, domain = null, notice = null } = {}) {
+function formPage(subscriptionId, token, { error = null, domain = null, notice = null, contactOnly = false } = {}) {
   const body = `${error ? `<p style="color:#9b1c1c"><strong>${escapeHtml(error)}</strong></p>` : ""}
-<p>Tell us what should change on your website - your menu or services and prices, opening hours, phone, address, links, the About text, or the style and color. Include the exact new details.</p>
+<p>${contactOnly ? `New opening hours, phone, address, email or social links? Tell us the exact new details and we update your website. To change your menu, <a href="/account.html">edit it in your account</a> and your website follows.` : "Tell us what should change on your website - your menu or services and prices, opening hours, phone, address, links, the About text, or the style and color. Include the exact new details."}</p>
 <form method="post" action="/api/site-care/${escapeHtml(subscriptionId)}">
 <input type="hidden" name="t" value="${escapeHtml(token)}">
-<p><textarea name="change" rows="6" maxlength="${MAX_REQUEST_CHARS}" required style="width:100%;box-sizing:border-box;font:inherit;padding:10px" placeholder="Example: We're now open until 10pm on Fridays and Saturdays, and please add Garlic Bread, $6, under Starters."></textarea></p>
+<p><textarea name="change" rows="6" maxlength="${MAX_REQUEST_CHARS}" required style="width:100%;box-sizing:border-box;font:inherit;padding:10px" placeholder="Example: We're now open until 10pm on Fridays and Saturdays${contactOnly ? "" : ", and please add Garlic Bread, $6, under Starters"}."></textarea></p>
 <button type="submit">Send website change</button></form>
 ${domain ? domainSection(subscriptionId, token, domain) : ""}
-<p style="font-size:13px">New photos or new pages? Reply to your Website Care email and we'll take care of it. We check each update before it goes live.</p>`;
+<p style="font-size:13px">${contactOnly ? "" : "New photos or new pages? Reply to your Website Care email and we'll take care of it. "}We check each update before it goes live.</p>`;
   return simplePage(error ? 400 : 200, "Update your website", `${notice ? `<p style="color:#14532d"><strong>${escapeHtml(notice)}</strong></p>` : ""}${body}`);
 }
 
@@ -122,7 +122,7 @@ async function handleSiteCareRequest(request, env, subscriptionId) {
     const token = new URL(request.url).searchParams.get("t") || "";
     const payload = await verifyLinkToken(env, token, [LINK_KIND], subscriptionId);
     if (!payload || payload.expired) return denied();
-    return formPage(subscriptionId, token, { domain: await loadDomainState(env, subscriptionId).catch(() => null) });
+    return formPage(subscriptionId, token, { domain: await loadDomainState(env, subscriptionId).catch(() => null), contactOnly: await contactChangesOnly(env, subscriptionId).catch(() => false) });
   }
   let form;
   try { form = await request.formData(); } catch { return simplePage(400, "Something went wrong", "<p>Please go back and try again.</p>"); }
@@ -147,7 +147,7 @@ async function handleSiteCareRequest(request, env, subscriptionId) {
     if (error instanceof IntakeError) return error.status === 400 ? formPage(subscriptionId, token, { error: error.message }) : simplePage(error.status, "We can't take this change", `<p>${escapeHtml(error.message)}</p>`);
     throw error;
   }
-  return simplePage(200, "Got it", "<p>We're updating your website. You'll get an email when it's live, usually within a few hours.</p>");
+  return simplePage(200, "Got it", "<p>We're updating your website. You'll get an email when it's live, within 1 business day.</p>");
 }
 
 export { ABUSE_LIMIT, IntakeError, LINK_KIND, createSiteChangeRequest, handleSiteCareRequest };

@@ -33,7 +33,7 @@ async function hasMenuCare(env, businessId) {
     `).bind(businessId).first());
 }
 
-// MΞNU Pro and Max (owner, Nov 19, 2026): "$29 for languages, trifold, table tents". The MENU_PRO entitlement comes
+// MΞNU Pro and Max: the tri-fold (languages and table tents come with Plus too since Dec 29, 2026). The MENU_PRO entitlement comes
 // with Pro and Max; Menu Care (Max, and the older Menu Care plan) counts too.
 // Only menus bought with Plus (plan_hosted MENU_PLUS) are held to it: a menu bought before Nov 19, 2026 (its paid
 // first year included the whole print set) or with Pro or Max keeps the tri-fold and table tent.

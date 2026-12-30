@@ -94,7 +94,7 @@ async function proxied(request, env, kind, path) {
   if (!path && !pathname.endsWith("/")) return Response.redirect(new URL(`${pathname}/`, request.url).toString(), 301);
   const live = await sampleSlug(env, kind);
   if (!live) return simplePage(404, "Sample not available", "<p>This sample isn't available right now.</p>");
-  const response = kind === "website" ? await handleLiveSite(request, env, live.slug, path) : await handleLiveApp(request, env, live.slug, path);
+  const response = kind === "website" ? await handleLiveSite(request, env, live.slug, path, { sample: true }) : await handleLiveApp(request, env, live.slug, path);
   const type = response.headers.get("Content-Type") || "";
   if (response.status >= 300 && response.status < 400) {
     // Keep redirects (trailing slash) inside the sample path.

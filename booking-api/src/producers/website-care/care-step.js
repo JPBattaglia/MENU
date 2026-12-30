@@ -20,9 +20,9 @@ import { inlined } from "../site-files/files-step.js";
 import { formAction } from "../site-files/site-form.js";
 import { checkSite } from "../website/check.js";
 import { siteUrl } from "../website/presenter.js";
-import { applySiteChange } from "./edit.js";
+import { CONTACT_FIELDS, applySiteChange } from "./edit.js";
 import { LINK_KIND } from "./intake.js";
-import { loadLiveSite } from "./live.js";
+import { contactChangesOnly, loadLiveSite } from "./live.js";
 import { monthlyReport } from "./report.js";
 
 const LINK_TTL_DAYS = 400;
@@ -39,6 +39,7 @@ async function runMonthOpening(targetStep, context, metadata, env) {
     await finishRun(targetStep, context, { outcome: "NO_SITE_YET" }, env);
     return { outcome: "NO_SITE_YET" };
   }
+  const contactOnly = await contactChangesOnly(env, metadata.subscription_id);
   const link = await siteCareLink(env, metadata.subscription_id);
   const report = await monthlyReport(env, { slug: live.slug, build: live.build, subscriptionId: metadata.subscription_id });
   const url = siteUrl(env, live.slug);
@@ -54,7 +55,8 @@ async function runMonthOpening(targetStep, context, metadata, env) {
         `Hi ${escapeHtml(context.first_name || "there")}, here is how <strong>${escapeHtml(url)}</strong> did:`,
         `<ul>${report.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>`,
         escapeHtml(report.note),
-        "Need to change your menu, hours, phone, address or wording? Tell us and we'll update the site. We check each update before it goes live."
+        contactOnly ? "New hours, phone or address? Tell us and we'll update the site. Change your menu in your account and your website follows by itself."
+          : "Need to change your menu, hours, phone, address or wording? Tell us and we'll update the site, within 1 business day. We check each update before it goes live."
       ],
       buttons: [{ label: "Send a website change", url: link, primary: true }, { label: "Open my website", url }],
       footnote: "Keep this email: the button works all month and every month while Website Care is active."
@@ -122,7 +124,8 @@ async function runWebsiteCareProduceStep(targetStep, env, deps = {}) {
   if (!live?.build?.site || !live.build.copy) return blockedBy(["We could not find your published website, or it was built before changes could be applied automatically"]);
   const change = await applySiteChange(env, {
     site: live.build.site, copy: live.build.copy, requestText,
-    scope: { entityType: "SUBSCRIPTION", entityId: request.subscription_id, correlationId: targetStep.workflow_run_id }, deps: deps.generate
+    scope: { entityType: "SUBSCRIPTION", entityId: request.subscription_id, correlationId: targetStep.workflow_run_id }, deps: deps.generate,
+    allowed: await contactChangesOnly(env, request.subscription_id) ? CONTACT_FIELDS : null
   });
   if (!change.understood || change.problems.length) return blockedBy(change.problems);
 

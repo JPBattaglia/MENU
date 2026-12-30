@@ -548,7 +548,7 @@ html.hy-nye body.hy-xmas::before, html.hy-nye body.hy-xmas::after, html.hy-nye:h
 .hy-sites .hy-strip-card { width: 172px; }
 @media (prefers-reduced-motion: reduce) { .hy-show img { transition: none; } }
 .hy-plan-pic { display: block; width: 100%; height: auto; box-sizing: border-box; margin-bottom: 8px; padding: 10px; border-radius: 12px; background: radial-gradient(circle at 50% 45%, rgba(0,214,230,.4), rgba(0,214,230,0) 64%), linear-gradient(160deg, #003344, #01474f); }
-.hy-plan-pic-pro { background: radial-gradient(circle at 50% 45%, rgba(255,150,110,.42), rgba(255,150,110,0) 64%), linear-gradient(160deg, #2a1b2c, #4b2a33); }
+.hy-plan-pic-pro { aspect-ratio: 88 / 60; object-fit: cover; object-position: top; background: radial-gradient(circle at 50% 45%, rgba(255,150,110,.42), rgba(255,150,110,0) 64%), linear-gradient(160deg, #2a1b2c, #4b2a33); }
 .hy-plan-pic-max { background: radial-gradient(circle at 50% 45%, rgba(246,221,163,.4), rgba(246,221,163,0) 64%), linear-gradient(160deg, #1f2a1c, #4a3d17); }
 
 /* Three steps, moving (owner, Dec 28, 2026: "make the 3 steps images in the home page more animated"). Each picture is

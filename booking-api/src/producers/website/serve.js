@@ -5,6 +5,7 @@
 // customer-visible SITE_BUILD of the site's project, so approving a build publishes it and requesting changes does not.
 import { simplePage } from "../../lib/http.js";
 import { verifyLinkToken } from "../../lib/links.js";
+import { siteHostingState } from "../website-care/hosting.js";
 
 // Generator sites (site-files) load their typefaces from Google Fonts.
 const CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action https://menu-made.com; frame-ancestors 'none'";
@@ -32,14 +33,15 @@ function notFound(build, headers = {}) {
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found</title></head><body><main><h1>Page not found</h1>${home}</main></body></html>`, { status: 404, headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
 }
 
-async function handleLiveSite(request, env, slug, path) {
+// sample: the "see an example" page, which shows a self-test site whose test plan has ended.
+async function handleLiveSite(request, env, slug, path, { sample = false } = {}) {
   if (!env.DB || !env.ASSETS) return simplePage(503, "Temporarily unavailable", "<p>Please try again in a minute.</p>");
   // Newest approved build for this site from ANY project of the business: the original Website Package or a later
   // Website Care edit. The slug check keeps one business's two sites apart.
   let row;
   try {
   row = await env.DB.prepare(`
-      SELECT a.storage_key FROM website_sites s
+      SELECT a.storage_key, s.business_id FROM website_sites s
       JOIN projects p ON p.business_id = s.business_id
       JOIN deliverables d ON d.project_id = p.id AND d.deliverable_type = 'SITE_BUILD' AND d.status = 'FINAL' AND d.customer_visible = 1
       JOIN assets a ON a.id = d.asset_id
@@ -55,6 +57,9 @@ async function handleLiveSite(request, env, slug, path) {
     console.error("live site lookup failed", error?.message);
     return simplePage(503, "Temporarily unavailable", "<p>Please try again in a minute.</p>");
   }
+  // 30 days after the plan that hosts it ends. A failed check never takes a site down.
+  const hosting = sample ? null : await siteHostingState(env, row.business_id).catch(() => null);
+  if (hosting && !hosting.online) return simplePage(200, "This website isn't available", '<p>This website is offline right now.</p><p style="font-size:14px">Is this your business? Sign in to <a href="https://menu-made.com/account.html">your account</a> to bring it back at the same address.</p>');
   const build = await loadBuild(env, row.storage_key);
   if (!build) return simplePage(503, "Temporarily unavailable", "<p>Please try again in a minute.</p>");
   if (!path && new URL(request.url).pathname.endsWith(slug)) return Response.redirect(new URL(`${new URL(request.url).pathname}/`, request.url).toString(), 301);

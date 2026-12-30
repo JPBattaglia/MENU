@@ -10,8 +10,8 @@
 //   GET /api/menu-preview/showcase/<token>/<design>/lang?lang=<code>   the phone menu in another language (owner, Nov 19)
 // Languages: one AI call per language per preview (about 3 to 6 cents), saved in R2, so showing it again is free.
 // At most LANG_CAP languages per preview. Buying: the list of formats ends with a QR code the owner scans to check out
-// on their own phone, and a checkout button for the tablet (no free plan since Nov 19, 2026). The tri-fold, table tent
-// and languages are marked "Pro": they come with MΞNU Pro and Max, not Plus.
+// on their own phone, and a checkout button for the tablet (no free plan since Nov 19, 2026). The tri-fold is marked
+// "Pro": it comes with MΞNU Pro and Max, not Plus (languages and the table tent come with Plus since Dec 29, 2026).
 import QRCode from "qrcode/lib/browser.js";
 import { parseJsonOrNull, simplePage } from "../lib/http.js";
 import { escapeHtml } from "../lib/email.js";
@@ -27,11 +27,11 @@ import { LANGUAGES, pageStrings, translateMenuHtml, translateStrings } from "../
 const SITE = "https://menu-made.com";
 const FORMATS = [
   { key: "qr", label: "QR code", blurb: "For tables, the window and the counter. Scan it with your phone now." },
-  { key: "tent", pro: true, label: "Table tent", blurb: "Folds to stand on each table, with the QR code and how to use it." },
+  { key: "tent", label: "Table tent", blurb: "Folds to stand on each table, with the QR code and how to use it." },
   { key: "trifold", pro: true, label: "Tri-fold to-go menu", blurb: "Folds in three, both sides printed." },
   { key: "print", label: "Print menu", blurb: "The whole menu on letter pages, with the QR code." },
   { key: "tv", label: "TV screen", blurb: "The menu for a TV or display, long menus rotate through screens." },
-  { key: "lang", pro: true, label: "Languages", blurb: "The same menu in Chinese, Spanish, Vietnamese and more. Guests tap their language." }
+  { key: "lang", label: "Languages", blurb: "The same menu in Chinese, Spanish, Vietnamese and more. Guests tap their language." }
 ];
 const LANG_CAP = 6;
 const TRI_FOLD_DESIGN_NOTE = "This menu is too long for a tri-fold in this design. It may fit in another design, and the print menu fits any length.";
@@ -100,9 +100,9 @@ function plansHtml(plans) {
   return `<h2>Three plans. Max does the work for you.</h2>
 <p>Each plan has everything in the one before it.</p>
 <div class="plans">
-<section class="plan"><h3>MΞNU Plus</h3><p class="cost"><b>${escapeHtml(plans.plus)}/mo</b> ${escapeHtml(setup)}</p><p class="adds">Your menu online, done right:</p>${list(["Your menu online with its link and QR code", "Any of our designs", "Print menu and TV screen", "Change prices and mark items sold out yourself"])}</section>
-<section class="plan"><h3>MΞNU Pro</h3><p class="cost"><b>${escapeHtml(plans.pro)}/mo</b> ${escapeHtml(setup)}</p><p class="adds">Everything in Plus, and:</p>${list(["Your menu in other languages", "Tri-fold to-go menu", "QR table tents"])}</section>
-<section class="plan max"><span class="tag">We do the work</span><h3>MΞNU Max</h3><p class="cost"><b>${escapeHtml(plans.max)}/mo</b> no setup fee</p><p class="adds">Everything in Pro, and:</p>${list(["We make your menu changes for you", "Your Google profile kept current, with your menu on Google", "Replies to your Google reviews", "Accessibility checks of your website"])}<p class="why">Pro gives you more formats. Max takes the upkeep off your hands: send a change and it is made for you.</p></section>
+<section class="plan"><h3>MΞNU Plus</h3><p class="cost"><b>${escapeHtml(plans.plus)}/mo</b> ${escapeHtml(setup)}</p><p class="adds">Your menu online, done right:</p>${list(["Your menu online with its link and QR code", "Any of our designs", "Up to five more languages", "Print menu, table tents and TV screen", "Change prices and mark items sold out yourself"])}</section>
+<section class="plan"><h3>MΞNU Pro</h3><p class="cost"><b>${escapeHtml(plans.pro)}/mo</b> ${escapeHtml(setup)}</p><p class="adds">Everything in Plus, and:</p>${list(["Your whole website, hosted on your own domain", "Change your menu once and your website changes too", "Building the website: $299 once, or included yearly", "Tri-fold to-go menu"])}</section>
+<section class="plan max"><span class="tag">We do the work</span><h3>MΞNU Max</h3><p class="cost"><b>${escapeHtml(plans.max)}/mo</b> no setup fee</p><p class="adds">Everything in Pro, and:</p>${list(["We make your menu and website changes, within 1 business day", "Your Google profile kept current, with your menu on Google", "Replies to your Google reviews", "Accessibility checks of your website"])}<p class="why">Pro adds your website. Max takes the upkeep off your hands: send a change and it is made for you.</p></section>
 </div>`;
 }
 

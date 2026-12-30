@@ -36,15 +36,15 @@ import { MENU_PACKAGE_PRICING, setupWaiverOn } from "../checkout/quote.js";
 import { dailyClock } from "./daily-clock.js";
 import { buildMenuPdf, cancelTestOrder, diagnose, payTestCheckout, stripeTest, updateTest } from "./menu-qr-selftest.js";
 
-const PRO_SERVICES = ["ACCESSIBILITY_MONITORING", "GOOGLE_PROFILE_CARE", "MENU_CARE", "REVIEW_REPLIES"];
+const PRO_SERVICES = ["ACCESSIBILITY_MONITORING", "GOOGLE_PROFILE_CARE", "MENU_CARE", "REVIEW_REPLIES", "WEBSITE_CARE"];
 // Each kind: the plan it buys, the entitlements it must grant (sorted), the period jobs of a month, its daily slot
 // (UTC, after the Guest App test's 20:00-20:20) and its own test business, so the two runs never share a menu.
 const RUNS = {
   // New pricing (Nov 19, 2026): Plus pays the $149 setup; Max (offer BUNDLE_PREMIUM, kind name kept) has none.
   MENU_PLUS_RUN: { plan: "MENU_PLUS", label: "MΞNU Plus", entitlements: ["MENU_PLUS"], jobs: [], setupFree: false, hour: 20, minute: 20, business: "Plus Self-Test Cafe", design: "chalkboard" },
-  // MΞNU Pro (offer MENU_PRO, Dec 1, 2026): Plus plus languages, tri-fold and table tent; the $149 setup, no period work.
+  // MΞNU Pro (offer MENU_PRO, Dec 1, 2026): Plus plus the hosted website (WEBSITE_CARE, a monthly report) and the tri-fold.
   // 21:00 UTC is the old free-plan slot (FREE_MENU_RUN stopped when the free plan was retired, Nov 19).
-  MENU_PRO_PLAN_RUN: { plan: "MENU_PRO", label: "MΞNU Pro", entitlements: ["MENU_PLUS", "MENU_PRO"], jobs: [], setupFree: false, hour: 21, minute: 0, business: "Pro Plan Self-Test Diner", design: "bistro" },
+  MENU_PRO_PLAN_RUN: { plan: "MENU_PRO", label: "MΞNU Pro", entitlements: ["MENU_PLUS", "MENU_PRO", "WEBSITE_CARE"], jobs: ["WEBSITE_CARE"], setupFree: false, hour: 21, minute: 0, business: "Pro Plan Self-Test Diner", design: "bistro" },
   MENU_PRO_RUN: { plan: "BUNDLE_PREMIUM", label: "MΞNU Max", entitlements: [...PRO_SERVICES, "MENU_PLUS", "MENU_PRO"].sort(), jobs: PRO_SERVICES, setupFree: true, hour: 20, minute: 40, business: "Pro Self-Test Bistro", design: "garden" }
 };
 const KINDS = Object.keys(RUNS);
@@ -283,9 +283,9 @@ async function checkWhatTheBuyerGot(env, app, test, { base, slug, html }) {
       SELECT json_extract(a.metadata_json, '$.destination_url') AS url FROM deliverables d JOIN assets a ON a.id = d.asset_id
       WHERE d.project_id = ? AND d.deliverable_type = 'QR_CODE' ORDER BY d.version DESC LIMIT 1`).bind(test.project_id).first();
   if (qr?.url !== address) throw new Error(`The QR code points at ${qr?.url || "nothing"}, not this menu's address (${address})`);
-  // The tri-fold and table tent come with Pro and Max (Nov 19, 2026); with Plus they say so instead.
+  // The tri-fold comes with Pro and Max; with Plus it says so instead. The table tent comes with every plan (Dec 29, 2026).
   const pro = runOf(test).entitlements.includes("MENU_PRO");
-  for (const format of pro ? ["print.pdf", "tri-fold.pdf", "table-tent.pdf"] : ["print.pdf"]) {
+  for (const format of pro ? ["print.pdf", "tri-fold.pdf", "table-tent.pdf"] : ["print.pdf", "table-tent.pdf"]) {
     const file = await app(new Request(`${address}/${format}`));
     const bytes = new Uint8Array(await file.arrayBuffer());
     const isPdf = bytes.length > 1000 && String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-";
@@ -298,7 +298,7 @@ async function checkWhatTheBuyerGot(env, app, test, { base, slug, html }) {
   const tv = await app(new Request(`${address}/tv`));
   const screen = await tv.text();
   if (tv.status !== 200 || !screen.includes(CHECK_ITEM)) throw new Error(`The TV menu screen doesn't show the menu (HTTP ${tv.status})`);
-  return `all ${ALL_ITEMS.length} items and prices on the page, QR code points at it, ${pro ? "print PDF, tri-fold, table tent" : "print PDF (tri-fold held for Pro)"} and TV screen open`;
+  return `all ${ALL_ITEMS.length} items and prices on the page, QR code points at it, ${pro ? "print PDF, tri-fold, table tent" : "print PDF, table tent (tri-fold held for Pro)"} and TV screen open`;
 }
 
 async function stageAwaitCancelled(env, app, test) {

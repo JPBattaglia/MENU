@@ -8,7 +8,7 @@ import { pageBillingNote } from "./page-billing.js";
 import { TRI_FOLD_NOTE, triFoldPossible } from "./trifold-check.js";
 import { hasProFeatures } from "./hosting-renewal.js";
 
-// MΞNU Pro and Max (owner, Nov 19, 2026) include the tri-fold and table tent; Plus doesn't. A Holiday Menu always does.
+// MΞNU Pro and Max include the tri-fold; Plus doesn't (it has the table tent since Dec 29, 2026). A Holiday Menu always does.
 async function proIncluded(env, projectId) {
   const project = await env.DB.prepare(`SELECT business_id, metadata_json FROM projects WHERE id = ?`).bind(projectId).first().catch(() => null);
   if (!project) return true;
@@ -135,17 +135,17 @@ async function menuQrBuyerEmail({ context, files, linkFor, targetStep, env }) {
       { type: "QR_PDF", label: "Print your QR code (PDF sheet)", url: `${qrDestination}/qr.pdf` },
       { type: "PRINT_PDF", label: "Download your print menu (PDF)", url: printUrl },
       ...(triFold === false ? [] : [{ type: "TRI_FOLD", label: "Download your tri-fold to-go menu (PDF)", url: `${qrDestination}/tri-fold.pdf` }]),
-      ...(pro ? [{ type: "TABLE_TENT", label: "Download your QR table tent (PDF)", url: `${qrDestination}/table-tent.pdf` }] : []),
+      { type: "TABLE_TENT", label: "Download your QR table tent (PDF)", url: `${qrDestination}/table-tent.pdf` },
       { type: "TV", label: "Open your TV menu screen", url: `${qrDestination}/tv` },
       ...svg);
   }
   const INCLUDED = !pro
-    ? "Your order includes four things, each with its own button below: your live menu page, your QR code, a print-ready menu and a TV menu screen. The tri-fold to-go menu, table tent and your menu in other languages come with MΞNU Pro, which you can move to any time from your account."
+    ? "Your order includes five things, each with its own button below: your live menu page, your QR code, a print-ready menu, a QR table tent and a TV menu screen. Your plan also shows your menu in up to five more languages: pick them in your account. A tri-fold to-go menu and a hosted website come with MΞNU Pro, which you can move to any time from your account."
     : triFold === false
     ? `Your order includes five things, each with its own button below: your live menu page, your QR code, a print-ready menu, a QR table tent and a TV menu screen. ${TRI_FOLD_NOTE}`
     : "Your order includes six things, each with its own button below: your live menu page, your QR code, a print-ready menu, a tri-fold to-go menu, a QR table tent and a TV menu screen.";
   const TIPS = !pro
-    ? "Tip: open the TV screen in a smart TV's browser."
+    ? "Tips: fold the table tent in half; open the TV screen in a smart TV's browser."
     : triFold === false
     ? "Printing tips: fold the table tent in half; open the TV screen in a smart TV's browser."
     : "Printing tips: print the tri-fold double-sided and flip on the short edge; fold the table tent in half; open the TV screen in a smart TV's browser.";

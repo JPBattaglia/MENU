@@ -14,13 +14,13 @@ const OFFERS = [
   { code: 'BUNDLE_GROWTH', name: 'Growth Plan', kind: 'BUNDLE', on_sale: true, prices: { month: 17900, year: 179000 }, includes: ['MENU_CARE', 'REVIEW_REPLIES', 'ACCESSIBILITY_MONITORING', 'GOOGLE_PROFILE_CARE'], requires_setup: null },
   { code: 'BUNDLE_PRO', name: 'Pro Plan', kind: 'BUNDLE', on_sale: false, prices: { month: 27900, year: 279000 }, includes: ['MENU_CARE', 'REVIEW_REPLIES', 'ACCESSIBILITY_MONITORING', 'GOOGLE_PROFILE_CARE', 'SOCIAL_POSTS', 'WEBSITE_CARE'], requires_setup: null },
   { code: 'MENU_CARE', name: 'Menu Care', kind: 'PLAN', on_sale: true, prices: { month: 2900, year: 29000 }, includes: ['MENU_CARE'], requires_setup: null },
-  { code: 'BUNDLE_PREMIUM', name: 'MΞNU Max', kind: 'BUNDLE', on_sale: true, prices: { month: 7900, year: 79000 }, includes: ['MENU_PLUS', 'MENU_PRO', 'MENU_CARE', 'GOOGLE_PROFILE_CARE', 'REVIEW_REPLIES', 'ACCESSIBILITY_MONITORING'], requires_setup: null },
+  { code: 'BUNDLE_PREMIUM', name: 'MΞNU Max', kind: 'BUNDLE', on_sale: true, prices: { month: 7900, year: 79000 }, includes: ['MENU_PLUS', 'MENU_PRO', 'MENU_CARE', 'GOOGLE_PROFILE_CARE', 'REVIEW_REPLIES', 'ACCESSIBILITY_MONITORING', 'WEBSITE_CARE'], requires_setup: null },
   { code: 'MENU_PLUS', name: 'MΞNU Plus', kind: 'PLAN', on_sale: true, prices: { month: 1999, year: 19990 }, includes: ['MENU_PLUS'], requires_setup: null },
-  { code: 'MENU_PRO', name: 'MΞNU Pro', kind: 'PLAN', on_sale: true, prices: { month: 3900, year: 39000 }, includes: ['MENU_PLUS', 'MENU_PRO'], requires_setup: null },
+  { code: 'MENU_PRO', name: 'MΞNU Pro', kind: 'PLAN', on_sale: true, prices: { month: 3900, year: 39000 }, includes: ['MENU_PLUS', 'MENU_PRO', 'WEBSITE_CARE'], requires_setup: null },
   { code: 'REVIEW_REPLIES', name: 'Review Replies', kind: 'PLAN', on_sale: true, prices: { month: 4900, year: 49000 }, includes: ['REVIEW_REPLIES'], requires_setup: null },
   { code: 'GOOGLE_PROFILE_CARE', name: 'Google Profile Care', kind: 'PLAN', on_sale: true, prices: { month: 14900, year: 149000 }, includes: ['GOOGLE_PROFILE_CARE'], requires_setup: null },
   { code: 'SOCIAL_POSTS', name: 'Social Posts', kind: 'PLAN', on_sale: true, prices: { month: 12900, year: 129000 }, includes: ['SOCIAL_POSTS'], requires_setup: null },
-  { code: 'WEBSITE_CARE', name: 'Website Care', kind: 'PLAN', on_sale: true, prices: { month: 4900, year: 49000 }, includes: ['WEBSITE_CARE'], requires_setup: null },
+  { code: 'WEBSITE_CARE', name: 'Website Care', kind: 'PLAN', on_sale: false, prices: { month: 4900, year: 49000 }, includes: ['WEBSITE_CARE'], requires_setup: null },
   { code: 'ACCESSIBILITY_MONITORING', name: 'Accessibility Monitoring', kind: 'PLAN', on_sale: true, prices: { month: 3900, year: 39000 }, includes: ['ACCESSIBILITY_MONITORING'], requires_setup: null },
   { code: 'GUEST_APP', name: 'Guest App', kind: 'PLAN', on_sale: true, prices: { month: 2900, year: 29000 }, includes: ['GUEST_APP'], requires_setup: 'GUEST_APP_SETUP' },
   { code: 'GUEST_APP_SETUP', name: 'Guest App Setup', kind: 'ONE_TIME', on_sale: true, price_cents: 29900 },
@@ -214,7 +214,7 @@ test('your own plan from the plans page: the picks, the one-time services and th
   assert.equal(overlap.state().plan, 'GOOGLE_PROFILE_CARE', 'Google Profile Care already answers reviews');
 });
 
-test('each plan starts from its foundation (owner, Nov 19, 2026): every menu plan brings the menu with no setup fee (Dec 28, 2026); Website Care needs the site', async () => {
+test('each plan starts from its foundation (owner, Nov 19, 2026): every menu plan brings the menu with no setup fee (Dec 28, 2026); an old Website Care link opens Pro', async () => {
   const pro = await page('?plan=MENU_PRO&interval=month');
   assert.deepEqual(pro.state(), { plan: 'MENU_PRO', once: ['ONLINE_MENU_QR'] }, 'Pro brings Online Menu + QR');
   assert.equal(pro.get('cartTotal').textContent, '$39.00', 'only the plan: no setup fee');
@@ -247,9 +247,9 @@ test('each plan starts from its foundation (owner, Nov 19, 2026): every menu pla
   assert.equal(menuOnly.get('checkoutBtn').disabled, true);
 
   const wc = await page('?plan=WEBSITE_CARE');
-  assert.equal(wc.get('checkoutBtn').disabled, true, 'Website Care without a site cannot check out');
-  assert.match(wc.get('orderProblem').textContent, /starts with your site/);
-  assert.match(wc.get('orderProblem').children[0].href, /^website-design\.html\?then=plan%3DWEBSITE_CARE/);
+  assert.deepEqual(wc.state(), { plan: 'MENU_PRO', once: ['ONLINE_MENU_QR'] }, 'Website Care is off sale (Dec 29, 2026): its old links open Pro, which hosts the website');
+  assert.equal(wc.get('orderProblem').hidden, true, 'Pro checks out with or without a site');
+  assert.match(wc.get('siteNudge').children[0].href, /^website-design\.html\?then=plan%3DMENU_PRO/, 'and offers the site generator');
   const site = await page('?plan=WEBSITE_CARE&service=sitefiles');
   assert.equal(site.get('orderProblem').hidden, true);
 });
@@ -304,4 +304,24 @@ test('Holiday Menu with MΞNU Plus checks out without Online Menu + QR (owner, N
   assert.deepEqual(q.state().once, ['ONLINE_MENU_QR']);
   vm.runInNewContext("holidayPreview = '" + 'b'.repeat(36) + "'; add('HOLIDAY_MENU')", q.context);
   assert.deepEqual(q.state(), { plan: 'MENU_PLUS', once: ['HOLIDAY_MENU'] });
+});
+
+// A hosted website in Pro and Max (owner, Dec 29, 2026).
+const SITE_LINK = `&wpreview=${'a'.repeat(36)}&design=bistro`;
+test('Pro and Max host the website: $299 once on monthly billing, included on yearly, and neither plan makes you pick a site first', async () => {
+  const p = await page('?service=sitefiles&plan=MENU_PRO&interval=month&have=menu' + SITE_LINK);
+  assert.deepEqual(p.state(), { plan: 'MENU_PRO', once: ['SITE_FILES'] });
+  assert.equal(p.get('cartTotal').textContent, '$338.00', '$39 + $299');
+  p.setInterval('year');
+  assert.equal(p.get('cartTotal').textContent, '$390.00', 'the build is included yearly');
+  assert.equal(p.get('orderProblem').hidden, true);
+  const max = await page('?plan=BUNDLE_PREMIUM&interval=year');
+  assert.equal(max.get('orderProblem').hidden, true, 'Max checks out without a website');
+  assert.equal(max.get('checkoutBtn').disabled, false);
+  assert.equal(max.get('siteNudge').hidden, false);
+  assert.match(max.get('siteNudge').textContent, /Your plan includes your website/);
+  max.setInterval('month');
+  assert.match(max.get('siteNudge').textContent, /\$299 once to build it/);
+  const plus = await page('?plan=MENU_PLUS');
+  assert.equal(plus.get('siteNudge').hidden, true, 'Plus has no website');
 });

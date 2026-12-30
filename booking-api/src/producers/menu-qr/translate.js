@@ -115,7 +115,7 @@ async function loadTranslations(env, businessId) {
   const row = await env.DB.prepare(`
       SELECT t.languages_json, t.strings_json, t.overrides_json, t.fill_attempt_at,
         EXISTS (SELECT 1 FROM entitlements e WHERE e.business_id = t.business_id AND e.status = 'ACTIVE' AND e.subscription_id IS NOT NULL
-          AND e.entitlement_type IN ('MENU_PRO', 'MENU_CARE')) AS paid,
+          AND e.entitlement_type IN ('MENU_PLUS', 'MENU_PRO', 'MENU_CARE')) AS paid,
         ${COMP_SQL("t.business_id")} AS comp
       FROM menu_translations t WHERE t.business_id = ?
     `).bind(businessId).first();
@@ -125,11 +125,11 @@ async function loadTranslations(env, businessId) {
     fillAttemptAt: row.fill_attempt_at || null, paid: Boolean(row.paid || row.comp), comp: Boolean(row.comp) };
 }
 
-// Languages come with MΞNU Pro and Max (owner, Nov 19, 2026: "$29 for languages, trifold, table tents"), not Plus.
+// Languages come with every plan, Plus included (owner, Dec 29, 2026; Pro and Max only from Nov 19).
 async function hasPaidPlan(env, businessId) {
   return Boolean(await env.DB.prepare(`
       SELECT 1 AS ok FROM entitlements WHERE business_id = ? AND status = 'ACTIVE' AND subscription_id IS NOT NULL
-        AND entitlement_type IN ('MENU_PRO', 'MENU_CARE') LIMIT 1
+        AND entitlement_type IN ('MENU_PLUS', 'MENU_PRO', 'MENU_CARE') LIMIT 1
     `).bind(businessId).first()) || await isOwnerComp(env, businessId);
 }
 

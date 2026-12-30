@@ -44,7 +44,7 @@ async function domainForCheckout(env, input, { plan, fetchImpl = fetch } = {}) {
   if (!registrarConfig(env)) throw new CheckoutValidationError("Buying a domain isn't available right now. Remove it to continue; you can connect your own domain later.", 409);
   const name = asDomain(input);
   if (!name) throw new CheckoutValidationError("That domain doesn't look right. Search again and pick one from the list.");
-  if (!hostsSite(plan)) throw new CheckoutValidationError("A domain comes with a hosted website. Add Website Care (or a plan with it) to buy one.");
+  if (!hostsSite(plan)) throw new CheckoutValidationError("A domain comes with a hosted website. Add MΞNU Pro or Max to buy one.");
   const taken = await env.DB.prepare(`SELECT status FROM domain_registrations WHERE domain = ? AND status NOT IN ('FAILED', 'TEST')`).bind(name).first().catch(() => null);
   if (taken) throw new CheckoutValidationError(`${name} is already taken. Search again for another name.`);
   const [checked] = await checkDomains(env, [name], { fetchImpl });

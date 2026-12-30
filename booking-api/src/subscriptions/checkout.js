@@ -41,6 +41,11 @@ async function testClockCustomer(customerId, env, environment) {
   return customer.id;
 }
 
+// Yearly Pro and Max: the plans that keep a menu online and host a website.
+function siteIncluded(plan) {
+  return Boolean(plan && plan.interval === "YEAR" && plan.includes.includes("MENU_PLUS") && plan.includes.includes("WEBSITE_CARE"));
+}
+
 async function buildSubscriptionCart(itemsInput, data, env, environment) {
   const live = environment === "live";
   const oneTimeInputs = [];
@@ -139,6 +144,15 @@ async function buildSubscriptionCart(itemsInput, data, env, environment) {
           item.extraMetadata = { ...(item.extraMetadata || {}), holiday_menu: item.holiday, setup_waived_cents: waived };
         }
       }
+      // Your Website with Pro or Max billed yearly (owner, Dec 29, 2026): building it is included; monthly it is $299
+      // once. Extra pages and a domain are added to this line after this, so they are still charged.
+      if (siteIncluded(plan)) {
+        for (const item of normalizedItems) {
+          if (String(item.offerCode).toUpperCase() !== "SITE_FILES") continue;
+          item.extraMetadata = { ...(item.extraMetadata || {}), site_waived_cents: item.priceCents, site_waived_reason: plan.offerName };
+          item.priceCents = 0;
+        }
+      }
       for (const item of normalizedItems) {
         if (!item.menuPackage || !plan) continue;
         item.extraMetadata = { ...(item.extraMetadata || {}), plan_hosted: plan.offerCode };
@@ -212,4 +226,4 @@ function appendSubscriptionParams(params, cart, index, environment, pending) {
   }
 }
 
-export { buildSubscriptionCart, appendSubscriptionParams };
+export { buildSubscriptionCart, appendSubscriptionParams, siteIncluded };

@@ -104,10 +104,10 @@ const MADE_WITH = `<style>.mm-made-with{display:block;width:max-content;margin:2
 // The print set and the TV menu are paid (owner, Nov 14, 2026: "Paid unlocks ... the print set").
 const paidOnlyPage = (found) => simplePage(200, "Comes with MΞNU Plus",
   `<p>The print menu, tri-fold to-go menu, table tent and TV menu come with MΞNU Plus or any paid plan. <a href="${escapeHtml2(found.hostedUrl)}">Open the online menu</a>.</p><p style="font-size:14px">Is this your business? Sign in to <a href="https://menu-made.com/account.html">your account</a> to add MΞNU Plus.</p>`);
-// The tri-fold and table tent come with MΞNU Pro and Max (owner, Nov 19, 2026); a Holiday Menu always has them.
+// The tri-fold comes with MΞNU Pro and Max (the table tent with every plan since Dec 29, 2026); a Holiday Menu always has it.
 const proOnlyPage = (found) => simplePage(200, "Comes with MΞNU Pro",
-  `<p>The tri-fold to-go menu and table tent come with MΞNU Pro or Max. <a href="${escapeHtml2(found.hostedUrl)}">Open the online menu</a> or <a href="${escapeHtml2(found.hostedUrl)}/print.pdf">the print menu</a>.</p><p style="font-size:14px">Is this your business? Sign in to <a href="https://menu-made.com/account.html">your account</a> to move to MΞNU Pro.</p>`);
-const PRO_FORMATS = new Set(["tri-fold.pdf", "table-tent.pdf"]);
+  `<p>The tri-fold to-go menu comes with MΞNU Pro or Max. <a href="${escapeHtml2(found.hostedUrl)}">Open the online menu</a> or <a href="${escapeHtml2(found.hostedUrl)}/print.pdf">the print menu</a>.</p><p style="font-size:14px">Is this your business? Sign in to <a href="https://menu-made.com/account.html">your account</a> to move to MΞNU Pro.</p>`);
+const PRO_FORMATS = new Set(["tri-fold.pdf"]);
 const withBadge = (html) => html.includes("</body>") ? html.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `${MADE_WITH}\n</body>`) : `${html}${MADE_WITH}`;
 
 // After its holiday a Holiday Menu's address (and QR code) says so, and points to the business's regular menu with

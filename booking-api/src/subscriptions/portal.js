@@ -8,6 +8,7 @@ import { brandedEmailHtml, escapeHtml, sendTransactionalEmail } from "../lib/ema
 import { jsonResponse } from "../lib/http.js";
 import { signLinkToken, verifyLinkToken } from "../lib/links.js";
 import { stripeRequest } from "../lib/stripe.js";
+import { siteClaimLink } from "./site-claim.js";
 import { subscriptionEnvironment } from "./sync.js";
 
 const PORTAL_LINK_TTL_DAYS = 365;
@@ -137,6 +138,16 @@ async function sendSubscriptionWelcome(env, subscription) {
     ...(codes.has("WEBSITE_CARE") ? [{ label: "Request a website change", url: await siteCareLink(env, subscription.id) }] : [])
   ];
   if (requests.length) paragraphs.push(`Need something changed? Use the request button${requests.length > 1 ? "s" : ""} below anytime while your plan is active. Keep this email: ${requests.length > 1 ? "they work" : "it works"} every month.`);
+  // Pro and Max host a website (owner, Dec 29, 2026): a buyer who hasn't chosen a design yet gets the link to pick one.
+  const siteOrdered = await env.DB.prepare(`
+      SELECT 1 FROM order_items i JOIN offers f ON f.id = i.offer_id WHERE i.order_id = ? AND f.code = 'SITE_FILES' LIMIT 1
+    `).bind(subscription.stripe?.metadata?.order_id || "").first().catch(() => null);
+  const pick = codes.has("WEBSITE_CARE") && codes.has("MENU_PLUS") && !siteOrdered ? await siteClaimLink(env, subscription.id).catch(() => null) : null;
+  if (pick) {
+    paragraphs.push(pick.free ? "Your plan includes your website. Pick a design with the button below, and we build it and host it at no extra cost."
+      : "Your plan hosts your website. Pick a design with the button below: building it is $299 once, and hosting is included.");
+    requests.push({ label: "Pick your website", url: pick.url });
+  }
   return sendTransactionalEmail(env, {
     to: customer.email,
     subject: `Your ${planName} is active`,
