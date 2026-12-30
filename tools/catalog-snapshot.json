@@ -260,7 +260,7 @@
       "code": "WEBSITE_CARE",
       "kind": "PLAN",
       "menu_package": null,
-      "on_sale": true,
+      "on_sale": false,
       "price_cents": null,
       "prices": {
         "month": 4900,
