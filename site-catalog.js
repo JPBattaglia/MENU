@@ -76,7 +76,7 @@
     }
     // Building the website with Pro and Max: once on monthly billing, included on yearly (owner, Dec 29, 2026).
     document.querySelectorAll('[data-site-build]').forEach(el => {
-      el.textContent = state.interval === 'year' ? 'website build included' : `+ ${money(offers?.get('SITE_FILES')?.price_cents ?? 29900)} once to build your website`;
+      el.textContent = state.interval === 'year' ? 'Building your website is included' : `Want a website? ${money(offers?.get('SITE_FILES')?.price_cents ?? 29900)} once to build it`;
     });
     document.querySelectorAll('[data-annual-note]').forEach(el => { el.hidden = state.interval !== 'year'; });
     document.querySelectorAll('[data-plan-cta]').forEach(el => {

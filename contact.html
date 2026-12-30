@@ -12,11 +12,11 @@
   <link rel="shortcut icon" href="/icon-dark-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
   <script src="holiday-theme.js?v=20261225"></script>
-  <link rel="stylesheet" href="main.css?v=20261230-nudge">
+  <link rel="stylesheet" href="main.css?v=20261230-match">
   <script src="funnel.js?v=20261016-service-measurement" defer></script>
   <script src="site-nav.js?v=20261113lock" defer></script>
 <script src="app-links.js?v=20261118sides" defer></script>
-  <script src="site-catalog.js?v=20261229-site" defer></script>
+  <script src="site-catalog.js?v=20261230-match" defer></script>
   <link rel="canonical" href="https://menu-made.com/contact">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
@@ -33,6 +33,7 @@
   <meta name="twitter:description" content="Your menu with MENU Plus, Pro or Max, and your website: review the total and check out securely with Stripe.">
   <meta name="twitter:image" content="https://menu-made.com/assets/social-preview.png">
 <script src="/meta-pixel.js" defer></script><!-- Google tag (gtag.js) --><script>(function(){var n=navigator;if(n.globalPrivacyControl===true||n.doNotTrack==='1'||window.doNotTrack==='1')return;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=AW-18554819883';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','AW-18554819883');})();</script><script src="brand-a11y.js?v=20261214" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How does the 15-minute call work?", "acceptedAnswer": {"@type": "Answer", "text": "Pick a weekday time in the calendar on this page and leave your phone number. We email you once the time is confirmed, then JP calls you. All times are Pacific."}}, {"@type": "Question", "name": "Can I see my menu or website before I checkout?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, free. See your own menu or your own website in 12 designs first. Checkout only if you want it live."}}, {"@type": "Question", "name": "What should I send with my question?", "acceptedAnswer": {"@type": "Answer", "text": "A PDF or a photo of your current menu helps us most, but it’s optional. If you have a website, put its address in the project details."}}, {"@type": "Question", "name": "I’m not sure which service I need. What do I pick?", "acceptedAnswer": {"@type": "Answer", "text": "Pick “Something else” and tell us about your business. We’ll reply by email with what fits."}}]}</script>
 </head>
 <body class="start-page">
 <a class="site-skip" href="#main-content">Skip to content</a>
@@ -322,6 +323,23 @@
     <div class="booking-card contact-ask"><p>Ask about a plan, a service, or whether we’re the right fit for your business.</p><a href="mailto:info@menu-made.com">info@menu-made.com</a><a href="tel:+14159370669">(415) 937-0669</a></div>
   </div>
 </section>
+
+<section class="section menu-faq" id="faq" aria-labelledby="faq-title">
+  <div class="container"><header class="section-head"><h2 id="faq-title">Questions &amp; Answers</h2></header>
+<div class="faq-list">
+<details><summary>How does the 15-minute call work?</summary><p>Pick a weekday time in the calendar on this page and leave your phone number. We email you once the time is confirmed, then JP calls you. All times are Pacific.</p></details>
+<details><summary>Can I see my menu or website before I checkout?</summary><p>Yes, free. <a href="online-menu.html#try-free">See your own menu</a> or <a href="website-design.html#try-free">your own website</a> in 12 designs first. Checkout only if you want it live.</p></details>
+<details><summary>What should I send with my question?</summary><p>A PDF or a photo of your current menu helps us most, but it’s optional. If you have a website, put its address in the project details.</p></details>
+<details><summary>I’m not sure which service I need. What do I pick?</summary><p>Pick “Something else” and tell us about your business. We’ll reply by email with what fits.</p></details>
+</div>
+  </div>
+</section>
+<script>
+// Contact links open on the call calendar and the inquiry form; links that carry an order open on Start.
+(function(){var h=location.hash,q=new URLSearchParams(location.search);
+if(h?!/^#(inquiry|booking|book-call)$/.test(h):['plan','service','custom','add','preview','wpreview','checkout','sandbox'].some(function(k){return q.has(k)}))return;
+var m=document.getElementById('main-content');m.prepend(document.getElementById('inquiry'),document.getElementById('faq'));})();
+</script>
 
 <div class="booking-toast" id="bookingToast" hidden>
   <p id="bookingStatus" role="status" aria-live="polite" aria-atomic="true"></p>
