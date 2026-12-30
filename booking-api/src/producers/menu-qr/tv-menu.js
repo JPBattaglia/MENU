@@ -5,7 +5,8 @@
 // changes show up on the TV without anyone touching it. No scripts: the server sends a Refresh header.
 import { escapeHtml2 as esc } from "../../lib/util.js";
 import { markItems, markLabel } from "./dietary.js";
-import { LEAF_GREEN, leafTile, FONTS, mix, styleCss, toStyle } from "./style.js";
+import { LEAF_GREEN, leafTile, FONTS, luminance, mix, styleCss, toStyle } from "./style.js";
+import { fontFaces, skinHeader } from "./skins.js";
 import { logoTreatment } from "./design.js";
 
 const SIZES = [3.4, 3.1, 2.8, 2.6, 2.4, 2.2, 2.0, 1.85];
@@ -63,10 +64,11 @@ function designCss(style) {
   const s = toStyle(style);
   if (!s) return "";
   const band = bandColor(s);
-  const bandText = s.dark ? s.heading : "#ffffff";
+  const bandText = s.skin && luminance(band) > 0.4 ? s.text : s.dark ? s.heading : "#ffffff";
   const texture = /body \{ background-image: url\("data:image\/svg\+xml[^}]*\}/.exec(styleCss(s))?.[0] || "";
   const upper = s.headingCase === "upper" ? "uppercase" : "none";
   return `
+  ${fontFaces([s.titleFont, s.headingFont, s.bodyFont])}
   html, body { background-color: ${s.paper}; color: ${s.text}; font-family: ${FONTS[s.bodyFont]}; }
   ${texture}
   header { background: ${s.header === "leaves" ? leafTile("36vh") : band}; color: ${bandText}; }
@@ -85,7 +87,7 @@ function designCss(style) {
 }
 
 // The color of the header band behind the logo and name.
-const bandColor = (s) => (s.header === "leaves" ? LEAF_GREEN : s.dark ? mix(s.paper, "#000000", 0.28) : s.heading);
+const bandColor = (s) => (s.skin && !s.dark ? skinHeader(s) : s.header === "leaves" ? LEAF_GREEN : s.dark ? mix(s.paper, "#000000", 0.28) : s.heading);
 
 // logo: { info, mode } as stored in the menu page (design.js logoTreatment). A logo that would not show against the
 // header band gets the same plate or box it has on the phone menu and the print formats (owner, Dec 16, 2026: "Logo

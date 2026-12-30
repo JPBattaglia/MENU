@@ -7,6 +7,7 @@
 //           | "table-tent.pdf" (letter, folds across the middle)
 // Returns null when the page is not one buildDesignedMenuHtml made.
 import { escapeHtml2 } from "../../lib/util.js";
+import { stackSizePrices } from "./long-prices.js";
 
 const pick = (html, re) => re.exec(html)?.[0] || "";
 
@@ -234,6 +235,7 @@ ${head.replace("</head>", `<style>${BASE}
       }
       fit();
       window.addEventListener("load", fit);
+      if (document.fonts && /@font-face/.test(document.head.innerHTML)) document.fonts.ready.then(fit);
       Array.prototype.forEach.call(document.images, function (img) { if (!img.complete) img.addEventListener("load", fit); });
     })();
   </script>
@@ -312,7 +314,11 @@ ${head.replace("</head>", `<style>${BASE}
   </div>
   <div class="sheet inside"><main>${content}</main></div>
   <script>
-    (function () {
+    // A design with its own typefaces (skins.js) is measured once they have loaded; the rest at once, as before.
+    (function (lay) {
+      if (!document.fonts || !/@font-face/.test(document.head.innerHTML)) return lay();
+      document.body.getBoundingClientRect(); document.fonts.ready.then(lay, lay);
+    })(function () {
       var sheet = document.querySelector(".sheet.inside"), main = sheet.querySelector("main"), box = sheet.querySelector(".menu-content");
       var flap = document.querySelector(".flap"), back = document.querySelector(".back");
       var gap = 0.72 * 96, paneWidth = (box.clientWidth - 2 * gap) / 3;
@@ -384,7 +390,7 @@ ${head.replace("</head>", `<style>${BASE}
         size -= 0.5;
         Array.prototype.forEach.call(mains, function (m) { m.style.setProperty("--fs", size + "px"); });
       }
-    })();
+    });
   </script>
 </body>
 </html>`;
@@ -431,7 +437,7 @@ ${head.replace("</head>", `<style>${BASE}
 }
 
 function buildPrintHtml(format, { pageHtml, qrSvg = "", qrUrl = "" } = {}) {
-  const found = parts(pageHtml);
+  const found = parts(stackSizePrices(pageHtml));   // size prices one under another, as on the page
   if (!found) return null;
   if (format === "print.pdf") return printPage(found, qrSvg, qrUrl);
   if (format === "tri-fold.pdf") return triFold(found, qrSvg, qrUrl);

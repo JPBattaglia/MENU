@@ -1,6 +1,7 @@
 import { ALLERGENS, CHART_CSS, FILTER_CSS, MARKS, foldFilter, checkedDate, markLabel, normalizeTags, showDate } from "./dietary.js";
 import { bytesToBase64, escapeHtml2 } from "../../lib/util.js";
 import { LEAF_GREEN, luminance, mix, styleCss, styleMeta, toStyle } from "./style.js";
+import { skinHeader } from "./skins.js";
 
 var NAMED_MENU_COLORS = {
   tan: "#b8956a", red: "#a8322d", green: "#2f6b45", navy: "#1f2a44", gold: "#b8902b", black: "#1b1b1b",
@@ -109,7 +110,7 @@ function logoTreatment({ info, mode, isJpeg, headerBg, theme, accent }) {
 function logoImgHtml({ logoDataUri, alt, logo, theme, primary, accent }) {
   if (!logoDataUri) return "";
   const banded = theme ? ["band", "arch", "hero", "ticket", "noren"].includes(theme.header) : true;
-  const headerBg = theme ? (banded ? theme.heading : theme.header === "leaves" ? LEAF_GREEN : theme.paper) : primary;
+  const headerBg = theme ? skinHeader(theme) || (banded ? theme.heading : theme.header === "leaves" ? LEAF_GREEN : theme.paper) : primary;
   const t = logoTreatment({ info: logo?.info || null, mode: logo?.mode, isJpeg: /^data:image\/jpe?g/i.test(logoDataUri), headerBg, theme, accent });
   const vars = t.kind === "badge" ? ` style="--plate: ${t.plate}"` : t.kind === "halo" ? ` style="--glow: ${t.glow}"` : "";
   const data = [logoInfoText(logo?.info), `m=${LOGO_MODES.includes(logo?.mode) ? logo.mode : "auto"}`].filter(Boolean).join(";");

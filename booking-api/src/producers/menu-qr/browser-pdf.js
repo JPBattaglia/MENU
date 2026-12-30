@@ -17,6 +17,8 @@ async function renderMenuPdf(env, format, input) {
     const response = await Promise.race([
       env.BROWSER.quickAction("pdf", {
         html,
+        // A design with its own typefaces: wait until they are in (skins.js).
+        ...(html.includes("@font-face") ? { gotoOptions: { waitUntil: "networkidle0", timeout: 15000 } } : {}),
         pdfOptions: { printBackground: true, preferCSSPageSize: true, margin: { top: "0", right: "0", bottom: "0", left: "0" } }
       }),
       new Promise((_, reject) => setTimeout(() => reject(new Error("browser pdf timed out")), TIMEOUT_MS))

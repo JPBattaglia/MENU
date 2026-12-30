@@ -107,9 +107,9 @@ test('only a rep preview page has the All formats button', async () => {
   const { env, get } = await setup();
   const { storeMenuDesigns } = await import('./src/marketing/public-preview.js');
   for (const token of [TOKEN, PUBLIC]) await storeMenuDesigns(env, token, { business: 'Golden Dragon', menu, custom: {} });
-  const rep = await (await get(`/api/menu-preview/view/${TOKEN}/bistro`)).text();
-  assert.ok(rep.includes(`href="/api/menu-preview/showcase/${TOKEN}/bistro"`), 'rep preview links its showcase for the design on screen');
-  const pub = await (await get(`/api/menu-preview/view/${PUBLIC}/bistro`)).text();
+  const rep = await (await get(`/api/menu-preview/view/${TOKEN}/trattoria`)).text();
+  assert.ok(rep.includes(`href="/api/menu-preview/showcase/${TOKEN}/trattoria"`), 'rep preview links its showcase for the design on screen');
+  const pub = await (await get(`/api/menu-preview/view/${PUBLIC}/trattoria`)).text();
   assert.ok(!pub.includes('mm-gen-all'), 'public preview has no showcase button');
 });
 

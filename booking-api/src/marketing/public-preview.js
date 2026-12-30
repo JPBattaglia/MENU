@@ -112,18 +112,19 @@ function newToken() {
 // The paid product's own page design, plus the generator bar, a watermark on every screen, and no printing.
 // index: which of MENU_DESIGNS is on screen; custom: what Customize set (for the popup's "now using" line).
 // prospect: a private preview built for a prospect email (demo-menu.js), which lasts PROSPECT_DAYS, not PREVIEW_HOURS.
-function publicPreviewPage(menuHtml, token, { index = 0, custom = {}, business = "", prospect = false, occasion = null, both = false, prepaid = false, menu = null } = {}) {
+function publicPreviewPage(menuHtml, token, { index = 0, custom = {}, business = "", prospect = false, occasion = null, both = false, prepaid = false, menu = null, shown = null } = {}) {
   // The menu as read (or as the buyer last edited it), for Customize's "Items and prices"; "<" escaped so no text can
   // close the script element it sits in.
   const itemsJson = JSON.stringify({ sections: menu?.sections || [], notes: menu?.notes || "" }).replace(/</g, "\\u003c");
   const list = designsFor(occasion);
-  const d = list[index] || list[0];
+  // shown: a design no longer in the list (RETIRED_DESIGNS) that this buyer picked before; the next one is the first.
+  const d = (shown && !list.includes(shown) ? shown : list[index]) || list[0];
   const next = list[(list.indexOf(d) + 1) % list.length];
   const mark = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="260" height="160"><text x="130" y="90" text-anchor="middle" transform="rotate(-24 130 80)" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#071f2c" fill-opacity=".13">PREVIEW · NOT LIVE</text></svg>`);
   const brand = hexOk(custom.color) ? custom.color : "";
   const have = [custom.logo ? "your logo" : "", custom.name ? "your name" : "", custom.hide_name ? "the name hidden" : "", brand ? "your color" : "", custom.subtitle ? "your line under the name" : ""].filter(Boolean);
   const bar = `<aside class="mm-preview" role="note" aria-label="Menu generator">
-  <p><strong>Design ${list.indexOf(d) + 1} of ${list.length}: ${escapeHtml(d.label)}${OCCASION_NAMES[d.occasion] ? ` (${escapeHtml(OCCASION_NAMES[d.occasion])})` : ""}</strong><span> · ${escapeHtml(d.blurb)}. ${prospect ? `A private preview made for you by Menu-made: no QR code, ends in ${PROSPECT_DAYS} days.` : `Free preview: no QR code, ends in ${PREVIEW_HOURS / 24} days.`}</span></p>
+  <p><strong>${list.includes(d) ? `Design ${list.indexOf(d) + 1} of ${list.length}` : "Your design"}: ${escapeHtml(d.label)}${OCCASION_NAMES[d.occasion] ? ` (${escapeHtml(OCCASION_NAMES[d.occasion])})` : ""}</strong><span> · ${escapeHtml(d.blurb)}. ${prospect ? `A private preview made for you by Menu-made: no QR code, ends in ${PROSPECT_DAYS} days.` : `Free preview: no QR code, ends in ${PREVIEW_HOURS / 24} days.`}</span></p>
   <a class="mm-gen-next" href="${escapeHtml(designUrl(token, next.key))}">Generate menu</a>
   <button type="button" class="mm-gen-own" onclick="var x = document.getElementById('mm-own'); x.showModal ? x.showModal() : x.setAttribute('open', '')">Customize</button>
   <a class="mm-gen-pick" href="${escapeHtml(chooseUrl(token, d.key))}">${escapeHtml(isOccasion(occasion) ? (prepaid ? PREPAID_LABEL : both ? `Make it live: ${bothPrice()} for both` : `Make it live: ${holidayPrice()}`) : makeLiveLabel(null))}</a>
@@ -300,6 +301,16 @@ async function storeMenuDesigns(env, token, data) {
     await r2Put(env.ASSETS, `menu-previews/${token}/${design.key}.html`, page, { httpMetadata: { contentType: "text/html; charset=utf-8" } });
   }
   await r2Put(env.ASSETS, `menu-previews/${token}/data.json`, JSON.stringify(data), { httpMetadata: { contentType: "application/json" } });
+}
+
+// A design no longer offered (Dec 30, 2026), on a preview whose buyer opened or picked it before: drawn from data.json each
+// time, so Customize still reaches it. Null when it is in the list, or the menu isn't stored.
+async function retiredDesignPage(env, token, key, occasion) {
+  const design = menuDesignFor(key);
+  if (!design || design.occasion || isOccasion(occasion) || designsFor(null).includes(design)) return null;
+  const data = parseJsonOrNull(await (await env.ASSETS.get(`menu-previews/${token}/data.json`))?.text());
+  if (!data?.menu) return null;
+  return publicPreviewPage(renderMenuDesign(data, key, await loadPreviewLogo(env, token, data.custom)), token, { shown: design, custom: data.custom || {}, business: data.business, prospect: data.prospect === true, menu: data.menu });
 }
 
 function plainPage(status, title, body) {
@@ -564,7 +575,8 @@ async function handlePreviewView(request, env, token, { now = Date.now(), design
       }
     } catch { /* ended, as before */ }
   }
-  if (!object) return gone();
+  const retired = await retiredDesignPage(env, token, key, row.occasion).catch(() => null);
+  if (!object && !retired) return gone();
   if (counted) {
     const t = new Date(now).toISOString();
     await env.DB.prepare(`UPDATE menu_previews SET open_count = open_count + 1, first_opened_at = COALESCE(first_opened_at, ?) WHERE token = ?`).bind(t, token).run();
@@ -575,7 +587,7 @@ async function handlePreviewView(request, env, token, { now = Date.now(), design
   // The button's words are stored with the page, so a preview made before its email's order for both holidays (or
   // before this check existed) would still name a price. Checked on every open: when that order covers this
   // holiday, the button says so.
-  let page = await object.text();
+  let page = retired || await object.text();
   // Pages are stored when a preview is made or customized, so previews made before the Customize window's diet and
   // allergen marks (Nov 18, 2026) still hold the old window. On their next open every design is rebuilt once from
   // data.json (no AI read), then served; on any failure the stored page is served as it was.
@@ -625,11 +637,13 @@ async function handlePreviewState(request, env, token, { now = Date.now() } = {}
   const brand = hexOk(custom.color) ? custom.color : "";
   const list = designsFor(row.occasion);
   const n = list.length;
+  // The buyer's earlier pick stays in the app's list when the design is no longer offered.
+  const pick = menuDesignFor(row.design), kept = pick && !pick.occasion && !isOccasion(row.occasion) && !list.includes(pick) ? pick : null;
   return json({
     ok: true, kind: "menu", business: custom.name || data.business || "", ends_at: row.expires_at,
     design: menuDesignFor(row.design) ? row.design : list[0].key,
     ...(isOccasion(row.occasion) ? { occasion: row.occasion } : {}),
-    designs: list.map((d) => ({ key: d.key, label: d.label, blurb: d.blurb, url: designUrl(token, d.key), choose_url: chooseUrl(token, d.key) })),
+    designs: [...list, ...(kept ? [kept] : [])].map((d) => ({ key: d.key, label: d.label, blurb: d.blurb, url: designUrl(token, d.key), choose_url: chooseUrl(token, d.key) })),
     next_label: "Generate menu", choose_label: makeLiveLabel(row.occasion, data?.both === true, paidNow || data?.prepaid === true),
     note: row.campaign === "rep" ? repEnds("Free preview: no QR code, ends in 0 days.", row.expires_at) : `Free preview: no QR code, ends in ${PREVIEW_HOURS / 24} days.`,
     // Free plan (Nov 14, 2026): a third button, POSTed by the app; null on holiday previews.
@@ -743,7 +757,7 @@ async function handlePreviewCustomize(request, env, token, { now = Date.now() } 
   }
   if (draft) {
     const list = designsFor(data.occasion);
-    const page = publicPreviewPage(renderMenuDesign({ ...data, menu, custom }, design.key, custom.logo ? draftLogo(custom.logo.mime) : null), token, { index: list.indexOf(design), occasion: isOccasion(data.occasion) ? data.occasion : null });
+    const page = publicPreviewPage(renderMenuDesign({ ...data, menu, custom }, design.key, custom.logo ? draftLogo(custom.logo.mime) : null), token, { index: list.indexOf(design), shown: design, occasion: isOccasion(data.occasion) ? data.occasion : null });
     return json({ ok: true, html: draftPage(stackSizePrices(page)) });
   }
   await storeMenuDesigns(env, token, { ...data, menu, ...(edited ? { menu_edited: true } : {}), custom, customized: Number(data.customized || 0) + 1 });

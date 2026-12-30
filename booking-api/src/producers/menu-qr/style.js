@@ -7,7 +7,10 @@
 // Fonts are system font stacks (no downloads: the hosted menu's security policy blocks outside stylesheets), chosen
 // so iPhones and Macs show a close match and other devices a sensible fallback.
 
+import { SKIN_KEYS, fontFaces, skinCss, webFontStacks } from "./skins.js";
+
 const FONTS = {
+  ...webFontStacks,   // the website designs' typefaces (skins.js); the menu reader never picks these
   "classic-serif": '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif',
   "elegant-serif": 'Didot, "Bodoni 72", "Bodoni MT", "Hoefler Text", Georgia, serif',
   "modern-sans": '"Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
@@ -95,6 +98,8 @@ function normalizeStyle(raw) {
     // Page frame: "line" (a thin double rule) or "chalk" (a wooden chalkboard frame). true = "line" (pages from before).
     frame: raw.frame === true || raw.frame === "line" ? "line" : raw.frame === "chalk" ? "chalk" : "none",
     deco: pick(raw.deco, DECOS, "none"),
+    // A website design drawn over the menu page (skins.js); "" for every other design.
+    skin: pick(raw.skin, SKIN_KEYS, ""),
     dark
   };
 }
@@ -114,7 +119,8 @@ function styleCss(s) {
     : "";
   return `
   /* The customer's own menu style (see style.js). */
-  :root { --paper: ${s.paper}; --ink: ${s.text}; --muted: ${s.muted}; --rule: ${s.rule}; --primary: ${s.heading}; --accent: ${s.accent}; --item: ${s.item}; --price: ${s.price}; }
+  ${fontFaces([s.titleFont, s.headingFont, s.bodyFont])}
+  :root { ${s.skin ? `--body-font: ${FONTS[s.bodyFont]}; --head-font: ${FONTS[s.headingFont]}; ` : ""}--paper: ${s.paper}; --ink: ${s.text}; --muted: ${s.muted}; --rule: ${s.rule}; --primary: ${s.heading}; --accent: ${s.accent}; --item: ${s.item}; --price: ${s.price}; }
   body { font-family: ${FONTS[s.bodyFont]}; font-size: 17px; }
   header { background: var(--paper); color: var(--primary); padding: 40px 20px 18px; border-bottom: 0; }
   h1 { font-family: ${FONTS[s.titleFont]}; font-size: clamp(32px, 9vw, 52px); color: var(--primary); font-weight: ${s.titleFont === "script" ? 400 : 700}; }
@@ -189,9 +195,9 @@ function structureCss(s) {
     inline: `li { padding: 10px 0; } li:has(.desc) .row .leader { display: none; } li:has(.desc) .row { display: block; } li:has(.desc) .row .price { float: right; margin-left: 12px; } li:has(.desc) .desc { margin-top: 2px; }`,
     cards: `ul { display: grid; gap: 12px; } li, li:last-child { ${card} } .leader { visibility: hidden; }`,
     grid: `main { max-width: 900px; } ul { display: grid; gap: 12px; } @media (min-width: 600px) { ul { grid-template-columns: 1fr 1fr; } } li, li:last-child { ${card} border-radius: 6px; border-top: 4px solid var(--accent); } .row { align-items: flex-start; } .leader { visibility: hidden; }`,
-    centered: `li { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 16px 0; border-bottom: 0; } .row { display: contents; } .leader { display: none; } .item { order: 0; } .desc { order: 1; max-width: 32em; margin-top: 4px; font-style: italic; } .price { order: 2; margin-top: 6px; font-weight: 500; letter-spacing: .06em; }`,
+    centered: `li { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 16px 0; border-bottom: 0; } .row { display: contents; } .leader { display: none; } .item { order: 0; } .desc { order: 1; max-width: 32em; margin-top: 4px; font-style: italic; } .price { order: 2; margin-top: 6px; font-weight: 500; letter-spacing: .06em; } .row .price.mm-sizes { align-items: center; margin-left: 0; text-align: center; }`,
     board: `li { padding: 14px 0; border-bottom: 2px dashed var(--rule); } .row { align-items: center; } .item { font-size: 1.18em; } .price { font-size: 1.4em; font-weight: 800; } .leader { visibility: hidden; }`,
-    badge: `.leader { visibility: hidden; } .row { align-items: center; } .price { background: var(--price); color: var(--paper); border-radius: 999px; padding: 3px 11px; font-size: .92em; }`,
+    badge: `.leader { visibility: hidden; } .row { align-items: center; } .price { background: var(--price); color: var(--paper); border-radius: 999px; padding: 3px 11px; font-size: .92em; } .price.mm-sizes { border-radius: 14px; padding: 6px 12px; }`,
     // Two newspaper columns with a rule between them (one column on a phone).
     columns: `main { max-width: 900px; } li { padding: 10px 0; break-inside: avoid; } .desc { font-size: 14.5px; } @media (min-width: 600px) { ul { column-count: 2; column-gap: 36px; column-rule: 1px solid var(--rule); } }`,
     // The price stands in its own column on the left, the dish and its description beside it.
@@ -214,7 +220,7 @@ function structureCss(s) {
   const frame = s.frame === "chalk"
     ? `body { margin: 0; border: 16px ridge #74492a; min-height: 100vh; box-shadow: inset 0 0 0 3px #3a2414, inset 0 0 70px rgba(0,0,0,.55); } header { background: transparent; } body, h1, h2, .item, .price, .desc, .jump a { text-shadow: 0 0 1px rgba(255,255,255,.35), 0 0 6px rgba(255,255,255,.08); } h2 { border-bottom-style: dashed; } li { border-bottom-style: dashed; } .jump { background: color-mix(in srgb, var(--paper) 93%, transparent); border-bottom: 2px dashed var(--rule); } .jump a { background: transparent; color: var(--primary); border: 2px solid var(--accent); border-radius: 999px 820px 900px 760px / 760px 900px 820px 999px; } footer { color: var(--muted); }`
     : s.frame === "line" ? `main { margin: 22px max(14px, calc((100% - 720px) / 2)); padding: 10px 22px 40px; border: 1px solid var(--accent); outline: 1px solid var(--accent); outline-offset: 5px; background: var(--paper); }` : "";
-  return [header, nav, section, items, texture, frame, decoCss(s.deco)].filter(Boolean).join("\n  ");
+  return [header, nav, section, items, texture, frame, decoCss(s.deco), skinCss(s)].filter(Boolean).join("\n  ");
 }
 
 const svg = (markup) => `data:image/svg+xml,${encodeURIComponent(markup)}`;
@@ -252,7 +258,7 @@ function toStyle(value) {
     paper: value.paper, text: value.text, heading: value.heading, item: value.item, price: value.price, accent: value.accent,
     title_font: value.titleFont, heading_font: value.headingFont, body_font: value.bodyFont, heading_case: value.headingCase,
     item_case: value.itemCase, heading_align: value.align, divider: value.divider, item_layout: value.layout, header: value.header,
-    nav: value.nav, section: value.section, texture: value.texture, frame: value.frame, deco: value.deco
+    nav: value.nav, section: value.section, texture: value.texture, frame: value.frame, deco: value.deco, skin: value.skin
   });
 }
 
