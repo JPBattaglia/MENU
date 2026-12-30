@@ -29,7 +29,7 @@
   var STEP_PIECES = {
     upload: [["mm-an-paper", ["paper.webp", ["mm-an-read"]]], ["mm-an-frame", [[""], [""], [""], [""]]], ["mm-an-scan"], ["mm-an-chip mm-an-found", [[""], "9 dishes found"]]],
     design: [["mm-an-phone mm-an-p1", [["mm-an-scr", ["diner.webp"]]]], ["mm-an-phone mm-an-p2", [["mm-an-scr", ["garden.webp"]]]], ["mm-an-phone mm-an-p3", [["mm-an-ring"], ["mm-an-scr", ["night.webp"]]]], ["mm-an-tick", ["\u2713"]]],
-    live: [["mm-an-tent", ["tent.webp"]], ["mm-an-beam"], ["mm-an-phone mm-an-p4", [["mm-an-scr", ["night.webp", "night-changed.webp"]]]], ["mm-an-chip mm-an-live", [[""], "Live"]], ["mm-an-chip mm-an-fix", [[""], "Turkey Club is now $16"]]]
+    live: [["mm-an-tent", ["tent.webp"]], ["mm-an-beam"], ["mm-an-phone mm-an-p4", [["mm-an-scr", ["taproom.webp", "taproom-changed.webp"]]]], ["mm-an-chip mm-an-live", [[""], "Live"]], ["mm-an-chip mm-an-fix", [[""], "Turkey Club is now $16"]]]
   };
   function stepPic(name) {
     var wrap = document.createElement("div"), board = document.createElement("div");
