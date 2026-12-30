@@ -3849,3 +3849,35 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 
 /* The glow behind the sample site must not widen the page on tablet-size windows (Dec 30, 2026). */
 .hero:has(.mm-show-glow) { overflow-x: clip; }
+
+/* Sample menu in the Bistro design (owner, Dec 30, 2026: "make the sample similar to the Bistro theme you created"). */
+@font-face { font-family: "DM Serif Display"; font-weight: 400; font-display: swap; src: url(assets/fonts/dm-serif-display-400-latin.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(assets/fonts/inter-400-latin.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600 700; font-display: swap; src: url(assets/fonts/inter-700-latin.woff2) format("woff2"); }
+body.sample-menu-page { --cream: #e9f3f2; --ink: #15181d; --muted: #5d636b; --rust: #0f766e; --line: #cfe2df; --link-color: #0f766e; --serif: "DM Serif Display", Georgia, serif; --teal: #0f766e; --deep: #063330; font-family: "Inter", system-ui, sans-serif; }
+body.sample-menu-page .demo { background: var(--deep); }
+body.sample-menu-page .restaurant-bar { background: #fff; border-top: 5px solid var(--teal); max-width: none; padding: 18px 5%; }
+body.sample-menu-page .wordmark { color: var(--ink); font-size: 44px; letter-spacing: -1px; }
+body.sample-menu-page .wordmark span { color: var(--teal); }
+body.sample-menu-page .hero { max-width: none; color: #fff; border-bottom: 8px solid var(--deep); background: radial-gradient(circle at 100% 0, transparent 138px, #ffffff55 139px 142px, transparent 143px), radial-gradient(circle at 100% 0, #ffffff14 0 230px, transparent 231px), radial-gradient(circle at 100% 0, transparent 290px, #ffffff30 291px 293px, transparent 294px), radial-gradient(circle at 0 100%, transparent 84px, #ffffff55 85px 88px, transparent 89px), radial-gradient(circle at 0 100%, #ffffff14 0 160px, transparent 161px), linear-gradient(135deg, var(--teal), #084440); }
+body.sample-menu-page .hero .eyebrow { color: #fff; border: 2px solid #ffffff88; border-radius: 999px; display: inline-block; padding: 5px 14px; }
+body.sample-menu-page .hero h1, body.sample-menu-page .hero h1 em, body.sample-menu-page .hero-copy > p:not(.eyebrow), body.sample-menu-page .hero-foot, body.sample-menu-page .hero-foot span::before { color: #fff; }
+body.sample-menu-page .hero h1 em { font-style: normal; }
+body.sample-menu-page .hero .button { background: #fff; color: var(--deep); border-color: #fff; border-radius: 999px; }
+body.sample-menu-page figure { border: 0; border-radius: 200px 24px 24px 24px; box-shadow: 0 24px 50px #00000055; }
+body.sample-menu-page .menu-intro { border-top: 0; }
+body.sample-menu-page .menu-intro h2, body.sample-menu-page .section-heading h2 { font-family: var(--serif); text-transform: uppercase; letter-spacing: .08em; }
+body.sample-menu-page .menu-intro h2::after, body.sample-menu-page .section-heading h2::after { content: ""; display: block; width: 56px; height: 4px; border-radius: 4px; margin-top: 10px; background: var(--teal); }
+body.sample-menu-page .categories { background: #fff; gap: 10px; }
+body.sample-menu-page .categories a { background: var(--teal); color: #fff; border-radius: 999px; padding: 8px 18px; text-decoration: none; white-space: nowrap; }
+body.sample-menu-page .search-label input, body.sample-menu-page fieldset span { border-radius: 999px; background: #fff; }
+body.sample-menu-page fieldset input:checked + span { background: var(--teal); border-color: var(--teal); color: #fff; }
+body.sample-menu-page .section-heading { border-bottom: 0; }
+body.sample-menu-page .dish { background: #fff; border: 0; border-left: 5px solid var(--teal); border-radius: 16px; padding: 18px; box-shadow: 0 6px 18px #0633301c; }
+body.sample-menu-page .dish h3 { font-family: "Inter", system-ui, sans-serif; font-weight: 700; }
+body.sample-menu-page .price { color: var(--teal); font-weight: 700; }
+body.sample-menu-page .sample-cta { background: #fff; border-top: 8px solid var(--teal); }
+body.sample-menu-page footer { background: var(--deep); color: #fff; max-width: none; }
+body.sample-menu-page footer a, body.sample-menu-page footer p, body.sample-menu-page .footer-wordmark { color: #fff; }
+@media (max-width: 700px) { body.sample-menu-page .categories { flex-wrap: wrap; justify-content: center; } }
+body.sample-menu-page .dish-grid { gap: 14px; }

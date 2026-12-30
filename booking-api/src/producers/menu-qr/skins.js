@@ -76,15 +76,19 @@ const SKINS = {
   ${headSize(1.55)} h2 { font-weight: 800; border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); padding-bottom: 8px; }
   li { border-bottom: 0; padding: 9px 0; } .item { font-weight: 600; } .leader { border-bottom: 2px dotted color-mix(in srgb, var(--ink) 38%, transparent); } .price { font-weight: 600; }`;
   } },
-  // Bistro: white page, big serif name, rings in the corner, menu as cards.
-  bistro: { header: () => "#ffffff", css: (s) => {
-    const c = s.accent;
-    return `header { background: radial-gradient(circle at 100% 0, ${c} 0 83px, transparent 84px), radial-gradient(circle at 100% 0, transparent 106px, ${c}66 107px 108.5px, transparent 109.5px), radial-gradient(circle at 100% 0, transparent 132px, ${c}33 133px 134.5px, transparent 135.5px), radial-gradient(circle at 0 100%, ${c} 0 47px, transparent 48px), radial-gradient(circle at 0 100%, transparent 68px, ${c}55 69px 70.5px, transparent 71.5px), #fff; padding: 74px 34px 62px; }
-  h1 { font-size: clamp(44px, 13vw, 78px); line-height: 1.02; font-weight: 400; color: var(--ink); }
-  header p { font-weight: 700; letter-spacing: .16em; margin-top: 14px; } header p::before, header p::after { display: none; }
-  .jump { border-bottom-color: #e6e8ec; } .jump a { background: ${mix(c, "#ffffff", 0.9)}; border: 0; color: var(--ink); }
-  ${headSize(0.86)} h2 { font-family: var(--body-font); font-weight: 700; letter-spacing: .13em; color: var(--accent); }
-  li, li:last-child { background: #fff; border: 1px solid #e1e4e9; border-radius: 16px; padding: 16px 18px; }`;
+  // Bistro: a deep color banner with rings and a big serif name (the website's split hero), a tinted page, dishes as cards.
+  bistro: { header: (s) => s.accent, css: (s) => {
+    const c = s.accent, on = inkOn(c), end = on === "#ffffff" ? mix(c, "#000000", 0.42) : mix(c, "#ffffff", 0.3);
+    const page = mix(c, "#ffffff", 0.91);
+    return `body { background: ${page}; }
+  header { background: radial-gradient(circle at 100% 0, transparent 92px, ${on}66 93px 95px, transparent 96px), radial-gradient(circle at 100% 0, ${on}14 0 150px, transparent 151px), radial-gradient(circle at 100% 0, transparent 184px, ${on}38 185px 187px, transparent 188px), radial-gradient(circle at 0 100%, transparent 58px, ${on}66 59px 61px, transparent 62px), radial-gradient(circle at 0 100%, ${on}14 0 108px, transparent 109px), linear-gradient(135deg, ${c}, ${end}); padding: 66px 26px 58px; border-bottom: 6px solid ${mix(c, "#000000", 0.55)}; }
+  h1 { font-size: clamp(50px, 15vw, 88px); line-height: 1; font-weight: 400; color: ${on}; }
+  h1::after { content: ""; display: block; width: 72px; height: 4px; border-radius: 4px; margin: 18px auto 0; background: ${on}; } h1.name-hidden::after { display: none; }
+  header p { color: ${on}; opacity: 1; font-weight: 700; letter-spacing: .16em; margin-top: 16px; } header p::before, header p::after { display: none; }
+  .jump { background: #fff; border-bottom: 1px solid ${mix(c, "#ffffff", 0.75)}; } .jump a { background: ${c}; border: 0; color: ${on}; font-weight: 700; }
+  ${headSize(1.75)} h2 { font-weight: 400; color: var(--ink); } h2::after { content: ""; display: block; width: 46px; height: 4px; border-radius: 4px; margin: 6px 0 4px; background: var(--accent); }
+  li, li:last-child { background: #fff; border: 0; border-left: 5px solid var(--accent); border-radius: 14px; padding: 15px 16px; box-shadow: 0 3px 10px ${mix(c, "#000000", 0.4)}24; }
+  .item { font-weight: 700; } .price { font-weight: 700; } .sold-tag { color: ${on}; }`;
   } },
   // Night Market: black, a glow in the corner, poster type, numbered dishes.
   night: { header: (s) => s.paper, css: () => `header { background: radial-gradient(circle at 88% 0, color-mix(in srgb, var(--accent) 48%, transparent), transparent 58%), var(--paper); padding: 56px 20px 34px; text-align: left; border-bottom: 1px solid #ffffff2e; }

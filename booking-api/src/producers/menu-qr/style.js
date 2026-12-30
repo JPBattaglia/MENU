@@ -68,13 +68,17 @@ const mix = (a, b, t) => toHex(channels(a).map((v, k) => v + (channels(b)[k] - v
 
 function normalizeStyle(raw) {
   if (!raw || typeof raw !== "object") return null;
-  const paper = hex(raw.paper) || "#fbf8f3";
+  // Bistro (owner, Dec 30, 2026: "make it so the teal color changes by the color chosen"): the banner, buttons, borders,
+  // page tint, prices and headings all come from the one highlight color.
+  const bistro = raw.skin === "bistro" ? hex(raw.accent) || "#0f766e" : "";
+  const paper = bistro ? mix(bistro, "#ffffff", 0.91) : hex(raw.paper) || "#fbf8f3";
   const dark = luminance(paper) < 0.25;
   const text = readable(hex(raw.text) || (dark ? "#f4efe6" : "#1d1d1b"), paper, 7);
-  const heading = readable(hex(raw.heading) || text, paper, 4.5);
+  const heading = readable(bistro || hex(raw.heading) || text, paper, 4.5);
   const item = readable(hex(raw.item) || text, paper, 4.5);
-  const price = readable(hex(raw.price) || item, paper, 4.5);
-  const accent = readable(hex(raw.accent) || heading, paper, 3);
+  const price = readable(bistro || hex(raw.price) || item, paper, 4.5);
+  // Bistro keeps the chosen color as it is: its banner and buttons pick black or white text to suit it (skins.js).
+  const accent = bistro || readable(hex(raw.accent) || heading, paper, 3);
   const pick = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
   const fontKeys = Object.keys(FONTS);
   return {
