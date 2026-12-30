@@ -3828,18 +3828,14 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .mm-how.mm-para { --shade: .8; } .mm-how-max.mm-para { --tint: 40,34,16; } .mm-how-app.mm-para { --tint: 6,38,29; }
 .mm-para :where(.faq-list details) { background: rgba(0,30,36,.72); }
 .mm-para-pasta.is-near { --photo: url("assets/parallax/pasta.webp"); }
-.mm-para-bar.is-near { --photo: url("assets/parallax/bar.webp"); }
 .mm-para-espresso.is-near { --photo: url("assets/parallax/espresso.webp"); }
 .mm-para-coffee.is-near { --photo: url("assets/parallax/coffee.webp"); }
 .mm-para-fire.is-near { --photo: url("assets/parallax/fire.webp"); }
 .mm-para-grill.is-near { --photo: url("assets/parallax/grill.webp"); }
-.mm-para-dining.is-near { --photo: url("assets/parallax/dining.webp"); }
 .mm-para-mezze.is-near { --photo: url("assets/parallax/mezze.webp"); }
 .mm-para-tacos.is-near { --photo: url("assets/parallax/tacos.webp"); }
-.mm-para-pastry.is-near { --photo: url("assets/parallax/pastry.webp"); }
 .mm-para-plate.is-near { --photo: url("assets/parallax/plate.webp"); }
 .mm-para-wine.is-near { --photo: url("assets/parallax/wine.webp"); }
-.mm-para-sushi.is-near { --photo: url("assets/parallax/sushi.webp"); }
 @media (max-width: 620px) { .mm-para { --a: .12; --k: .09677; } }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
