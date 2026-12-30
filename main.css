@@ -3850,3 +3850,6 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
   }
   @supports not (animation-timeline: view()) { .mm-para::before { transform: translate3d(0, var(--para-y, 0px), 0); } }
 }
+
+/* The glow behind the sample site must not widen the page on tablet-size windows (Dec 30, 2026). */
+.hero:has(.mm-show-glow) { overflow-x: clip; }
