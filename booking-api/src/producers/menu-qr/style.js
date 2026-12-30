@@ -83,7 +83,7 @@ function normalizeStyle(raw) {
   const fontKeys = Object.keys(FONTS);
   return {
     paper, text, heading, item, price, accent,
-    muted: readable(mix(text, paper, 0.35), paper, 4.5),
+    muted: readable(mix(text, paper, 0.35), paper, 5),
     rule: mix(text, paper, dark ? 0.75 : 0.82),
     titleFont: pick(raw.title_font, fontKeys, pick(raw.heading_font, fontKeys, "classic-serif")),
     headingFont: pick(raw.heading_font, fontKeys, "classic-serif"),
@@ -128,7 +128,10 @@ function styleCss(s) {
   body { font-family: ${FONTS[s.bodyFont]}; font-size: 17px; }
   header { background: var(--paper); color: var(--primary); padding: 40px 20px 18px; border-bottom: 0; }
   h1 { font-family: ${FONTS[s.titleFont]}; font-size: clamp(32px, 9vw, 52px); color: var(--primary); font-weight: ${s.titleFont === "script" ? 400 : 700}; }
-  header p { color: var(--accent); opacity: 1; letter-spacing: 4px; }
+  header p { color: ${readable(s.accent, s.paper, 4.5)}; opacity: 1; letter-spacing: 4px; }
+  /* Text on the chosen color is black or white, whichever reads better (owner, Dec 30, 2026). */
+  .sold-tag { color: ${contrast("#000000", s.accent) >= contrast("#ffffff", s.accent) ? "#000000" : "#ffffff"}; }
+  .allergen-chart .chart-sec th { color: var(--ink); }
   header p::before, header p::after { content: ""; display: inline-block; width: 28px; height: 1px; background: var(--accent); vertical-align: middle; margin: 0 10px; }
   .jump { background: ${s.dark ? "color-mix(in srgb, var(--paper) 96%, transparent)" : "color-mix(in srgb, var(--paper) 94%, transparent)"}; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom-color: var(--rule); }
   .jump a { background: transparent; border-color: var(--accent); color: var(--primary); font-family: ${FONTS[s.headingFont === "script" ? s.bodyFont : s.headingFont]}; }
@@ -276,4 +279,4 @@ function readStyleMeta(html) {
   }
 }
 
-export { LEAF_GREEN, leafTile, FONTS, normalizeStyle, toStyle, styleCss, styleMeta, readStyleMeta, contrast, luminance, mix };
+export { readable, LEAF_GREEN, leafTile, FONTS, normalizeStyle, toStyle, styleCss, styleMeta, readStyleMeta, contrast, luminance, mix };
