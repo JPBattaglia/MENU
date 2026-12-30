@@ -12,6 +12,7 @@ import { handleOrderCancel } from "./account/cancel.js";
 import { handleBuyerRevision } from "./approvals/buyer-revision.js";
 import { handleApprovalRequest, handleBatchApprovalRequest, handleApprovalPreview } from "./approvals/approvals.js";
 import { handleHappyDonutForm } from "./client-forms/happy-donut.js";
+import { handleMemoryList, handleMemoryPhoto, handleMemoryReview, handleMemorySubmit } from "./memorial/wall.js";
 import { handleMemorialMessage } from "./memorial/message.js";
 import { mmBookingEnvironment, mmBookingHandler } from "./booking/booking.js";
 import { handleCallAnswer, handleCallInvite, handleCallRequest, handleCallTimes } from "./booking/calls.js";
@@ -124,6 +125,12 @@ var worker_default = {
     if (url.pathname === "/api/owner/outputs" && request.method === "GET") return handleOwnerOutputs(request, env);
     // Contact form of the owner's memorial site for his father (battagliatony.com).
     if (url.pathname === "/api/memorial/message" && request.method === "POST") return handleMemorialMessage(request, env);
+    // Its memory wall: visitors' memories, approved by the owner from an email link.
+    if (url.pathname === "/api/memorial/memory" && request.method === "POST") return handleMemorySubmit(request, env);
+    if (url.pathname === "/api/memorial/memories" && request.method === "GET") return handleMemoryList(request, env);
+    const memoryMatch = url.pathname.match(/^\/api\/memorial\/(memory|photo)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/);
+    if (memoryMatch && memoryMatch[1] === "memory" && (request.method === "GET" || request.method === "POST")) return handleMemoryReview(request, env, memoryMatch[2]);
+    if (memoryMatch && memoryMatch[1] === "photo" && request.method === "GET") return handleMemoryPhoto(request, env, memoryMatch[2]);
     // Contact form of My Happy Donut's site (myhappydonut.com).
     if (url.pathname === "/api/client-form/happy-donut" && request.method === "POST") return handleHappyDonutForm(request, env);
     // The 15-minute call calendar on the Contact page.
