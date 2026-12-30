@@ -217,7 +217,7 @@ jobs:
 
   ios:
     if: inputs.store_app == '' && inputs.platforms != 'android-device-test' && inputs.platforms != 'ios-attach'
-    runs-on: macos-latest
+    runs-on: macos-26-intel   # Dec 30, 2026: macos-latest (Apple chip) had no free machines for an hour
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -271,7 +271,7 @@ jobs:
   ios-testflight:
     needs: restaurant-config
     if: ${{ !cancelled() && needs.restaurant-config.result != 'failure' && github.event_name == 'workflow_dispatch' && inputs.upload && (inputs.platforms == 'both' || inputs.platforms == 'ios') }}
-    runs-on: macos-latest
+    runs-on: macos-26-intel   # Dec 30, 2026: macos-latest (Apple chip) had no free machines for an hour
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
