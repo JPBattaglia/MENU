@@ -592,7 +592,7 @@ html.hy-nye body.hy-xmas::before, html.hy-nye body.hy-xmas::after, html.hy-nye:h
 .mm-an-pause:focus-visible { outline: 3px solid #f6dda3; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .mm-an-pause { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .mm-playing .mm-anim * { animation-duration: 9s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  .mm-playing .mm-anim * { animation-duration: 14s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(.4,0,.2,1); }
   .mm-playing .mm-anim:not(.is-seen) * { animation-play-state: paused; }
   .mm-playing .mm-an-paper { animation-name: mm-an-paper; }
   .mm-playing .mm-an-read { animation-name: mm-an-read; }
@@ -601,7 +601,7 @@ html.hy-nye body.hy-xmas::before, html.hy-nye body.hy-xmas::after, html.hy-nye:h
   .mm-playing .mm-an-found { animation-name: mm-an-found; }
   .mm-playing .mm-an-p1 { animation-name: mm-an-p1; } .mm-playing .mm-an-p2 { animation-name: mm-an-p2; } .mm-playing .mm-an-p3 { animation-name: mm-an-p3; }
   .mm-playing .mm-an-ring, .mm-playing .mm-an-tick { animation-name: mm-an-ring; } .mm-playing .mm-an-tick { animation-name: mm-an-tick; }
-  .mm-playing .mm-anim-live * { animation-duration: 11s; }
+  .mm-playing .mm-anim-live * { animation-duration: 17s; }
   .mm-playing .mm-an-tent { animation-name: mm-an-tent; } .mm-playing .mm-an-beam { animation-name: mm-an-beam; }
   .mm-playing .mm-an-p4 { animation-name: mm-an-p4; } .mm-playing .mm-an-p4 .mm-an-scr img { animation-name: mm-an-scroll; } .mm-playing .mm-an-p4 .mm-an-scr img + img { animation-name: mm-an-changed; }
   .mm-playing .mm-an-live { animation-name: mm-an-live; } .mm-playing .mm-an-fix { animation-name: mm-an-fix; }
