@@ -3800,3 +3800,17 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 
 /* The two links under the home page plans line up with the centered notes above them (Dec 30, 2026). */
 .mm-addon-note ~ .conversion-help{max-width:none;margin-left:auto;margin-right:auto;text-align:center;justify-content:center}
+
+/* Contact page (owner, Dec 30, 2026): a thin "Choose your plan" strip, then the forms, Your order and the questions. */
+.mm-start-strip{padding:18px 0 0}
+.mm-start-strip .container{max-width:960px;display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.mm-start-strip h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.15}
+.mm-start-strip p{margin:4px 0 0;font-size:16px;line-height:1.4}
+.mm-start-strip p a{color:var(--brand-soft);text-underline-offset:4px}
+.mm-start-strip + #inquiry{padding-top:20px;scroll-margin-top:320px}
+@media (max-width:640px){
+  .mm-start-strip{padding-top:12px}
+  .mm-start-strip .container>div{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+  .mm-start-strip h1{font-size:21px;white-space:nowrap}.mm-start-strip p a{font-size:15px;white-space:nowrap}
+  .mm-start-strip p{margin:0}.mm-start-strip p span{display:none}.mm-start-strip .btn{width:100%}
+}
