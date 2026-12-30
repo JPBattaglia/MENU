@@ -304,6 +304,16 @@ test('iPhone icons switch in the app: every holiday icon is built in, the main o
     Date.now = () => Date.parse('2026-12-28T20:00:00Z');
     const ok = await hybrid.handleHybridContent(new Request('https://menu-made.com/api/app-hybrid/nino'), {}, 'nino', { cacheStore: null, fetchImpl: async () => Response.json(NINO_CATALOG) });
     assert.equal((await ok.json()).app_icon, '', 'Nino has no holiday icons');
+    // Owner, Dec 30, 2026: a build made on a holiday has that icon as its main one, the regular one as an alternate.
+    const { buildConfigFor } = await import('./src/store-app/store-build.js');
+    const icons = async (at) => {
+      Date.now = () => Date.parse(at);
+      const db = { prepare: () => ({ bind() { return this; }, first: async () => ({ id: 'g', slug: 'menu', business_id: 'b', data_json: '{"app_name":"MENU-MADE","brand_color":"#003344"}' }), all: async () => ({ results: [] }) }) };
+      const out = await buildConfigFor({ DB: db }, { id: 's', bundle_id: 'com.menumade.menumade' }, 'com.menumade.menumade');
+      return out.body.ios_icons.map((i) => [i.name, i.logo_file.replace(/^.*menumade-icon-/, '')]);
+    };
+    assert.deepEqual(await icons('2026-12-30T20:00:00Z'), [['', 'logo-newyear.png'], ['regular', 'gear-2027.png'], ['christmas', 'logo-xmas.png']]);
+    assert.deepEqual(await icons('2027-01-01T20:00:00Z'), [['', 'gear-2027.png'], ['christmas', 'logo-xmas.png'], ['newyear', 'logo-newyear.png']]);
   } finally { Date.now = realNow; }
   assert.equal(hybrid.holidayIconOn('menumade', Date.parse('2026-12-28T20:00:00Z')).name, 'newyear');
   // The app side: switches only through the native MMAppIcon plugin, to a built-in AppIcon-<name>.

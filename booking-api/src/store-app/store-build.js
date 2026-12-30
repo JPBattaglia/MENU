@@ -27,7 +27,7 @@ import { keysReady, storeScope } from "./restaurant-keys.js";
 import { OWNER, OWNER_BUNDLE_ID } from "./keys.js";
 import { pausedWorkflows } from "../lib/switches.js";
 import { dispatchRefused } from "../lib/dispatch-alert.js";
-import { HOLIDAY_ICONS, HYBRID_BUNDLES, holidayIconsForBundle, hybridLookForBundle, hybridUrlForBundle, pacificDay } from "./hybrid.js";
+import { HOLIDAY_ICONS, HYBRID_BUNDLES, holidayIconOn, holidayIconsForBundle, hybridLookForBundle, hybridUrlForBundle, pacificDay } from "./hybrid.js";
 
 const BUILD_AUDIENCE = "menu-made-store-build";
 const BUILD_WORKFLOW = "JPBattaglia/MENU/.github/workflows/store-app-build.yml@refs/heads/master";
@@ -100,9 +100,15 @@ async function buildConfigFor(env, storeApp, packageId = storeApp.bundle_id) {
   // icon is built in as an alternate the app switches to by date. Android and the Play listing keep the dated look.
   const regular = hybridLookForBundle(storeApp.bundle_id, Date.now(), { regular: true });
   const alternates = holidayIconsForBundle(storeApp.bundle_id).filter((h) => /^[a-z0-9]{1,20}$/.test(h.name));
+  // Owner, Dec 30, 2026 (the update put the regular gear back until the app was opened): a build made on a holiday has
+  // that holiday's icon as its main one, and the regular icon as the alternate the app switches to afterwards.
+  const todayName = holidayIconOn(HYBRID_BUNDLES.get(storeApp.bundle_id))?.name || "";
+  const today = alternates.find((h) => h.name === todayName);
+  const main = today ? today.look : regular;
+  const others = today ? [{ name: "regular", look: regular }, ...alternates.filter((h) => h !== today)] : alternates;
   const iosIcons = regular && alternates.length ? [
-    { name: "", ...(regular.icon_file ? { logo_file: regular.icon_file } : {}), svg: drawLook(regular, iosPad(regular)) },
-    ...alternates.map((h) => ({ name: h.name, ...(h.look.icon_file ? { logo_file: h.look.icon_file } : {}), svg: drawLook(h.look, iosPad(h.look)) }))
+    { name: "", ...(main.icon_file ? { logo_file: main.icon_file } : {}), svg: drawLook(main, iosPad(main)) },
+    ...others.map((h) => ({ name: h.name, ...(h.look.icon_file ? { logo_file: h.look.icon_file } : {}), svg: drawLook(h.look, iosPad(h.look)) }))
   ] : null;
   return { status: 200, body: {
     ok: true,
