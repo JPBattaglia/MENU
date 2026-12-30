@@ -5,7 +5,7 @@
 // changes show up on the TV without anyone touching it. No scripts: the server sends a Refresh header.
 import { escapeHtml2 as esc } from "../../lib/util.js";
 import { markItems, markLabel } from "./dietary.js";
-import { LEAF_GREEN, leafTile, FONTS, luminance, mix, styleCss, toStyle } from "./style.js";
+import { LEAF_GREEN, leafTile, FONTS, luminance, mix, styleCss, toStyle, readable } from "./style.js";
 import { fontFaces, skinHeader } from "./skins.js";
 import { logoTreatment } from "./design.js";
 
@@ -64,7 +64,8 @@ function designCss(style) {
   const s = toStyle(style);
   if (!s) return "";
   const band = bandColor(s);
-  const bandText = s.skin && luminance(band) > 0.4 ? s.text : s.dark ? s.heading : "#ffffff";
+  // Bistro's band is whatever color the buyer chose: black or white, whichever reads better on it.
+  const bandText = s.skin === "bistro" ? (luminance(band) > 0.183 ? "#111111" : "#ffffff") : s.skin && luminance(band) > 0.4 ? s.text : s.dark ? s.heading : "#ffffff";
   const texture = /body \{ background-image: url\("data:image\/svg\+xml[^}]*\}/.exec(styleCss(s))?.[0] || "";
   const upper = s.headingCase === "upper" ? "uppercase" : "none";
   return `
@@ -80,7 +81,8 @@ function designCss(style) {
   .ld { border-bottom-color: ${s.rule}; }
   .pr { color: ${s.price}; }
   .it p { color: ${s.muted}; }
-  .mk { background: transparent; border-color: ${s.accent}; color: ${s.accent}; }
+  .mk:not(.hot) { background: transparent; border-color: ${readable(s.accent, s.paper, 4.5)}; color: ${readable(s.accent, s.paper, 4.5)}; }
+  header .label { opacity: 1; }
   footer { background: ${s.paper}; color: ${s.muted}; border-top-color: ${s.rule}; }
   footer .qr { color: ${s.heading}; }
   footer .qr svg { padding: .5vh; }`;

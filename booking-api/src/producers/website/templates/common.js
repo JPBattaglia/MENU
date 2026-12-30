@@ -197,4 +197,4 @@ section[id]{scroll-margin-top:84px}
 dl{margin:0}dt{font-weight:700}dd{margin:0}.c-line{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 12px}.c-label{font-weight:700;min-width:72px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}`;
 
-export { BASE_CSS, HEAD_KEYS, head, SOCIAL_ICONS, SPOTS, spotPhotos, aboutHtml, brandOr, callBtn, contactLines, esc, hoursList, inkOn, item, logoImg, menuBtn, mix, nameEl, nameHidden, nav, orderBtn, page, photo, shownName, siteData, socialIcons, textOn };
+export { BASE_CSS, HEAD_KEYS, contrast, head, SOCIAL_ICONS, SPOTS, spotPhotos, aboutHtml, brandOr, callBtn, contactLines, esc, hoursList, inkOn, item, logoImg, menuBtn, mix, nameEl, nameHidden, nav, orderBtn, page, photo, shownName, siteData, socialIcons, textOn };
