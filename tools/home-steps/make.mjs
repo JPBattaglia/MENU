@@ -14,11 +14,12 @@ const { designStyle } = await import('../../booking-api/src/producers/menu-qr/me
 const { SAMPLE, SAMPLE_MENU } = await import('../howto-videos/sample.mjs');
 const W = 880, H = 600;
 // Step 3 shows the Taproom design's menu page (owner, Dec 30, 2026). It comes from samples/taproom without the sample bar;
-// the slim photo keeps Turkey Club where the scroll in main.css (mm-an-scroll) stops.
+// its greens are lighter here than in the design itself (owner, same day: "looks too dark"),
+// and the slim photo keeps Turkey Club where the scroll in main.css (mm-an-scroll) stops.
 const { createServer } = await import('node:http');
 const { readFileSync, existsSync } = await import('node:fs');
 const taproom = (price) => readFileSync(join(ROOT, 'samples/taproom/menu.html'), 'utf8').replace(/<div class="mmbar">.*?<\/div>/s, '')
-  .replace('</head>', '<style>.page-band{height:92px!important;min-height:0!important;overflow:hidden}.page-band img{width:100%;height:92px!important;object-fit:cover}</style></head>')
+  .replace('</head>', '<style>.page-band{height:92px!important;min-height:0!important;overflow:hidden}body{background:#2f5a49!important}.board{background:#3d7360!important;border-color:#e6c24a99!important}.board h3{background:#f0c93f!important}.board .item-price,.sub{color:#ffdc62!important}.board .item-desc{color:#eef0e2!important;opacity:1!important}header.top{background:#28503f!important}.page-band img{width:100%;height:92px!important;object-fit:cover}</style></head>')
   .replace(/(Turkey Club<\/span><span class="item-price">)\$\d+/, (m, before) => `${before}$${price}`);
 const files = createServer((q, a) => {
   const path = decodeURIComponent(q.url.split('?')[0]), price = /^\/samples\/taproom\/step-(\d+)$/.exec(path)?.[1];

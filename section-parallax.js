@@ -1,43 +1,27 @@
-(() => {
-  const sections = [...document.querySelectorAll('.section-image')];
-  if (!sections.length) return;
+// Photo sections (.mm-para in main.css): loads each photo when its section is close, and moves it on scroll in browsers
+// without scroll-driven animations. Everywhere else the browser moves it by itself. Nothing moves for visitors who ask
+// for less motion.
+(function () {
+  'use strict';
+  var all = [].slice.call(document.querySelectorAll('.mm-para'));
+  if (!all.length) return;
+  if (!('IntersectionObserver' in window)) { all.forEach(function (s) { s.classList.add('is-near'); }); return; }
+  var near = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-near'); near.unobserve(e.target); } }); }, { rootMargin: '900px 0px' });
+  all.forEach(function (s) { near.observe(s); });
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let pendingFrame = null;
-
-  function updateOffsets() {
-    pendingFrame = null;
-    if (document.hidden) return;
-
-    // Read positions together before writing, so scrolling does not interleave
-    // layout reads and style updates for each section.
-    const offsets = reducedMotion.matches
-      ? sections.map(() => 0)
-      : sections.map(section => section.getBoundingClientRect().top * -0.2);
-
-    sections.forEach((section, index) => {
-      section.style.setProperty('--section-parallax-offset', `${offsets[index]}px`);
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (calm.matches || (window.CSS && CSS.supports && CSS.supports('animation-timeline: view()'))) return;
+  var waiting = false;
+  function move() {
+    waiting = false;
+    var vh = window.innerHeight, a = window.innerWidth <= 620 ? .12 : .17;
+    // Read every place first, then write, so scrolling never waits on layout.
+    var y = all.map(function (s) {
+      var r = s.getBoundingClientRect();
+      return r.bottom < -vh || r.top > 2 * vh ? null : Math.max(-1, Math.min(1, 1 - 2 * (r.bottom / (vh + r.height)))) * a * (vh + r.height);
     });
+    all.forEach(function (s, i) { if (y[i] !== null) s.style.setProperty('--para-y', y[i].toFixed(1) + 'px'); });
   }
-
-  function scheduleUpdate() {
-    if (pendingFrame !== null || document.hidden) return;
-    pendingFrame = window.requestAnimationFrame(updateOffsets);
-  }
-
-  window.addEventListener('scroll', () => {
-    if (!reducedMotion.matches) scheduleUpdate();
-  }, { passive: true });
-  window.addEventListener('resize', scheduleUpdate, { passive: true });
-  reducedMotion.addEventListener('change', scheduleUpdate);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && pendingFrame !== null) {
-      window.cancelAnimationFrame(pendingFrame);
-      pendingFrame = null;
-    } else if (!document.hidden) {
-      scheduleUpdate();
-    }
-  });
-
-  scheduleUpdate();
+  function ask() { if (!waiting) { waiting = true; requestAnimationFrame(move); } }
+  window.addEventListener('scroll', ask, { passive: true }); window.addEventListener('resize', ask); window.addEventListener('load', ask); ask();
 })();

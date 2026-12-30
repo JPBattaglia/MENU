@@ -392,10 +392,6 @@ body:not(.sample-menu-page) {
   padding: 90px 0px
 }
 
-:where(body:not(.sample-menu-page)) .section-image {
-  background: linear-gradient(rgba(1, 35, 38, 0.72), rgba(1, 35, 38, 0.68)), url("sample-oliva-hero.webp") center center / cover no-repeat
-}
-
 :where(body:not(.sample-menu-page)) .section-head {
   max-width: 640px;
   margin-bottom: 50px
@@ -1203,7 +1199,6 @@ body:not(.sample-menu-page).services-page .premium-media .hospitality-photo {
 .work-capability p { color:var(--muted); margin:0; line-height:1.6; }
 .work-capability:hover { border-color:var(--brand-soft); }
 .work-next { position:relative; isolation:isolate; overflow:hidden; padding:90px 0; background:#012326; }
-.work-next::before { content:""; position:absolute; z-index:-1; inset:-100px 0; background:linear-gradient(rgba(1,35,38,.72),rgba(1,35,38,.68)),url("sample-oliva-hero.webp") center/cover no-repeat; transform:translate3d(0,var(--work-parallax-offset,0px),0); will-change:transform; }
 .work-next-content { position:relative; }
 .work-next h2 { font:clamp(25px,3vw,34px)/1.15 'Aldrich',sans-serif; margin:0 0 14px; }
 .work-next p { color:var(--muted); line-height:1.6; max-width:670px; }
@@ -1228,7 +1223,6 @@ body:not(.sample-menu-page).services-page .premium-media .hospitality-photo {
 }
 @media (prefers-reduced-motion:reduce) {
   .work-visual img { transition:none; }
-  .work-next::before { transform:none; will-change:auto; }
 }
 
 
@@ -2508,8 +2502,6 @@ body.sample-menu-page {
 }
 
 /* Shared section backgrounds; JavaScript supplies only the scroll offset. */
-:where(body:not(.sample-menu-page)) .section-image { background-position:center calc(50% + var(--section-parallax-offset,0px)); }
-@media(prefers-reduced-motion:reduce) { :where(body:not(.sample-menu-page)) .section-image { background-position:center; } }
 
 /* Start: closed chooser precedes the empty/selected order in document order. */
 .start-page .start-grid { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); }
@@ -3825,3 +3817,36 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .start-page .optional-services .service-card.mm-choice .service-bottom{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px}
 .start-page .optional-services .service-card.mm-choice .service-bottom .price{white-space:normal}
 .start-page .optional-services .service-card.mm-choice .service-bottom .btn{width:auto !important;flex:0 1 auto;margin:0;padding:10px 16px;min-height:44px}
+
+/* Photo sections with parallax (owner, Dec 30, 2026: "change the background in random alternate sections to a background
+   that looks nice as parallax during scrolling throughout the site"). Add class="mm-para mm-para-<photo>" to a section; photos
+   are in assets/parallax (from assets/mood, all CC0). The photo moves at about two thirds of the page's speed.
+   --a is the travel: the photo reaches a*(section + screen) past each edge and moves exactly that far, so no edge ever shows.
+   The browser's own scrolling drives it; section-parallax.js does it where that is missing, and loads each photo when near. */
+.mm-para { --a: .17; --k: .12687; --tint: 1,35,38; --shade: .75; position: relative; isolation: isolate; overflow: hidden; overflow: clip; background: rgb(var(--tint)); }
+.mm-para::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: calc(var(--a) * -100% - var(--a) * 100vh); bottom: calc(var(--a) * -100% - var(--a) * 100vh); background: linear-gradient(rgba(var(--tint),var(--shade)), rgba(var(--tint),var(--shade))), var(--photo, none) center / cover no-repeat; pointer-events: none; }
+.mm-how.mm-para { --shade: .8; } .mm-how-max.mm-para { --tint: 40,34,16; } .mm-how-app.mm-para { --tint: 6,38,29; }
+.mm-para :where(.faq-list details) { background: rgba(0,30,36,.72); }
+.mm-para-pasta.is-near { --photo: url("assets/parallax/pasta.webp"); }
+.mm-para-bar.is-near { --photo: url("assets/parallax/bar.webp"); }
+.mm-para-espresso.is-near { --photo: url("assets/parallax/espresso.webp"); }
+.mm-para-coffee.is-near { --photo: url("assets/parallax/coffee.webp"); }
+.mm-para-fire.is-near { --photo: url("assets/parallax/fire.webp"); }
+.mm-para-grill.is-near { --photo: url("assets/parallax/grill.webp"); }
+.mm-para-dining.is-near { --photo: url("assets/parallax/dining.webp"); }
+.mm-para-mezze.is-near { --photo: url("assets/parallax/mezze.webp"); }
+.mm-para-tacos.is-near { --photo: url("assets/parallax/tacos.webp"); }
+.mm-para-pastry.is-near { --photo: url("assets/parallax/pastry.webp"); }
+.mm-para-plate.is-near { --photo: url("assets/parallax/plate.webp"); }
+.mm-para-wine.is-near { --photo: url("assets/parallax/wine.webp"); }
+.mm-para-sushi.is-near { --photo: url("assets/parallax/sushi.webp"); }
+@media (max-width: 620px) { .mm-para { --a: .12; --k: .09677; } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    @keyframes mm-para { from { transform: translateY(calc(var(--k) * -100% - var(--k) * 100vh)); } to { transform: translateY(calc(var(--k) * 100% + var(--k) * 100vh)); } }
+    .mm-para { view-timeline: --mm-para block; }
+    .mm-glide .mm-para[data-depth-section] { view-timeline: --mm-section block, --mm-para block; }
+    .mm-para::before { animation: mm-para linear both; animation-timeline: --mm-para; will-change: transform; }
+  }
+  @supports not (animation-timeline: view()) { .mm-para::before { transform: translate3d(0, var(--para-y, 0px), 0); } }
+}
