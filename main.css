@@ -3814,3 +3814,14 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
   .mm-start-strip h1{font-size:21px;white-space:nowrap}.mm-start-strip p a{font-size:15px;white-space:nowrap}
   .mm-start-strip p{margin:0}.mm-start-strip p span{display:none}.mm-start-strip .btn{width:100%}
 }
+
+/* Start page plan cards (owner, Dec 30, 2026): one to a row, wide and short, price and button side by side. */
+.start-page .optional-services .service-choice-group{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.start-page .optional-services .service-choice-group>.service-card{flex:none;width:auto;max-width:none}
+.start-page .optional-services .service-choice-group>h3{flex:none}
+.start-page .optional-services .service-card.mm-choice{padding:16px 18px}
+.start-page .optional-services .service-card.mm-choice h3{margin:0}
+.start-page .optional-services .service-card.mm-choice>p{margin:4px 0 0;font-size:16px;line-height:1.45}
+.start-page .optional-services .service-card.mm-choice .service-bottom{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px}
+.start-page .optional-services .service-card.mm-choice .service-bottom .price{white-space:normal}
+.start-page .optional-services .service-card.mm-choice .service-bottom .btn{width:auto !important;flex:0 1 auto;margin:0;padding:10px 16px;min-height:44px}
