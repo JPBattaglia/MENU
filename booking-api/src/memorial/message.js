@@ -36,7 +36,7 @@ function reply(origin, status, body) {
   return Response.json(body, { status, headers });
 }
 
-async function readForm(request, max) {
+export async function readForm(request, max) {
   const reader = request.body?.getReader();
   if (!reader) throw new Error("empty");
   const chunks = []; let size = 0;
@@ -56,7 +56,7 @@ function base64(bytes) {
   return btoa(binary);
 }
 
-async function shortHash(text) {
+export async function shortHash(text) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].slice(0, 10).map((n) => n.toString(16).padStart(2, "0")).join("");
 }
