@@ -3791,3 +3791,6 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 
 /* Website pictures in the plan cards and exhibits (Dec 29, 2026): the top of the design, in the same shape as the rest. */
 .mm-plan-pic img.mm-site-shot,.mm-exhibit-pic img.mm-site-shot{aspect-ratio:88/60;height:auto;object-fit:cover;object-position:top}
+
+/* Start page: "Pick your site" sits under its sentence (Dec 30, 2026). */
+#siteNudge .cta-pill{display:flex;width:max-content;margin-top:10px}
