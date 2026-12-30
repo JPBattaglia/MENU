@@ -345,7 +345,9 @@ async function handleHybridContent(request, env, key, { fetchImpl = fetch, cache
   // (owner, Nov 13, 2026). The Nino app already adds its own ?app=<member key> to every ninobattaglia.com link.
   if (key === "menumade") content = tagAppPages(content);
   // Today's app icon: a holiday's name (the iPhone app shows its alternate icon AppIcon-<name>) or "" (the regular icon).
-  content = { ...content, app_icon: holidayIconOn(key)?.name || "" };
+  // Between holidays it is "regular" (Dec 30, 2026): a build made on a holiday has the regular icon as an alternate; any
+  // other build has no AppIcon-regular and shows its main icon, which is the regular one.
+  content = { ...content, app_icon: holidayIconOn(key)?.name || (HOLIDAY_ICONS[key] ? "regular" : "") };
   const response = jsonOut({ ...content, updated_at: new Date().toISOString() }, 200, TTL);
   if (cacheStore) await cacheStore.put(cacheKey, response.clone()).catch(() => null);
   return response;
