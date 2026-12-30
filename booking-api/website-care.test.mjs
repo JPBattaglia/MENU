@@ -377,3 +377,22 @@ async function api_runDomainWatch(f, now = new Date('2026-10-02T00:00:00.000Z'))
   const { runDomainWatch } = await import('./src/producers/website/domains.js');
   return runDomainWatch(f.env, { now, fetchImpl: f.fetch });
 }
+
+test('MΞNU Pro: hours, phone and contact links are updated on request; any other change is Max (owner, Dec 29, 2026)', async () => {
+  const { applySiteChange, CONTACT_FIELDS } = await import('./src/producers/website-care/edit.js');
+  const { contactChangesOnly } = await import('./src/producers/website-care/live.js');
+  const f = setup();
+  const ask = (updates, requestText) => applySiteChange(f.env, { site: SITE, copy: COPY, requestText, allowed: CONTACT_FIELDS, scope: { entityType: 'SUBSCRIPTION', entityId: SUB },
+    deps: { fetch: async () => new Response(JSON.stringify({ content: [{ type: 'tool_use', name: 'record_output', input: { understood: true, summary: 'ok', updates } }], usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200, headers: { 'Content-Type': 'application/json' } }) } });
+  const phone = await ask([{ field: 'phone', value: '(512) 555-0199' }], 'New phone: (512) 555-0199');
+  assert.deepEqual(phone.problems, []);
+  assert.equal(phone.site.phone, '(512) 555-0199');
+  const about = await ask([{ field: 'tagline', value: 'Best pizza' }], 'Change the tagline to Best pizza');
+  assert.match(about.problems.join(' '), /MΞNU Max/);
+  assert.equal(await contactChangesOnly(f.env, SUB), false, 'the older Website Care takes any change');
+  const add = (id, type) => f.env.DB.raw.prepare(`INSERT INTO entitlements (id, customer_id, business_id, subscription_id, entitlement_type, status, starts_at, created_at, updated_at) VALUES (?, 'cust', 'biz', ?, ?, 'ACTIVE', '2026-10-01', '2026-10-01', '2026-10-01')`).run(id, SUB, type);
+  add('e_pro', 'MENU_PRO');
+  assert.equal(await contactChangesOnly(f.env, SUB), true, 'Pro');
+  add('e_care', 'MENU_CARE');
+  assert.equal(await contactChangesOnly(f.env, SUB), false, 'Max');
+});

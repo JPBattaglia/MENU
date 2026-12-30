@@ -16,4 +16,10 @@ async function loadLiveSite(env, businessId) {
   return { ...site, build: await loadBuild(env, row.storage_key) };
 }
 
-export { loadLiveSite };
+// MΞNU Pro hosts the site and takes contact changes; Max and the older Website Care take any change.
+async function contactChangesOnly(env, subscriptionId) {
+  const codes = ((await env.DB.prepare(`SELECT entitlement_type AS code FROM entitlements WHERE subscription_id = ? AND status = 'ACTIVE'`).bind(subscriptionId).all()).results || []).map((r) => r.code);
+  return codes.includes("MENU_PRO") && !codes.includes("MENU_CARE");
+}
+
+export { contactChangesOnly, loadLiveSite };

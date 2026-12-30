@@ -1061,9 +1061,9 @@
         var top = el("span", "hy-plan-top"); top.appendChild(el("strong", null, plan.name));
         var price = interval === "year" && plan.year_cents ? money(plan.year_cents) + "/yr" : money(plan.month_cents) + "/mo";
         top.appendChild(el("strong", null, price)); b.appendChild(top);
-        // What the plan makes, as pictured on the website's Pricing page (Dec 28, 2026).
+        // What the plan makes, as pictured on the website's Pricing page (Dec 28, 2026; Pro shows a website since Dec 29).
         var shot = { MENU_PLUS: "plus", MENU_PRO: "pro", BUNDLE_PREMIUM: "max" }[plan.code];
-        if (shot) { var pic = el("img", "hy-plan-pic hy-plan-pic-" + shot); pic.src = "https://menu-made.com/assets/plans/" + shot + ".webp"; pic.alt = ""; pic.width = 880; pic.height = 600; pic.loading = "lazy"; pic.addEventListener("error", function () { pic.remove(); }); b.insertBefore(pic, top); }
+        if (shot) { var pic = el("img", "hy-plan-pic hy-plan-pic-" + shot); pic.src = "https://menu-made.com/assets/" + (shot === "pro" ? "designs/bistro-desktop" : "plans/" + shot) + ".webp"; pic.alt = ""; pic.width = 880; pic.height = 600; pic.loading = "lazy"; pic.addEventListener("error", function () { pic.remove(); }); b.insertBefore(pic, top); }
         if (plan.description) b.appendChild(el("span", "hy-muted", plan.description));
         b.addEventListener("click", function () { chosenPlan = plan.code; show("plans", { keep: true }); });
         s.appendChild(b);

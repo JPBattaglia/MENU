@@ -922,3 +922,85 @@ test('a plan that stops at once still sends the notice; another plan covering th
     assert.equal(g.emails.length, 0, 'no menu with us: no menu notice');
   } finally { g.restore(); }
 });
+
+// ---- A hosted website in Pro and Max (owner, Dec 29, 2026) ----
+const siteSetup = () => {
+  const h = setup();
+  for (const f of ['0009_website_package.sql', '0036_website_previews.sql', '0047_website_preview_reminder.sql', '0052_prospect_preview_rebuild.sql', '0041_site_files.sql', '0059_menu_plus.sql', '0060_four_choices.sql', '0061_menu_pro_name.sql', '0065_plus_pro_max.sql', '0069_website_in_pro_and_max.sql', '0069_website_in_pro_and_max.sql']) {
+    try { h.env.DB.raw.exec(readFileSync(new URL('./migrations/' + f, import.meta.url), 'utf8')); } catch (e) { if (!/already exists|duplicate column/.test(e.message)) throw e; }
+  }
+  const token = 'b'.repeat(36);
+  h.env.DB.raw.prepare(`INSERT INTO website_previews (token, source, business, status, created_at, expires_at) VALUES (?, 'public', 'Casa Ana', 'READY', '2026-12-29T00:00:00.000Z', '2027-12-29T00:00:00.000Z')`).run(token);
+  return { h, site_choice: { token, design: 'bistro' } };
+};
+const lineOf = (h, orderId, code) => { const r = h.one(`SELECT i.unit_price_cents AS cents, i.metadata_json AS m FROM order_items i JOIN offers o ON o.id = i.offer_id WHERE i.order_id = ? AND o.code = ?`, orderId, code); return { cents: r.cents, meta: JSON.parse(r.m || '{}') }; };
+const activate = async (h, { id, orderId, plan, amount, interval, sessionId }) => {
+  const start = new Date(Date.now() - 864e5).toISOString();
+  const sub = h.makeSub({ id, orderId, plan, amount, start, interval });
+  const done = await h.webhook('checkout.session.completed', { id: sessionId, object: 'checkout.session', mode: 'subscription', subscription: id, customer: 'cus_test_1', amount_total: amount, currency: 'usd', payment_status: 'paid', metadata: { order_id: orderId } });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  return { sub, row: h.one(`SELECT * FROM subscriptions WHERE provider_subscription_id = ?`, id) };
+};
+
+test('Pro and Max include website hosting; the $299 build is charged monthly and included yearly; Website Care is off sale', async () => {
+  const { h, site_choice } = siteSetup();
+  try {
+    const by = Object.fromEntries((await (await h.call('/api/catalog')).json()).offers.map((o) => [o.code, o]));
+    assert.ok(by.MENU_PRO.includes.includes('WEBSITE_CARE') && by.BUNDLE_PREMIUM.includes.includes('WEBSITE_CARE'));
+    assert.ok(!by.MENU_PLUS.includes.includes('WEBSITE_CARE'));
+    assert.deepEqual([by.MENU_PRO.prices.month, by.BUNDLE_PREMIUM.prices.year], [3900, 79000], 'no price changed');
+    assert.equal(by.WEBSITE_CARE.on_sale, false);
+    for (const [plan, interval, build] of [['MENU_PRO', 'month', 29900], ['MENU_PRO', 'year', 0], ['BUNDLE_PREMIUM', 'month', 29900], ['BUNDLE_PREMIUM', 'year', 0], ['MENU_PLUS', 'year', 29900]]) {
+      const res = await h.checkout({ items: [{ key: plan }, { key: 'SITE_FILES' }], interval, site_choice, customer: buyer });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.equal(lineOf(h, res.body.order_id, 'SITE_FILES').cents, build, `${plan} ${interval}`);
+      const p = h.stripe.sessions.at(-1).params;
+      assert.equal(p.get('line_items[1][quantity]'), build ? '1' : null, 'an included build is not a Stripe line');
+    }
+  } finally { h.restore(); }
+});
+
+test('Pick your website: the signed link is free once on a yearly plan, $299 on a monthly one, and an email address alone never gets it', async () => {
+  const { h, site_choice } = siteSetup();
+  try {
+    const { siteClaimLink } = await import('./src/subscriptions/site-claim.js');
+    const res = await h.checkout({ items: [{ key: 'MENU_PRO' }, { key: 'ONLINE_MENU_QR' }], interval: 'year', menu_pages: 3, customer: buyer });
+    const { row } = await activate(h, { id: 'sub_y', orderId: res.body.order_id, plan: 'MENU_PRO', amount: 39000, interval: 'year', sessionId: h.stripe.sessions.at(-1).id });
+    const link = await siteClaimLink(h.env, row.id);
+    assert.equal(link.free, true);
+    const token = new URLSearchParams(new URL(link.url).searchParams.get('then')).get('claim');
+    const plain = await h.checkout({ items: [{ key: 'SITE_FILES' }], site_choice, customer: buyer });
+    assert.equal(lineOf(h, plain.body.order_id, 'SITE_FILES').cents, 29900, 'the same email without the link');
+    assert.equal((await h.checkout({ items: [{ key: 'SITE_FILES' }], site_choice, site_claim: token.slice(0, -3) + 'abc', customer: buyer })).status, 400, 'a changed link');
+    const before = h.stripe.sessions.length;
+    const free = await h.checkout({ items: [{ key: 'SITE_FILES' }], site_choice, site_claim: token, customer: { ...buyer, business: 'Someone Else' } });
+    assert.equal(free.status, 200, JSON.stringify(free.body));
+    assert.match(free.body.url, /checkoutsuccess\.html/);
+    assert.equal(h.stripe.sessions.length, before, 'nothing to charge, no Stripe page');
+    assert.equal(h.one(`SELECT business_id AS b FROM orders WHERE id = ?`, free.body.order_id).b, row.business_id, 'filed under the plan\'s business');
+    assert.equal(await siteClaimLink(h.env, row.id), null, 'once');
+    const again = await h.checkout({ items: [{ key: 'SITE_FILES' }], site_choice, site_claim: token, customer: buyer });
+    assert.equal(lineOf(h, again.body.order_id, 'SITE_FILES').cents, 29900, 'a second website is charged');
+  } finally { h.restore(); }
+});
+
+test('a hosted website stays online 30 days after its plan ends, also after a move from Pro to Plus, with one email', async () => {
+  const { h } = siteSetup();
+  try {
+    const { siteHostingState } = await import('./src/producers/website-care/hosting.js');
+    const res = await h.checkout({ items: [{ key: 'MENU_PRO' }, { key: 'ONLINE_MENU_QR' }], interval: 'month', menu_pages: 3, customer: buyer });
+    const { sub, row } = await activate(h, { id: 'sub_m', orderId: res.body.order_id, plan: 'MENU_PRO', amount: 3900, interval: 'month', sessionId: h.stripe.sessions.at(-1).id });
+    const t = new Date().toISOString();
+    const project = h.one(`SELECT id FROM projects WHERE order_id = ? LIMIT 1`, res.body.order_id).id;
+    h.env.DB.raw.prepare(`INSERT INTO website_sites (id, slug, project_id, business_id, customer_id, style, created_at, updated_at) VALUES ('ws', 'casa-ana', ?, ?, ?, 'generator', ?, ?)`).run(project, row.business_id, row.customer_id, t, t);
+    assert.equal((await siteHostingState(h.env, row.business_id)).reason, 'covered');
+    const plus = h.makeSub({ id: 'sub_m', orderId: res.body.order_id, plan: 'MENU_PLUS', amount: 1999, start: new Date(Date.now() - 864e5).toISOString(), interval: 'month' });
+    await h.webhook('customer.subscription.updated', plus);
+    await h.webhook('customer.subscription.updated', plus);
+    const state = await siteHostingState(h.env, row.business_id);
+    assert.deepEqual([state.online, state.reason], [true, 'grace']);
+    assert.equal((await siteHostingState(h.env, row.business_id, new Date(Date.now() + 31 * 864e5))).online, false);
+    assert.equal(h.rows(`SELECT id FROM communications WHERE template_key = 'plan_site_ending_v1' AND status = 'SENT'`).length, 1, 'one email');
+    assert.equal((await siteHostingState(h.env, 'no-plan-business')).online, true, 'a site that never had a plan is left alone');
+  } finally { h.restore(); }
+});

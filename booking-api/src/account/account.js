@@ -3,6 +3,7 @@
 // (20 minutes), opening it and pressing "Sign in" sets an HttpOnly session cookie (30 days, revocable). The account
 // page then lists every plan, order, delivery and private link that would otherwise only live in their emails.
 // No passwords exist anywhere. Responses never say whether an email has an account (no enumeration).
+import { siteClaimLink } from "../subscriptions/site-claim.js";
 import { DELIVERABLE_LABELS, DELIVERY_LINK_TTL_DAYS, publicBaseUrl } from "../lib/config.js";
 import { brandedEmailHtml, escapeHtml, looksLikeEmail, sendTransactionalEmail } from "../lib/email.js";
 import { normalizeEmail, nowIso, parseJsonOrNull, simplePage } from "../lib/http.js";
@@ -236,7 +237,10 @@ async function planSummary(env, sub) {
   if (live) {
     links.push(link("Plan settings", await settingsLink(env, sub.id)));
     if (codes.includes("MENU_CARE")) links.push(link("Request menu changes", await menuCareLink(env, sub.id)));
-    if (codes.includes("WEBSITE_CARE")) links.push(link("Request website changes", await siteCareLink(env, sub.id)));
+    if (codes.includes("WEBSITE_CARE")) {
+      const pick = await siteClaimLink(env, sub.id).catch(() => null);
+      links.push(pick ? link(pick.free ? "Pick your website (included)" : "Pick your website", pick.url) : link("Request website changes", await siteCareLink(env, sub.id)));
+    }
     if (codes.includes("GOOGLE_PROFILE_CARE") || codes.includes("SOCIAL_POSTS")) links.push(link("Add photos to your library", await photoLibraryLink(env, sub.id)));
     if (codes.includes("GUEST_APP") && sub.business_id) {
       const app = await loadLiveApp(env, { businessId: sub.business_id }).catch(() => null);

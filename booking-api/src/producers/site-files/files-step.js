@@ -86,8 +86,11 @@ async function tellOwner(env, context, problem) {
 // (SITE_BUILD, FINAL at once). Used by PRODUCE and again when the buyer adds a logo or photos after paying (own.js).
 // Hosted when the order's plan includes Website Care: Website Care itself, the Pro plan, or your own plan with it
 // (Nov 6, 2026: plans are offered beside the site at checkout).
+// Also when the business already has a plan with hosting (Dec 29, 2026: Pro and Max include it, and the site can be
+// picked later in its own checkout).
 const HOSTED_SQL = `SELECT 1 AS ok FROM order_items WHERE order_id = ? AND (json_extract(metadata_json, '$.plan_code') = 'WEBSITE_CARE'
-  OR EXISTS (SELECT 1 FROM json_each(COALESCE(json_extract(metadata_json, '$.includes'), '[]')) WHERE value = 'WEBSITE_CARE')) LIMIT 1`;
+  OR EXISTS (SELECT 1 FROM json_each(COALESCE(json_extract(metadata_json, '$.includes'), '[]')) WHERE value = 'WEBSITE_CARE'))
+  UNION ALL SELECT 1 FROM entitlements WHERE business_id = ? AND entitlement_type = 'WEBSITE_CARE' AND status = 'ACTIVE' LIMIT 1`;
 
 async function makeSiteFiles(env, context, meta, { replace = false } = {}) {
   const design = designFor(meta.site_design);
@@ -112,7 +115,7 @@ async function makeSiteFiles(env, context, meta, { replace = false } = {}) {
   const files = buildDesignSite(site, data.copy, design.key, { formAction: await formAction(env, context.id) });
   const hosted = Boolean(await env.DB.prepare(`
       ${HOSTED_SQL}
-    `).bind(context.order_id).first());
+    `).bind(context.order_id, context.business_id).first());
   const folder = (slugify(site.name) || "website").slice(0, 40);
   const zip = createZip([
     ...Object.entries(files).map(([name, text]) => ({ name: `${folder}/${name}`, data: enc.encode(text) })),
@@ -181,7 +184,7 @@ const siteFilesOverrides = {
     const business = context.business_name || "your business";
     const zip = await linkFor(files[0], { download: true });
     const site = await env.DB.prepare(`SELECT slug FROM website_sites WHERE business_id = ? ORDER BY created_at ASC LIMIT 1`).bind(context.business_id).first();
-    const hosted = Boolean(await env.DB.prepare(HOSTED_SQL).bind(context.order_id).first());
+    const hosted = Boolean(await env.DB.prepare(HOSTED_SQL).bind(context.order_id, context.business_id).first());
     const live = hosted && site?.slug ? `https://${site.slug}.menu-made.com/` : null;
     const own = await ownLink(env, context.id);
     const domain = live ? await domainForOrder(env, context.order_id) : null;
@@ -193,8 +196,8 @@ const siteFilesOverrides = {
       "The download is a zip with the whole site. The README inside says how to put it online with any web host.",
       `Want your own logo and photos on it? <a href="${escapeHtml(own)}">Add them here</a> and we rebuild it for you, free, for the next ${OWN_DAYS} days.`,
       ownUrl ? `Your website's address is <a href="${escapeHtml(ownUrl)}"><strong>${escapeHtml(domain.domain)}</strong></a>. We're registering it in your name now; it usually answers within 30 minutes, and we'll email you the moment it does. Until then your site is already live at <a href="${escapeHtml(live)}">${escapeHtml(live)}</a>, which keeps working too.`
-        : live && domain ? `We're hosting it for you on Website Care. It's live now at <a href="${escapeHtml(live)}">${escapeHtml(live)}</a>, and we're registering <strong>${escapeHtml(domain.domain)}</strong> for you. We'll email you the moment it's live there too (usually within the hour).`
-        : live ? `We're hosting it for you on Website Care. It's live now at <a href="${escapeHtml(live)}">${escapeHtml(live)}</a>. To use your own web address, reply to this email with it and we'll send the two settings to change.` : `Want us to host it and keep it current? Add <a href="${escapeHtml(publicBaseUrl(env))}/plans.html">Website Care</a> for $49/mo.`
+        : live && domain ? `We're hosting it for you with your plan. It's live now at <a href="${escapeHtml(live)}">${escapeHtml(live)}</a>, and we're registering <strong>${escapeHtml(domain.domain)}</strong> for you. We'll email you the moment it's live there too (usually within the hour).`
+        : live ? `We're hosting it for you with your plan. It's live now at <a href="${escapeHtml(live)}">${escapeHtml(live)}</a>. To use your own web address, reply to this email with it and we'll send the two settings to change.` : `Want us to host it? Website Care, our hosting, comes with <a href="${escapeHtml(publicBaseUrl(env))}/plans.html">MΞNU Pro</a>: your site on your own domain and your menu online too, for $39/mo.`
     ];
     return {
       recipient: context.customer_email,

@@ -87,6 +87,11 @@ const PLUS = 'MENU_PLUS';
 const PRO = 'MENU_PRO';
 const MENU_PLANS = [PLUS, PRO];
 const planIncludes = code => order.plan === CUSTOM ? order.custom.includes(code) : Boolean(order.plan && (order.plan === code || offer(order.plan)?.includes?.includes(code)));
+// A hosted website comes with Pro and Max (owner, Dec 29, 2026): building it is included on yearly billing and $299 once
+// on monthly. claim: "Pick your website" from a plan they already have (a signed link); the server decides its price.
+let claim = null;
+const sitePlan = () => planIncludes(PLUS) && planIncludes('WEBSITE_CARE');
+const siteFree = () => Boolean(claim?.free) || (sitePlan() && interval() === 'year');
 const siteInOrder = () => order.once.has('SITE_FILES') || order.once.has(WEBSITE);
 let menuNote = '';
 function bringMenu() {
@@ -193,7 +198,7 @@ function orderProblem() {
       ? 'The Website Package comes with Website Care. Add Website Care to your own plan, or check out the Website Package on its own.'
       : `The Website Package comes with Website Care. Check it out on its own, or with a plan that includes Website Care (Pro or Website Care on its own), and add ${plan.name} in a second checkout.`;
   }
-  if (planIncludes('WEBSITE_CARE') && !siteInOrder() && !hasOwnSite && !TEST_EXTRAS) {
+  if (planIncludes('WEBSITE_CARE') && !planIncludes(PLUS) && !siteInOrder() && !hasOwnSite && !TEST_EXTRAS) {
     return { text: 'Website Care looks after a site Menu-Made builds, so it starts with your site. Pick yours free in the site generator and this plan comes with it.', href: 'website-design.html?then=' + encodeURIComponent(thenParams()) + '#try-free', label: 'Pick your site' };
   }
   if (order.once.has(MENU) && offers && sellable(offer(PLUS)) && !planIncludes(PLUS) && !planIncludes('MENU_CARE')) {
@@ -263,6 +268,8 @@ function lineFor(code, kind) {
   } else if (code === MENU) {
     const quote = menuQuote();
     small.textContent = quote ? `${quote.pages} page${quote.pages === 1 ? '' : 's'}${quote.free ? ' · no setup fee' : ' · one-time setup'} · hosted by your plan` : 'Enter your page count';
+  } else if (code === 'SITE_FILES' && siteFree()) {
+    small.textContent = 'Included with your yearly plan';
   } else if (code === 'GUEST_APP_SETUP') {
     small.textContent = Catalog.label(o, interval()) + ' · one-time app build';
   } else if (code === HOLIDAY && planIncludes(PLUS) && holidayCents !== 0) {
@@ -314,6 +321,7 @@ function render(openEmptyChoices = true) {
     els.items.append(lineFor(code, 'once'));
     // A holiday menu is free when this checkout starts any plan (Plus, Pro or Max; owner, Nov 19, 2026).
     if (code === HOLIDAY && planIncludes(PLUS) && holidayCents !== 0) continue;
+    if (code === 'SITE_FILES' && siteFree()) continue;
     today += code === MENU ? (quote?.totalCents || 0) : code === HOLIDAY && holidayCents !== null ? holidayCents : (Catalog.priceOf(offer(code), interval()) || 0);
     if (code === HOLIDAY && holidayBoth) today += HOLIDAY_SECOND_CENTS;
   }
@@ -335,6 +343,7 @@ function render(openEmptyChoices = true) {
     els.items.append(domainLine());
     today += domainPick.price_cents;
   }
+  renderSiteNudge();
   const plan = effectivePlan();
   if (plan && !plan.trial) today += planCents(plan.code) || 0;
   els.recurringRow.hidden = !plan;
@@ -374,6 +383,23 @@ function render(openEmptyChoices = true) {
   renderSiteAddons();
   renderMenuAddon();
   renderDomain();
+}
+
+// Pro or Max with no website yet: pick a design now, or later from the welcome email. A buyer who came from a free menu
+// preview keeps it (going to the site generator would leave it behind), so they only hear about later.
+function renderSiteNudge() {
+  const box = $('siteNudge');
+  if (!box) return;
+  box.hidden = !offers || !sitePlan() || siteInOrder() || hasOwnSite;
+  if (box.hidden) return;
+  const price = interval() === 'year' ? 'Your plan includes your website.' : `Your plan hosts your website: ${wholeMoney(Catalog.priceOf(offer('SITE_FILES'), interval()) ?? 29900)} once to build it, or included on yearly billing.`;
+  box.textContent = menuPreview ? `${price} We email you the link to pick its design after checkout.` : `${price} Pick its design now, or later from the link in your welcome email. `;
+  if (menuPreview) return;
+  const link = document.createElement('a');
+  link.className = 'cta-pill';
+  link.href = 'website-design.html?then=' + encodeURIComponent(thenParams()) + '#try-free';
+  link.textContent = 'Pick your site';
+  box.append(link);
 }
 
 // Menu Care as an add-on (owner, Nov 8, 2026): shown with Online Menu + QR, and whenever Menu Care is in the order.
@@ -441,10 +467,10 @@ $('menuAddon')?.addEventListener('click', event => {
   else if (event.target.closest('[data-menu-care-add]')) toggleMenuCare();
 });
 
-// Your own domain: shown under the add-ons once the site is hosted (Website Care, the Pro plan, or your own plan with it).
+// Your own domain: shown under the add-ons once the site is hosted (Pro, Max, or a plan they already have).
 const usd = cents => '$' + (cents / 100).toFixed(2);
 function siteHosted() {
-  return order.plan === 'WEBSITE_CARE' || order.plan === 'BUNDLE_PRO' || (order.plan === CUSTOM && order.custom.includes('WEBSITE_CARE'));
+  return Boolean(claim) || planIncludes('WEBSITE_CARE');
 }
 function domainAllowed() { return domainsEnabled && order.once.has('SITE_FILES') && siteHosted(); }
 function domainLine() {
@@ -476,11 +502,11 @@ function renderDomain() {
   if (!domainAllowed()) {
     if (search) search.hidden = true;
     $('domainResults').innerHTML = '';
-    $('domainNote').textContent = 'Add Website Care or the Pro Plan above to get your own domain. We host your site there.';
+    $('domainNote').textContent = 'Add MΞNU Pro or Max above to get your own domain. We host your site there.';
     return;
   }
   if (search) search.hidden = false;
-  if ($('domainNote').textContent.startsWith('Add Website Care')) $('domainNote').textContent = '';
+  if ($('domainNote').textContent.startsWith('Add MΞNU Pro')) $('domainNote').textContent = '';
   const query = $('domainQuery');
   if (!query.value && els.business.value.trim()) query.value = els.business.value.trim();
   const list = $('domainResults');
@@ -548,6 +574,7 @@ function renderSiteAddons() {
   const panel = $('siteAddons');
   if (!panel) return;
   panel.hidden = !order.once.has('SITE_FILES') || !offers;
+  panel.querySelectorAll('[data-site-offer]').forEach(el => { el.hidden = Boolean(claim); });
   if (panel.hidden) return;
   panel.querySelectorAll('[data-price]').forEach(el => { const o = offer(el.dataset.price); el.textContent = o ? Catalog.label(o, interval()) : ''; });
   const extras = order.plan === CUSTOM && order.custom.includes('WEBSITE_CARE') ? order.custom.filter(c => c !== 'WEBSITE_CARE') : [];
@@ -559,7 +586,7 @@ function renderSiteAddons() {
     button.setAttribute('aria-pressed', String(on));
     button.disabled = checkoutInFlight || !sellable(offer(code));
     // Four choices (owner, Nov 15, 2026): what is no longer sold (Pro, single services) isn't shown.
-    row.hidden = !sellable(offer(code));
+    row.hidden = Boolean(claim) || !sellable(offer(code));
   });
   panel.querySelectorAll('.site-addon-own input').forEach(box => { box.checked = extras.includes(box.value); box.disabled = checkoutInFlight || !sellable(offer(box.value)); box.closest('label').hidden = !sellable(offer(box.value)) && !extras.includes(box.value); });
   const own = panel.querySelector('.site-addon-own');
@@ -568,8 +595,8 @@ function renderSiteAddons() {
   if (order.plan === CUSTOM && order.custom.includes('WEBSITE_CARE')) {
     const q = customQuote();
     note.textContent = `Your plan: ${order.custom.map(nameOf).join(', ')}, ${planLabel(CUSTOM)}${q?.pct ? ` (${q.pct}% off)` : ''}.`;
-  } else if (order.plan === 'WEBSITE_CARE' || order.plan === 'BUNDLE_PRO') {
-    note.textContent = 'Your site goes live at its own web address once it is made.';
+  } else if (siteHosted()) {
+    note.textContent = 'Your site goes live at its own web address once it is made.' + (sitePlan() && !siteFree() ? ' On yearly billing, building it is included.' : '');
   } else if (order.plan) {
     note.textContent = `${nameOf(order.plan)} doesn't include hosting: you get the zip to put online yourself. Choose an option above to have us host it instead.`;
   } else {
@@ -801,7 +828,7 @@ async function checkout() {
     if (!TEST_CHECKOUT) window.mmMeta?.('InitiateCheckout');
     const response = await fetch((Catalog?.API || '') + (TEST_CHECKOUT ? '/api/create-checkout-test' : '/api/create-checkout'), {
       method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items, interval: interval(), ...(TEST_CHECKOUT ? { sandbox_token: window.MenuMadeSandboxToken || '' } : {}), ...(quote ? { menu_pages: quote.pages } : {}), ...(siteChoice && order.once.has('SITE_FILES') ? { site_choice: siteChoice } : {}), ...(holidayPreview && order.once.has(HOLIDAY) ? { holiday_preview: holidayPreview, ...(holidayBoth ? { holiday_both: true } : {}) } : {}), ...(domainPick && domainAllowed() ? { domain: domainPick.name } : {}), tracking: window.MenuMadeFunnel?.tracking(), customer })
+      body: JSON.stringify({ items, interval: interval(), ...(TEST_CHECKOUT ? { sandbox_token: window.MenuMadeSandboxToken || '' } : {}), ...(quote ? { menu_pages: quote.pages } : {}), ...(siteChoice && order.once.has('SITE_FILES') ? { site_choice: siteChoice } : {}), ...(holidayPreview && order.once.has(HOLIDAY) ? { holiday_preview: holidayPreview, ...(holidayBoth ? { holiday_both: true } : {}) } : {}), ...(claim && order.once.has('SITE_FILES') && !order.plan ? { site_claim: claim.token } : {}), ...(domainPick && domainAllowed() ? { domain: domainPick.name } : {}), tracking: window.MenuMadeFunnel?.tracking(), customer })
     });
     const result = await response.json();
     if (!response.ok) { window.MenuMadeFunnel?.track('checkout_error'); showStatus(result?.error?.message || result?.error || 'Checkout error. Please refresh and try again.'); return; }
@@ -860,6 +887,8 @@ render(false);
   offers = map;
   const requested = [params.get('plan'), params.get('service')?.toLowerCase()]
     .map(value => (value && Object.hasOwn(ALIASES, value)) ? ALIASES[value] : value)
+    // Website Care came off sale when Pro began hosting websites (Dec 29, 2026): its old links open Pro.
+    .map(code => code === 'WEBSITE_CARE' && !sellable(offer(code)) && sellable(offer(PRO)) ? PRO : code)
     .filter(code => code && /^[A-Z_]+$/.test(code) && offers.has(code));
   let chosen = false;
   for (const code of requested) chosen = add(code, { quiet: false }) || chosen;
@@ -878,7 +907,8 @@ render(false);
       const q = new URLSearchParams(then.q);
       if (q.get('interval') === 'year' || q.get('interval') === 'month') Catalog.setInterval(q.get('interval'));
       const plan = q.get('plan'), custom = (q.get('custom') || '').split(',').filter(Boolean);
-      if (custom.length) setCustom(custom);
+      if (q.get('claim')) claim = { token: q.get('claim'), free: q.get('free') === '1' };
+      else if (custom.length) setCustom(custom);
       else if (plan && /^[A-Z_]+$/.test(plan) && offers.has(plan)) add(plan, { quiet: true });
       for (const code of (q.get('add') || '').split(',').filter(c => /^[A-Z_]+$/.test(c))) {
         if (offers.has(code) && !offers.get(code).prices) add(code, { quiet: true });

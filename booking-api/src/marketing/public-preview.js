@@ -85,8 +85,8 @@ const PLUS_MONTH_CENTS = 1999;
 const plusLine = () => `from ${dollars(PLUS_MONTH_CENTS)}/mo`;
 // No setup fee on any plan (owner, Dec 28, 2026): preview emails, the reminder and the rep showcase say so.
 const setupLine = (now = Date.now()) => setupWaiverOn(now)
-  ? `no setup fee, just ${plusLine()} with MΞNU Plus (Pro ${dollars(3900)}/mo adds languages, a tri-fold to-go menu and table tent; Max ${dollars(7900)}/mo, and we make your changes)`
-  : `${dollars(MENU_PACKAGE_PRICING.setupCents)} setup, then ${plusLine()} with MΞNU Plus (Pro ${dollars(3900)}/mo adds languages, a tri-fold to-go menu and table tent; Max ${dollars(7900)}/mo, no setup fee, and we make your changes)`;
+  ? `no setup fee, just ${plusLine()} with MΞNU Plus (Pro ${dollars(3900)}/mo adds your website, hosted by us, and a tri-fold to-go menu; Max ${dollars(7900)}/mo, and we make your changes)`
+  : `${dollars(MENU_PACKAGE_PRICING.setupCents)} setup, then ${plusLine()} with MΞNU Plus (Pro ${dollars(3900)}/mo adds your website, hosted by us, and a tri-fold to-go menu; Max ${dollars(7900)}/mo, no setup fee, and we make your changes)`;
 const dollars = (cents) => `$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const cleanText = (value, max) => String(value || "").replace(/[\r\n\x00]/g, " ").trim().slice(0, max);
 // Holiday previews (occasion "christmas" or "newyear") go to the Holiday Menu checkout instead.

@@ -24,6 +24,10 @@ const FIELDS = {
   tagline: { label: "tagline", copy: "tagline", max: 90 },
   intro: { label: "home page introduction", copy: "intro", max: 600 }
 };
+// MΞNU Pro (owner, Dec 29, 2026): hours, phone, address and contact links. Menu edits are made in the account and reach the
+// website by themselves; any other change comes with Max.
+const CONTACT_FIELDS = ["hours", "phone", "address", "email", "facebook", "instagram"];
+const CONTACT_ONLY = "Your plan covers new hours, phone, address, email and social links on your website. Change your menu in your account and your website follows. For any other change, MΞNU Max has us make it for you";
 const digits = (v) => String(v ?? "").replace(/\D/g, "");
 
 const SCHEMA = {
@@ -106,7 +110,7 @@ function checkChange({ before, after, afterSite, afterCopy, requestText, updates
   return problems;
 }
 
-async function applySiteChange(env, { site, copy, requestText, scope, deps }) {
+async function applySiteChange(env, { site, copy, requestText, scope, deps, allowed = null }) {
   const request = String(requestText ?? "").trim().slice(0, 4000);
   if (request.length < 3) return { understood: false, summary: "The change request is empty", changes: [], problems: ["The change request is empty"], site, copy };
   const before = currentDetails(site, copy);
@@ -118,10 +122,11 @@ async function applySiteChange(env, { site, copy, requestText, scope, deps }) {
   const summary = String(result.output.summary || "").slice(0, 300);
   const updates = (Array.isArray(result.output.updates) ? result.output.updates : []).filter((u) => u && FIELDS[u.field]);
   if (!result.output.understood) return { site, copy, summary, changes: [], problems: [`Not applied: ${summary || "the request is not a clear website change"}`], understood: false };
+  if (allowed && updates.some((u) => !allowed.includes(u.field))) return { site, copy, summary, changes: [], problems: [CONTACT_ONLY], understood: true };
   const next = applyUpdates(site, copy, updates);
   const after = currentDetails(next.site, next.copy);
   const problems = checkChange({ before, after, afterSite: next.site, afterCopy: next.copy, requestText: request, updates });
   return { ...next, summary, changes: describeChanges(before, after), problems, understood: true, usage: result.usage };
 }
 
-export { FIELDS, applySiteChange, checkChange, currentDetails, describeChanges };
+export { CONTACT_FIELDS, FIELDS, applySiteChange, checkChange, currentDetails, describeChanges };

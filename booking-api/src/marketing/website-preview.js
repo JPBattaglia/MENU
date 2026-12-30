@@ -840,7 +840,7 @@ async function handleWebsitePreviewCreate(request, env, { now = Date.now(), deps
       heading: `Here's ${business} as a website`,
       paragraphs: [
         `Open it on your phone: <a href="${escapeHtml(url)}">see your website preview</a>. It's only a preview and ends in ${rep ? REP_DAYS : PREVIEW_HOURS / 24} days.`,
-        `Tap <strong>Generate site</strong> to see it in the next of ${DESIGNS.length} designs. When one feels right, tap <strong>Choose this site</strong>: ${SITE_FILES_PRICE} for the whole site as files you own, or add Website Care and we host it for you.`
+        `Tap <strong>Generate site</strong> to see it in the next of ${DESIGNS.length} designs. When one feels right, tap <strong>Choose this site</strong>: ${SITE_FILES_PRICE} for the whole site as files you own, or take MΞNU Pro and we host it for you with your menu.`
       ]
     }),
     text: `Your website preview: ${url}\nIt ends in ${rep ? REP_DAYS : PREVIEW_HOURS / 24} days.\nTap Generate site to see the next of ${DESIGNS.length} designs, then Choose this site (${SITE_FILES_PRICE}) on the one you want.`,
@@ -1319,7 +1319,7 @@ async function runWebsitePreviewReminders(env, { now = Date.now(), force = false
         paragraphs: [
           `Your free website preview ends <strong>${escapeHtml(ends)}</strong> (Pacific time).`,
           `Haven't picked a design yet? Tap <strong>Generate site</strong> to see all ${DESIGNS.length}, and <strong>Customize</strong> to add your logo, photos, color and details.`,
-          `When one looks right, tap <strong>Choose this site</strong>: ${SITE_FILES_PRICE} for the whole site as files you own, or add Website Care and we host it for you.`
+          `When one looks right, tap <strong>Choose this site</strong>: ${SITE_FILES_PRICE} for the whole site as files you own, or take MΞNU Pro and we host it for you with your menu.`
         ],
         buttons: [{ label: "See my website designs", url, primary: true }],
         footnote: "This is the only reminder we'll send about this preview."

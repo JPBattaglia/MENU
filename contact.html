@@ -12,11 +12,11 @@
   <link rel="shortcut icon" href="/icon-dark-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
   <script src="holiday-theme.js?v=20261225"></script>
-  <link rel="stylesheet" href="main.css?v=20261228-rep">
+  <link rel="stylesheet" href="main.css?v=20261229-site">
   <script src="funnel.js?v=20261016-service-measurement" defer></script>
   <script src="site-nav.js?v=20261113lock" defer></script>
 <script src="app-links.js?v=20261118sides" defer></script>
-  <script src="site-catalog.js?v=20261228" defer></script>
+  <script src="site-catalog.js?v=20261229-site" defer></script>
   <link rel="canonical" href="https://menu-made.com/contact">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_US">
@@ -98,27 +98,23 @@
           <section class="service-choice-group" aria-labelledby="bundleChoiceTitle">
             <h3 id="bundleChoiceTitle">Your menu</h3>
             <article class="service-card mm-choice" data-code="MENU_PLUS" data-kind="plan" data-name="MΞNU Plus">
-              <h3>MΞNU Plus</h3><p>Your menu online in any design, with its link and QR code, the print menu (PDF) and TV menu. You edit it yourself. No setup fee.</p>
+              <h3>MΞNU Plus</h3><p>Your menu online in any design, and up to five more languages, with its link and QR code, the print menu, QR table tents and TV menu. You edit it yourself. No setup fee.</p>
               <div class="service-bottom"><span class="price"><span class="mm-price" data-price-for="MENU_PLUS">$19.99/mo</span></span><button class="btn primary js-add" type="button" data-select-label="Choose Plus" aria-pressed="false">Loading…</button></div>
             </article>
             <article class="service-card mm-choice" data-code="MENU_PRO" data-kind="plan" data-name="MΞNU Pro">
-              <h3>MΞNU Pro</h3><p>Everything in MΞNU Plus, plus your menu in other languages, a tri-fold to-go menu and QR table tents. No setup fee.</p>
+              <h3>MΞNU Pro</h3><p>Everything in MΞNU Plus, plus your whole website, hosted on your own domain, and a tri-fold to-go menu. Building the website is <span class="mm-price" data-price-for="SITE_FILES">$299</span> once, or included on yearly billing.</p>
               <div class="service-bottom"><span class="price"><span class="mm-price" data-price-for="MENU_PRO">$39/mo</span></span><button class="btn primary js-add" type="button" data-select-label="Choose Pro" aria-pressed="false">Loading…</button></div>
             </article>
             <article class="service-card mm-choice" data-code="BUNDLE_PREMIUM" data-kind="plan" data-name="MΞNU Max">
-              <h3>MΞNU Max</h3><p>Everything in MΞNU Pro, and we do the work: we make your menu changes, keep your Google profile current, reply to your reviews and check your website for accessibility.</p>
+              <h3>MΞNU Max</h3><p>Everything in MΞNU Pro, and we run it for you: we make your menu and website changes within 1 business day, keep your Google profile current, reply to your reviews and check your website for accessibility.</p>
               <div class="service-bottom"><span class="price"><span class="mm-price" data-price-for="BUNDLE_PREMIUM">$79/mo</span></span><button class="btn primary js-add" type="button" data-select-label="Choose Max" aria-pressed="false">Loading…</button></div>
             </article>
           </section>
           <section class="service-choice-group" aria-labelledby="siteChoiceTitle">
             <h3 id="siteChoiceTitle">Your website</h3>
             <article class="service-card mm-choice" data-code="SITE_FILES" data-kind="once" data-name="Your Website">
-              <h3>Your Website</h3><p>The design you chose in the site generator, as the whole site. Choose Website Care too and we host it for you. <a href="website-design.html#try-free">Pick a design first</a></p>
+              <h3>Your Website</h3><p>The design you chose in the site generator, as files you own. Choose MΞNU Pro or Max and we host it for you. <a href="website-design.html#try-free">Pick a design first</a></p>
               <div class="service-bottom"><span class="price"><span class="mm-price" data-price-for="SITE_FILES">$299</span></span><button class="btn primary js-add" type="button" data-select-label="Add" aria-pressed="false">Loading…</button></div>
-            </article>
-            <article class="service-card mm-choice" data-code="WEBSITE_CARE" data-kind="plan" data-name="Website Care">
-              <h3>Website Care</h3><p>Hosting and changes for your Menu-Made site.</p>
-              <div class="service-bottom"><span class="price"><span class="mm-price" data-price-for="WEBSITE_CARE">$49/mo</span></span><button class="btn primary js-add" type="button" data-select-label="Choose" aria-pressed="false">Loading…</button></div>
             </article>
           </section>
           <section class="service-choice-group" aria-labelledby="onceChoiceTitle">
@@ -145,6 +141,7 @@
           <ul class="cart-items" id="cartItems" aria-live="polite"></ul>
           <p class="mini" id="emptyOrder">Nothing chosen yet. Use “Choose a plan or service” to start.</p>
           <p class="mm-problem" id="orderProblem" role="alert" hidden></p>
+          <p class="mini" id="siteNudge" aria-live="polite" hidden></p>
 
           <div class="menu-config" id="menuConfig" hidden>
             <p class="mini" id="menuPlanNote" aria-live="polite" hidden></p>
@@ -200,11 +197,11 @@
             <section class="site-addons" id="menuAddon" aria-labelledby="menuAddonTitle" hidden>
               <h4 id="menuAddonTitle">Your menu plan</h4>
               <div class="site-addon" data-plan-row="MENU_PLUS" hidden>
-                <div><strong>MΞNU Plus</strong> <span class="site-addon-price" data-price="MENU_PLUS"></span><small>Keeps your menu online in any design, with its QR code, the print menu and TV menu. You edit it yourself.</small></div>
+                <div><strong>MΞNU Plus</strong> <span class="site-addon-price" data-price="MENU_PLUS"></span><small>Keeps your menu online in any design and up to five more languages, with its QR code, the print menu, table tents and TV menu. You edit it yourself.</small></div>
                 <button class="btn secondary" type="button" data-plan-add="MENU_PLUS">Add</button>
               </div>
               <div class="site-addon" data-plan-row="MENU_PRO" hidden>
-                <div><strong>MΞNU Pro</strong> <span class="site-addon-price" data-price="MENU_PRO"></span><small>Everything in Plus, and your menu in other languages, a tri-fold to-go menu and QR table tents.</small></div>
+                <div><strong>MΞNU Pro</strong> <span class="site-addon-price" data-price="MENU_PRO"></span><small>Everything in Plus, and your whole website hosted by us, plus a tri-fold to-go menu.</small></div>
                 <button class="btn secondary" type="button" data-plan-add="MENU_PRO">Add</button>
               </div>
               <div class="site-addon" data-care-row>
@@ -216,14 +213,14 @@
 
             <section class="site-addons" id="siteAddons" aria-labelledby="siteAddonsTitle" hidden>
               <h4 id="siteAddonsTitle">Add to your website</h4>
-              <p class="mini">Your site comes as a zip you can put online anywhere. Add a plan and we put it online at your own web address and keep it up to date.</p>
-              <div class="site-addon" data-addon="WEBSITE_CARE">
-                <div><strong>Website Care</strong> <span class="site-addon-price" data-price="WEBSITE_CARE"></span><small>We host it, keep it running and make the changes you ask for.</small></div>
-                <button class="btn secondary" type="button" data-addon-add="WEBSITE_CARE">Add</button>
+              <p class="mini" data-site-offer>Your site comes as a zip you can put online anywhere. Add Pro or Max and we host it at your own web address, with your menu online too. On yearly billing, building the site is included.</p>
+              <div class="site-addon" data-addon="MENU_PRO">
+                <div><strong>MΞNU Pro</strong> <span class="site-addon-price" data-price="MENU_PRO"></span><small>We host your site and keep your menu online. Change your menu once and your website changes too.</small></div>
+                <button class="btn secondary" type="button" data-addon-add="MENU_PRO">Add</button>
               </div>
-              <div class="site-addon" data-addon="BUNDLE_PRO">
-                <div><strong>Pro Plan</strong> <span class="site-addon-price" data-price="BUNDLE_PRO"></span><small>Website Care plus Menu Care, Google Profile Care (with review replies), Social Posts and Accessibility Monitoring.</small></div>
-                <button class="btn secondary" type="button" data-addon-add="BUNDLE_PRO">Add</button>
+              <div class="site-addon" data-addon="BUNDLE_PREMIUM">
+                <div><strong>MΞNU Max</strong> <span class="site-addon-price" data-price="BUNDLE_PREMIUM"></span><small>Everything in Pro, and we make your menu and website changes and look after your Google profile and reviews.</small></div>
+                <button class="btn secondary" type="button" data-addon-add="BUNDLE_PREMIUM">Add</button>
               </div>
               <fieldset class="site-addon-own">
                 <legend><strong>Or Website Care plus what you need</strong> <small>10% off with one more service, 20% off with two or more</small></legend>
@@ -354,7 +351,7 @@
 </footer>
 <script src="depth.js?v=20261228c" defer></script>
 <script src="document-upload.js?v=20261113lock" defer></script>
-<script src="start.js?v=20261228rep" defer></script>
+<script src="start.js?v=20261229-site" defer></script>
 <script src="booking.js?v=20261225" defer></script>
 <script src="call-calendar.js?v=20261225-sections" defer></script>
 <script src="dropdowns.js?v=20261225" defer></script>

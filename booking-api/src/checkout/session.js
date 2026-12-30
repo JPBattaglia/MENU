@@ -5,6 +5,7 @@ import { CheckoutValidationError, appendCheckoutLineItem, normalizeCheckoutItems
 import { jsonResponse, normalizeName, normalizeNullableText, nowIso } from "../lib/http.js";
 import { stripeRequest } from "../lib/stripe.js";
 import { buildSubscriptionCart, appendSubscriptionParams } from "../subscriptions/checkout.js";
+import { siteClaim } from "../subscriptions/site-claim.js";
 import { pausedForSale, pausedMessage } from "../lib/switches.js";
 import { domainForCheckout } from "../producers/website/domain-purchase.js";
 import { handleCheckoutCompleted } from "./webhook.js";
@@ -75,10 +76,23 @@ async function createCheckout(request, env, environment) {
     }
     // Your Website (site files): the design chosen in the site generator rides on the order item.
     const siteItem = normalizedItems.find((item) => String(item.offerCode).toUpperCase() === "SITE_FILES");
+    let claim = null;
     if (siteItem) {
       const choice = await siteChoice(env, data?.site_choice);
       if (!choice) return jsonResponse({ ok: false, error: "Choose your design in the site generator first: menu-made.com/website-design.html" }, 400);
       siteItem.extraMetadata = { ...(siteItem.extraMetadata || {}), site_preview: choice.token, site_design: choice.design };
+      // "Pick your website" from a signed link (site-claim.js): filed under the plan's business, free on a yearly plan.
+      if (data?.site_claim && !cart.plan) {
+        claim = await siteClaim(env, data.site_claim, environment);
+        if (!claim) return jsonResponse({ ok: false, error: "This website link is no longer active. Open the newest one from your account: menu-made.com/account.html" }, 400);
+        data.customer = { ...(data.customer || {}), business: claim.businessName };
+        siteItem.extraMetadata.claimed_by = claim.subscriptionId;
+        if (claim.free) {
+          siteItem.extraMetadata.site_waived_cents = siteItem.priceCents;
+          siteItem.priceCents = 0;
+          siteItem.inlinePrice = true;
+        }
+      }
       // A full site (owner, Dec 8, 2026): each page beyond Home, Menu, About and Contact is $50, on the same line.
       const stored = env.ASSETS ? await env.ASSETS.get(`website-previews/${choice.token}/data.json`).catch(() => null) : null;
       let previewData = null;
@@ -91,7 +105,7 @@ async function createCheckout(request, env, environment) {
       }
       // A domain bought with the hosted site (Nov 7, 2026): checked live now, priced at cost + $5, charged on the same line.
       if (data?.domain) {
-        const domain = await domainForCheckout(env, data.domain, { plan: cart.plan });
+        const domain = await domainForCheckout(env, data.domain, { plan: claim ? { includes: ["WEBSITE_CARE"] } : cart.plan });
         siteItem.priceCents += domain.price_cents;
         siteItem.inlinePrice = true;
         siteItem.domain = domain;
@@ -112,6 +126,9 @@ async function createCheckout(request, env, environment) {
     // A holiday menu already covered by an order for both holidays has nothing to charge: no Stripe page, straight
     // to the Success page (see completePrepaidHoliday).
     if (!cart.plan && normalizedItems.length === 1 && normalizedItems[0].holiday?.prepaid === true && normalizedItems[0].priceCents === 0) {
+      return jsonResponse({ ok: true, environment, order_id: pending.orderId, url: await finishWithoutPayment(env, environment, pending), prepaid: true });
+    }
+    if (!cart.plan && normalizedItems.length === 1 && claim?.free && normalizedItems[0].priceCents === 0) {
       return jsonResponse({ ok: true, environment, order_id: pending.orderId, url: await finishWithoutPayment(env, environment, pending), prepaid: true });
     }
     const opened = await openStripeSession(env, environment, { cart, normalizedItems, orderItems, pending, tracking: data?.tracking || {} });

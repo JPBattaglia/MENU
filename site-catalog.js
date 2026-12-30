@@ -74,6 +74,10 @@
         el.textContent = hol.early_bird ? `Early-bird price through ${hol.early_bird_ends}, then ${money(hol.regular_first_cents)}.` : '';
       });
     }
+    // Building the website with Pro and Max: once on monthly billing, included on yearly (owner, Dec 29, 2026).
+    document.querySelectorAll('[data-site-build]').forEach(el => {
+      el.textContent = state.interval === 'year' ? 'website build included' : `+ ${money(offers?.get('SITE_FILES')?.price_cents ?? 29900)} once to build your website`;
+    });
     document.querySelectorAll('[data-annual-note]').forEach(el => { el.hidden = state.interval !== 'year'; });
     document.querySelectorAll('[data-plan-cta]').forEach(el => {
       const offer = offers?.get(el.dataset.planCta);
@@ -83,7 +87,7 @@
         el.href = 'contact.html?ask=' + encodeURIComponent(el.dataset.planCta) + '#inquiry';
         el.textContent = 'Opening soon · ask us';
         el.classList.add('is-soon');
-      } else if (offer?.includes?.includes('WEBSITE_CARE')) {
+      } else if (offer?.includes?.includes('WEBSITE_CARE') && !offer.includes.includes('MENU_PLUS')) {
         // Website Care looks after a site Menu-made built (owner, Nov 8, 2026): these plans start in the free site
         // generator, which carries the plan to checkout once the buyer picks a site (start.js reads it back).
         el.href = 'website-design.html?then=' + encodeURIComponent(params.toString()) + '#try-free';

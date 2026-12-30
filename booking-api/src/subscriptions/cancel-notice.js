@@ -8,6 +8,7 @@ import { simplePage } from "../lib/http.js";
 import { signLinkToken, verifyLinkToken } from "../lib/links.js";
 import { hostedMenu } from "../producers/google-visibility/sources.js";
 import { GRACE_DAYS, formatDate, menuHostingState, newestMenuProject, paidYearEnd, renewalLink } from "../producers/menu-qr/hosting-renewal.js";
+import { siteEnding } from "../producers/website-care/hosting.js";
 import { billingPortalLink } from "./portal.js";
 
 const KIND = "plan_restart";
@@ -57,9 +58,11 @@ async function noticeCancelledPlan(env, subscription, now = new Date()) {
       WHERE s.id = ?
     `).bind(subscription.id).first();
   const ended = ["CANCELLED", "EXPIRED"].includes(row?.status);
-  if (!row?.email || (!ended && !Number(row.cancel_at_period_end))) return null;
-  const state = await menuCancelState(env, subscription.businessId, now);
-  if (!state || state.subscriptionId !== subscription.id || state.status === "OFFLINE") return null;
+  if (!row?.email) return null;
+  // The hosted website goes offline on the same terms (owner, Dec 29, 2026), also after a move from Pro or Max to Plus.
+  const site = await siteEnding(env, subscription.businessId, now).catch(() => null);
+  const state = !ended && !Number(row.cancel_at_period_end) ? null : await menuCancelState(env, subscription.businessId, now);
+  if (!state || state.subscriptionId !== subscription.id || state.status === "OFFLINE") return site ? noticeSiteEnding(env, subscription, row, site) : null;
   const key = `plan-cancelled/${subscription.id}/${String(state.plan_ends_at).slice(0, 10)}`;
   const sent = await env.DB.prepare(`
       SELECT 1 FROM communications WHERE template_key = ? AND status = 'SENT' AND json_extract(metadata_json, '$.idempotency_key') = ? LIMIT 1
@@ -71,8 +74,9 @@ async function noticeCancelledPlan(env, subscription, now = new Date()) {
   const lead = state.scheduled
     ? `Your ${plan} is cancelled. It runs until ${ends}, and you won't be billed for it again.`
     : `Your ${plan} ended on ${ends}.`;
-  const what = `${business}'s online menu stays online until ${offline}. After that, guests who scan your QR code will see that the menu isn't available.`;
-  const back = "Changed your mind? Nothing is deleted. Restart your plan and your menu keeps the same link and QR code, so there's nothing to reprint.";
+  const what = `${business}'s online menu stays online until ${offline}. After that, guests who scan your QR code will see that the menu isn't available.${site ? ` Your website stays online until ${formatDate(site.offline_at)}, then goes offline too.` : ""}`;
+  const back = "Changed your mind? Nothing is deleted. Restart your plan and your menu keeps the same link and QR code, so there's nothing to reprint."
+    + (site ? " Your website comes back at the same address." : "");
   return sendTransactionalEmail(env, {
     to: row.email,
     subject: `${business}'s online menu goes offline on ${offline}`,
@@ -81,14 +85,38 @@ async function noticeCancelledPlan(env, subscription, now = new Date()) {
       eyebrow: "PLAN CANCELLED",
       heading: `Your menu stays online until ${offline}`,
       paragraphs: [greeting, lead, what, back].map(escapeHtml),
-      rows: [["Your menu", state.menu], [state.scheduled ? "Plan ends" : "Plan ended", ends], ["Goes offline", offline]],
+      rows: [["Your menu", state.menu], [state.scheduled ? "Plan ends" : "Plan ended", ends], ["Goes offline", offline], ...(site ? [["Your website", site.url], ["Website offline", formatDate(site.offline_at)]] : [])],
       buttons: [{ label: "Restart my plan", url: link, primary: true }],
       footnote: "Questions? Reply to this email."
     }),
-    text: `${greeting}\n\n${lead}\n\n${what}\n\n${back}\n\nYour menu: ${state.menu}\nGoes offline: ${offline}\n\nRestart my plan: ${link}\n\nQuestions? Reply to this email.`,
+    text: `${greeting}\n\n${lead}\n\n${what}\n\n${back}\n\nYour menu: ${state.menu}\nGoes offline: ${offline}${site ? `\nYour website: ${site.url}\nWebsite goes offline: ${formatDate(site.offline_at)}` : ""}\n\nRestart my plan: ${link}\n\nQuestions? Reply to this email.`,
     idempotencyKey: key,
     purpose: "PLAN_CANCELLED",
     templateKey: TEMPLATE,
+    context: { customerId: subscription.customerId, businessId: subscription.businessId }
+  });
+}
+
+// Only the website is ending: the customer moved to a plan without hosting, or never had a menu with us.
+async function noticeSiteEnding(env, subscription, row, site) {
+  const template = "plan_site_ending_v1";
+  const key = `site-ending/${subscription.id}/${String(site.plan_ends_at).slice(0, 10)}`;
+  const sent = await env.DB.prepare(`
+      SELECT 1 FROM communications WHERE template_key = ? AND status = 'SENT' AND json_extract(metadata_json, '$.idempotency_key') = ? LIMIT 1
+    `).bind(template, key).first();
+  if (sent) return { ok: true, duplicate: true };
+  const offline = formatDate(site.offline_at), link = await restartLink(env, subscription.id);
+  const lines = [row.first_name ? `Hi ${row.first_name},` : "Hi,",
+    `${row.business_name}'s website is hosted with MΞNU Pro and Max. Your plan with hosting ${Date.parse(site.plan_ends_at) > Date.now() ? "ends" : "ended"} on ${formatDate(site.plan_ends_at)}, so the website stays online until ${offline}, then goes offline.`,
+    "Want to keep it? Move back to Pro or Max and it stays at the same address. Nothing is deleted."];
+  return sendTransactionalEmail(env, {
+    to: row.email,
+    subject: `${row.business_name}'s website goes offline on ${offline}`,
+    html: brandedEmailHtml({ preheader: `Your website stays online until ${offline}.`, eyebrow: "YOUR WEBSITE", heading: `Your website stays online until ${offline}`,
+      paragraphs: lines.map(escapeHtml), rows: [["Your website", site.url], ["Goes offline", offline]],
+      buttons: [{ label: "Keep my website", url: link, primary: true }], footnote: "Questions? Reply to this email." }),
+    text: `${lines.join("\n\n")}\n\nYour website: ${site.url}\nGoes offline: ${offline}\n\nKeep my website: ${link}\n\nQuestions? Reply to this email.`,
+    idempotencyKey: key, purpose: "PLAN_CANCELLED", templateKey: template,
     context: { customerId: subscription.customerId, businessId: subscription.businessId }
   });
 }

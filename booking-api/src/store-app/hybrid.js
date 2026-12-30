@@ -159,7 +159,7 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
         buttons: [
           { label: "Generate menu", text: "Shows your menu in the next of twelve designs. Tap it as often as you like." },
           { label: "Customize", text: "Adds your logo, your color and your name the way you want it, on every design. Items, prices and diet marks lets you fix a dish, change a price or mark it vegan, gluten-free and more." },
-          { label: "Make it live", text: `Orders the design on screen: ${setupLine} for your menu online with its QR code, the print menu and TV menu. Pro adds languages, the tri-fold and table tent; Max has no setup fee and we make your changes.` }
+          { label: "Make it live", text: `Orders the design on screen: ${setupLine} for your menu online with its QR code, up to five more languages, the print menu, table tents and TV menu. Pro adds your website, hosted by us, and the tri-fold; Max has no setup fee and we make your changes.` }
         ] },
       { key: "site", title: "Website generator", count: 12, text: "The same menu becomes a whole website: home, menu, about and contact pages.",
         create_url: `${MM}/api/website-preview/create`, state_url: `${MM}/api/website-preview/state/`, start: "Build my website preview", city: true,
@@ -168,7 +168,7 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
         buttons: [
           { label: "Generate site", text: "Shows your website in the next of twelve designs. Tap it as often as you like." },
           { label: "Customize", text: "Adds your logo, photos, color, hours and links to every design." },
-          { label: "Choose this site", text: "Orders the design on screen: $299 for the whole site as files you own, plus $50 for each extra page of a full site. Hosting is optional." }
+          { label: "Choose this site", text: "Orders the design on screen: $299 for the whole site as files you own, plus $50 for each extra page of a full site. MΞNU Pro and Max host it for you, and yearly billing includes building it." }
         ] }
     ],
     // In season (owner, Nov 11, 2026: "add holiday addition to the menu app"): the Holiday menu generator, for the
