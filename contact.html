@@ -12,7 +12,7 @@
   <link rel="shortcut icon" href="/icon-dark-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png">
   <script src="holiday-theme.js?v=20261225"></script>
-  <link rel="stylesheet" href="main.css?v=20261230-match">
+  <link rel="stylesheet" href="main.css?v=20261230-order">
   <script src="funnel.js?v=20261016-service-measurement" defer></script>
   <script src="site-nav.js?v=20261113lock" defer></script>
 <script src="app-links.js?v=20261118sides" defer></script>
@@ -59,19 +59,61 @@
   </div>
 </header>
 <main id="main-content" tabindex="-1">
-<section class="hero mm-page-hero mm-scene-hero" data-depth-section aria-label="Start">
-  <div class="container mm-how-head">
-    <div class="hero-copy">
-      <span class="pill">Start</span>
-      <h1>Choose your plan</h1>
-      <p>Pick one plan and any one-time services, then check out securely with Stripe. We only ask what we need to start; your next step arrives by email right after payment.</p>
-      <div class="hero-actions">
-        <a class="btn primary" href="#optionalServices" data-choose-services>Choose a plan or service</a>
-        <a class="btn ghost" href="#inquiry">Questions first?</a>
+
+<section class="mm-start-strip" aria-label="Start">
+  <div class="container">
+    <div><h1>Choose your plan</h1><p><span>Pick a plan, then check out securely with Stripe.</span> <a href="plans.html">Compare plans</a></p></div>
+    <a class="btn primary" href="#optionalServices" data-choose-services>Choose a plan or service</a>
+  </div>
+</section>
+<section class="section" id="inquiry" aria-labelledby="inquiry-heading">
+  <div class="container booking-grid">
+    <div class="booking-card inquiry-intro">
+      <span class="pill inquiry-heading-pill" id="booking">MENU-MADE · Let’s connect</span>
+      <h2 id="inquiry-heading">Tell us about your project</h2>
+      <p>Have a question or need help choosing? Send your details and we’ll reply by email. If you’d prefer a call, pick a time below.</p>
+      <div id="book-call">
+      <form class="call-card" id="callForm" aria-labelledby="book-call-heading" novalidate>
+        <h3 id="book-call-heading">Book a 15-minute call</h3>
+        <p>Pick a time and JP will call you. All times are Pacific. We’ll email you to confirm.</p>
+        <p class="call-status" id="callStatus" role="status" aria-live="polite">Loading open times…</p>
+        <div id="callFields" hidden>
+          <div class="call-when">
+            <div class="field"><label class="sr-only" for="callDay">Date *</label><select data-dropdown id="callDay" name="day" required><option value="">Date *</option></select></div>
+            <div class="field"><label class="sr-only" for="callTime">Time *</label><select data-dropdown id="callTime" name="time" required disabled><option value="">Time *</option></select></div>
+          </div>
+          <div class="two">
+            <div class="field"><label class="sr-only" for="callName">Name *</label><input id="callName" placeholder="Name *" name="name" autocomplete="name" maxlength="100" required></div>
+            <div class="field"><label class="sr-only" for="callBusiness">Business</label><input id="callBusiness" placeholder="Business" name="business" autocomplete="organization" maxlength="150"></div>
+          </div>
+          <div class="two">
+            <div class="field"><label class="sr-only" for="callPhone">Phone to call *</label><input id="callPhone" placeholder="Phone to call *" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" required></div>
+            <div class="field"><label class="sr-only" for="callEmail">Email *</label><input id="callEmail" placeholder="Email *" name="email" type="email" autocomplete="email" inputmode="email" maxlength="150" required></div>
+          </div>
+          <div class="field"><label class="sr-only" for="callNotes">What would you like to talk about?</label><textarea id="callNotes" placeholder="What would you like to talk about?" name="notes" maxlength="600"></textarea></div>
+          <div hidden aria-hidden="true"><label for="callWebsite">Leave this blank</label><input id="callWebsite" name="website" tabindex="-1" autocomplete="off"></div>
+          <button class="btn primary" type="submit" id="callSubmit">Request this time</button>
+        </div>
+        <noscript><p>Please call <a href="tel:+14159370669">(415) 937-0669</a>.</p></noscript>
+      </form>
       </div>
-      <p class="conversion-help"><a href="plans.html">Compare plans</a> <a href="services.html">What each service does</a></p>
     </div>
-    <div class="mm-scene mm-scene-menu" role="img" aria-label="A cafe’s menu on a TV, on paper, on a phone and as a QR code"><img class="l1" data-depth="-46" src="assets/layers/tv.webp" width="834" height="538" alt=""><img class="l2" data-depth="24" src="assets/layers/print.webp" width="476" height="585" alt=""><img class="l3" data-depth="70" src="assets/layers/phone.webp" width="350" height="589" alt=""><img class="l4" data-depth="110" src="assets/layers/qr.webp" width="346" height="382" alt=""></div>
+    <form class="booking-card booking-form" id="bookingForm" action="/api/inquiry" method="post">
+      <div class="field"><label class="sr-only" for="inquiryService">Service of interest *</label><select data-dropdown id="inquiryService" name="service" required><option value="">Service of interest *</option><option>Plans and bundles</option><option>Online Menu + QR</option><option>Your Website</option><option>Guest App</option><option value="Other project">Something else</option></select></div>
+      <div class="two">
+        <div class="field"><label class="sr-only" for="bookingName">Name *</label><input id="bookingName" placeholder="Name *" name="name" autocomplete="name" maxlength="100" required></div>
+        <div class="field"><label class="sr-only" for="bookingEmail">Email *</label><input id="bookingEmail" placeholder="Email *" name="email" type="email" autocomplete="email" maxlength="150" required></div>
+      </div>
+      <div class="field"><label class="sr-only" for="bookingBusiness">Business</label><input id="bookingBusiness" placeholder="Business" name="business" autocomplete="organization" maxlength="150"></div>
+      <div class="field"><label class="sr-only" for="bookingNotes">Project details *</label><textarea id="bookingNotes" placeholder="Project details *&#10;What would you like help with?" name="notes" maxlength="1200" required></textarea></div>
+
+      <div class="field field-file"><label for="bookingDocument">Attach a menu or project document (optional)</label><input id="bookingDocument" type="file" name="document" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp" aria-describedby="bookingDocumentHelp"><p class="mini" id="bookingDocumentHelp">One PDF (up to 20 MB), a photo (PNG, JPEG or WebP), or a Word or text file (up to 5 MB). Uploaded with your inquiry and reviewed by Menu-Made.</p></div>
+      <div hidden aria-hidden="true"><label for="bookingWebsite">Leave this blank</label><input id="bookingWebsite" name="website" tabindex="-1" autocomplete="off"></div>
+      <button class="btn primary" type="submit" id="bookingSubmit">Send inquiry</button>
+      <noscript><p>Please enable JavaScript to send an inquiry, or email <a href="mailto:info@menu-made.com">info@menu-made.com</a>.</p></noscript>
+
+    </form>
+    <div class="booking-card contact-ask"><p>Ask about a plan, a service, or whether we’re the right fit for your business.</p><a href="mailto:info@menu-made.com">info@menu-made.com</a><a href="tel:+14159370669">(415) 937-0669</a></div>
   </div>
 </section>
 
@@ -273,56 +315,7 @@
   </div>
 </section>
 
-<section class="section" id="inquiry" aria-labelledby="inquiry-heading">
-  <div class="container booking-grid">
-    <div class="booking-card inquiry-intro">
-      <span class="pill inquiry-heading-pill" id="booking">MENU-MADE · Let’s connect</span>
-      <h2 id="inquiry-heading">Tell us about your project</h2>
-      <p>Have a question or need help choosing? Send your details and we’ll reply by email. If you’d prefer a call, pick a time below.</p>
-      <div id="book-call">
-      <form class="call-card" id="callForm" aria-labelledby="book-call-heading" novalidate>
-        <h3 id="book-call-heading">Book a 15-minute call</h3>
-        <p>Pick a time and JP will call you. All times are Pacific. We’ll email you to confirm.</p>
-        <p class="call-status" id="callStatus" role="status" aria-live="polite">Loading open times…</p>
-        <div id="callFields" hidden>
-          <div class="call-when">
-            <div class="field"><label class="sr-only" for="callDay">Date *</label><select data-dropdown id="callDay" name="day" required><option value="">Date *</option></select></div>
-            <div class="field"><label class="sr-only" for="callTime">Time *</label><select data-dropdown id="callTime" name="time" required disabled><option value="">Time *</option></select></div>
-          </div>
-          <div class="two">
-            <div class="field"><label class="sr-only" for="callName">Name *</label><input id="callName" placeholder="Name *" name="name" autocomplete="name" maxlength="100" required></div>
-            <div class="field"><label class="sr-only" for="callBusiness">Business</label><input id="callBusiness" placeholder="Business" name="business" autocomplete="organization" maxlength="150"></div>
-          </div>
-          <div class="two">
-            <div class="field"><label class="sr-only" for="callPhone">Phone to call *</label><input id="callPhone" placeholder="Phone to call *" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" required></div>
-            <div class="field"><label class="sr-only" for="callEmail">Email *</label><input id="callEmail" placeholder="Email *" name="email" type="email" autocomplete="email" inputmode="email" maxlength="150" required></div>
-          </div>
-          <div class="field"><label class="sr-only" for="callNotes">What would you like to talk about?</label><textarea id="callNotes" placeholder="What would you like to talk about?" name="notes" maxlength="600"></textarea></div>
-          <div hidden aria-hidden="true"><label for="callWebsite">Leave this blank</label><input id="callWebsite" name="website" tabindex="-1" autocomplete="off"></div>
-          <button class="btn primary" type="submit" id="callSubmit">Request this time</button>
-        </div>
-        <noscript><p>Please call <a href="tel:+14159370669">(415) 937-0669</a>.</p></noscript>
-      </form>
-      </div>
-    </div>
-    <form class="booking-card booking-form" id="bookingForm" action="/api/inquiry" method="post">
-      <div class="field"><label class="sr-only" for="inquiryService">Service of interest *</label><select data-dropdown id="inquiryService" name="service" required><option value="">Service of interest *</option><option>Plans and bundles</option><option>Online Menu + QR</option><option>Your Website</option><option>Guest App</option><option value="Other project">Something else</option></select></div>
-      <div class="two">
-        <div class="field"><label class="sr-only" for="bookingName">Name *</label><input id="bookingName" placeholder="Name *" name="name" autocomplete="name" maxlength="100" required></div>
-        <div class="field"><label class="sr-only" for="bookingEmail">Email *</label><input id="bookingEmail" placeholder="Email *" name="email" type="email" autocomplete="email" maxlength="150" required></div>
-      </div>
-      <div class="field"><label class="sr-only" for="bookingBusiness">Business</label><input id="bookingBusiness" placeholder="Business" name="business" autocomplete="organization" maxlength="150"></div>
-      <div class="field"><label class="sr-only" for="bookingNotes">Project details *</label><textarea id="bookingNotes" placeholder="Project details *&#10;What would you like help with?" name="notes" maxlength="1200" required></textarea></div>
 
-      <div class="field field-file"><label for="bookingDocument">Attach a menu or project document (optional)</label><input id="bookingDocument" type="file" name="document" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp" aria-describedby="bookingDocumentHelp"><p class="mini" id="bookingDocumentHelp">One PDF (up to 20 MB), a photo (PNG, JPEG or WebP), or a Word or text file (up to 5 MB). Uploaded with your inquiry and reviewed by Menu-Made.</p></div>
-      <div hidden aria-hidden="true"><label for="bookingWebsite">Leave this blank</label><input id="bookingWebsite" name="website" tabindex="-1" autocomplete="off"></div>
-      <button class="btn primary" type="submit" id="bookingSubmit">Send inquiry</button>
-      <noscript><p>Please enable JavaScript to send an inquiry, or email <a href="mailto:info@menu-made.com">info@menu-made.com</a>.</p></noscript>
-
-    </form>
-    <div class="booking-card contact-ask"><p>Ask about a plan, a service, or whether we’re the right fit for your business.</p><a href="mailto:info@menu-made.com">info@menu-made.com</a><a href="tel:+14159370669">(415) 937-0669</a></div>
-  </div>
-</section>
 
 <section class="section menu-faq" id="faq" aria-labelledby="faq-title">
   <div class="container"><header class="section-head"><h2 id="faq-title">Questions &amp; Answers</h2></header>
@@ -334,12 +327,6 @@
 </div>
   </div>
 </section>
-<script>
-// Contact links open on the call calendar and the inquiry form; links that carry an order open on Start.
-(function(){var h=location.hash,q=new URLSearchParams(location.search);
-if(h?!/^#(inquiry|booking|book-call)$/.test(h):['plan','service','custom','add','preview','wpreview','checkout','sandbox'].some(function(k){return q.has(k)}))return;
-var m=document.getElementById('main-content');m.prepend(document.getElementById('inquiry'),document.getElementById('faq'));})();
-</script>
 
 <div class="booking-toast" id="bookingToast" hidden>
   <p id="bookingStatus" role="status" aria-live="polite" aria-atomic="true"></p>
