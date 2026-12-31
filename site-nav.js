@@ -62,7 +62,7 @@
       { opacity: 0, transform: 'translateY(-10px)', clipPath: 'inset(0 0 100% 0 round 16px)' },
       { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0 round 16px)' }
     ];
-    navAnimation = nav.animate(opening ? frames : frames.slice().reverse(), { duration: opening ? 300 : 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    navAnimation = nav.animate(opening ? frames : frames.slice().reverse(), { duration: opening ? 450 : 350, easing: 'cubic-bezier(.2,.8,.2,1)' });
     navAnimation.onfinish = () => { navAnimation = null; if (!opening) nav.hidden = true; };
   }
 
