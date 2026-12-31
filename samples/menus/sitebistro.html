@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bella Luna Cafe — Menu</title>
+<meta name="description" content="Bella Luna Cafe menu">
+<meta name="mm-style" content="{&quot;paper&quot;:&quot;#e9f3f2&quot;,&quot;text&quot;:&quot;#15181d&quot;,&quot;heading&quot;:&quot;#0f766e&quot;,&quot;item&quot;:&quot;#15181d&quot;,&quot;price&quot;:&quot;#0f766e&quot;,&quot;accent&quot;:&quot;#0f766e&quot;,&quot;muted&quot;:&quot;#5f6568&quot;,&quot;rule&quot;:&quot;#c3cccc&quot;,&quot;titleFont&quot;:&quot;dmserif&quot;,&quot;headingFont&quot;:&quot;dmserif&quot;,&quot;bodyFont&quot;:&quot;inter&quot;,&quot;headingCase&quot;:&quot;upper&quot;,&quot;itemCase&quot;:&quot;as-printed&quot;,&quot;align&quot;:&quot;left&quot;,&quot;divider&quot;:&quot;none&quot;,&quot;layout&quot;:&quot;cards&quot;,&quot;header&quot;:&quot;plain&quot;,&quot;nav&quot;:&quot;pills&quot;,&quot;section&quot;:&quot;rule&quot;,&quot;texture&quot;:&quot;none&quot;,&quot;frame&quot;:&quot;none&quot;,&quot;deco&quot;:&quot;none&quot;,&quot;skin&quot;:&quot;bistro&quot;,&quot;dark&quot;:false}">
+<style>
+  :root { --primary: #0f766e; --accent: #0f766e; --ink: #1d1d1b; --muted: #5d5a55; --paper: #fbf8f3; --rule: #e6dfd3; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--primary); color: #fff; text-align: center; padding: 36px 20px 30px; }
+  header img { display: block; max-height: 84px; max-width: 70%; margin: 0 auto 14px; object-fit: contain; }
+  h1.name-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
+  header:has(h1.name-hidden) img { max-height: 120px; }
+  header img.logo-badge { box-sizing: content-box; padding: 12px 18px; border-radius: 16px; background: var(--plate); }
+  header img.logo-boxed { border-radius: 10px; border: 2px solid var(--accent); }
+  h1 { margin: 0; font: 600 clamp(28px, 7vw, 44px)/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .5px; }
+  header p { margin: 8px 0 0; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; opacity: .85; }
+  .jump { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; background: rgba(251, 248, 243, .96); border-bottom: 1px solid var(--rule); scrollbar-width: none; }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump a:first-child { margin-left: auto; } .jump a:last-child { margin-right: auto; }
+  .jump a { flex: none; padding: 7px 14px; border: 1px solid var(--rule); border-radius: 999px; color: var(--primary); background: #fff; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  main { max-width: 720px; margin: 0 auto; padding: 8px 20px 48px; }
+  .menu-section { scroll-margin-top: 64px; padding-top: 28px; }
+  h2 { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--accent); color: var(--primary); font: 600 22px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: 1px; text-transform: uppercase; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  li:last-child { border-bottom: 0; }
+  .row { display: flex; align-items: baseline; gap: 8px; }
+  .item { font-weight: 650; }
+  .leader { flex: 1; border-bottom: 1px dotted #b9b2a6; transform: translateY(-4px); min-width: 16px; }
+  .price { font-weight: 650; color: var(--primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .desc { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  li.sold-out .item, li.sold-out .price, li.sold-out .desc { opacity: .5; }
+  li.sold-out .price { text-decoration: line-through; }
+  .sold-tag { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+  .tags { flex: none; display: inline-flex; gap: 3px; margin-left: 4px; }
+  .tags abbr, .tag-key abbr { display: inline-block; min-width: 20px; padding: 1px 5px; border: 1px solid var(--accent); border-radius: 6px; color: var(--primary); font: 700 10px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .3px; text-align: center; text-decoration: none; cursor: help; }
+  .tag-key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 28px; color: var(--muted); font-size: 13px; }
+  .tag-key .key-note { flex-basis: 100%; font-size: 12px; }
+  .notes { margin-top: 32px; padding: 16px; border-radius: 10px; background: #fff; border: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
+  footer { padding: 24px 20px 36px; text-align: center; color: var(--muted); font-size: 12px; }
+  footer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  /* The customer's own menu style (see style.js). */
+  @font-face { font-family: "DM Serif Display"; font-weight: 400; font-display: swap; src: url(https://menu-made.com/assets/fonts/dm-serif-display-400-latin.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: "DM Serif Display"; font-weight: 400; font-display: swap; src: url(https://menu-made.com/assets/fonts/dm-serif-display-400-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(https://menu-made.com/assets/fonts/inter-400-latin.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(https://menu-made.com/assets/fonts/inter-400-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url(https://menu-made.com/assets/fonts/inter-700-latin.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url(https://menu-made.com/assets/fonts/inter-700-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  :root { --body-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --head-font: "DM Serif Display", Georgia, serif; --paper: #e9f3f2; --ink: #15181d; --muted: #5f6568; --rule: #c3cccc; --primary: #0f766e; --accent: #0f766e; --item: #15181d; --price: #0f766e; }
+  body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 17px; }
+  header { background: var(--paper); color: var(--primary); padding: 40px 20px 18px; border-bottom: 0; }
+  h1 { font-family: "DM Serif Display", Georgia, serif; font-size: clamp(32px, 9vw, 52px); color: var(--primary); font-weight: 700; }
+  header p { color: #0f766e; opacity: 1; letter-spacing: 4px; }
+  /* Text on the chosen color is black or white, whichever reads better (owner, Dec 30, 2026). */
+  .sold-tag { color: #ffffff; }
+  .allergen-chart .chart-sec th { color: var(--ink); }
+  header p::before, header p::after { content: ""; display: inline-block; width: 28px; height: 1px; background: var(--accent); vertical-align: middle; margin: 0 10px; }
+  .jump { background: color-mix(in srgb, var(--paper) 94%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom-color: var(--rule); }
+  .jump a { background: transparent; border-color: var(--accent); color: var(--primary); font-family: "DM Serif Display", Georgia, serif; }
+  h2 { font-family: "DM Serif Display", Georgia, serif; font-weight: 600; font-size: 23px; text-align: left; text-transform: uppercase; color: var(--primary); letter-spacing: 2px; border-bottom: 0; padding-bottom: 0; }
+  
+  li { border-bottom-color: var(--rule); }
+  .item { color: var(--item); text-transform: none; letter-spacing: 0; font-weight: 700; }
+  .price { color: var(--price); }
+  .leader { border-bottom-color: var(--rule); }
+  .desc { color: var(--muted); }
+  .notes { background: transparent; border-color: var(--rule); color: var(--muted); }
+  footer { color: var(--muted); }
+  .jump { justify-content: flex-start; } .jump a:first-child { margin-left: auto; } .jump a:last-child { margin-right: auto; } 
+  ul { display: grid; gap: 12px; } li, li:last-child { background: color-mix(in srgb, var(--paper) 93%, var(--ink)); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; } .leader { visibility: hidden; }
+  /* Website design: bistro (skins.js) */
+  .tags { flex: 0 1 auto; flex-wrap: wrap; } .sold-tag { color: #ffffff; } body { background: #e9f3f2; }
+  header { background: radial-gradient(circle at 100% 0, transparent 92px, #ffffff66 93px 95px, transparent 96px), radial-gradient(circle at 100% 0, #ffffff14 0 150px, transparent 151px), radial-gradient(circle at 100% 0, transparent 184px, #ffffff38 185px 187px, transparent 188px), radial-gradient(circle at 0 100%, transparent 58px, #ffffff66 59px 61px, transparent 62px), radial-gradient(circle at 0 100%, #ffffff14 0 108px, transparent 109px), linear-gradient(135deg, #0f766e, #094440); padding: 66px 26px 58px; border-bottom: 6px solid #073531; }
+  h1 { font-size: clamp(50px, 15vw, 88px); line-height: 1; font-weight: 400; color: #ffffff; }
+  h1::after { content: ""; display: block; width: 72px; height: 4px; border-radius: 4px; margin: 18px auto 0; background: #ffffff; } h1.name-hidden::after { display: none; }
+  header p { color: #ffffff; opacity: 1; font-weight: 700; letter-spacing: .16em; margin-top: 16px; } header p::before, header p::after { display: none; }
+  .jump { background: #fff; border-bottom: 1px solid #c3dddb; } .jump a { background: #0f766e; border: 0; color: #ffffff; font-weight: 700; }
+  main .menu-section h2 { font-size: 1.75em !important; } h2 { font-weight: 400; color: var(--ink); } h2::after { content: ""; display: block; width: 46px; height: 4px; border-radius: 4px; margin: 6px 0 4px; background: var(--accent); }
+  li, li:last-child { background: #fff; border: 0; border-left: 5px solid var(--accent); border-radius: 14px; padding: 15px 16px; box-shadow: 0 3px 10px #09474224; }
+  .item { font-weight: 700; } .price { font-weight: 700; } .sold-tag { color: #ffffff; }
+  .allergen-chart .chart-sec th { color: var(--ink); }
+</style>
+<meta name="robots" content="noindex">
+<style>.mmbar{position:relative;z-index:99;display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;padding:9px 16px;background:#003344;color:#fff;font:400 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:none;letter-spacing:0}.mmbar a{padding:6px 14px;border-radius:99px;background:#00d6e6;color:#003344;font-weight:700;text-decoration:none}html.shot .mmbar{display:none}@media print{.mmbar{display:none}}</style>
+</head>
+<body><div class="mmbar"><span><b>Bistro</b> design, sample menu</span><a href="/online-menu#try-free" target="_top">See yours free</a></div>
+  <header>
+    
+    <h1>Bella Luna Cafe</h1>
+    <p>Menu</p>
+  </header>
+  <nav class="jump" aria-label="Menu sections"><a href="#s1">Breakfast</a><a href="#s2">Sandwiches</a><a href="#s3">Salads</a><a href="#s4">Drinks</a></nav>
+  <main>
+    <section class="menu-content" aria-label="Bella Luna Cafe menu">
+    <section class="menu-section" id="s1" aria-labelledby="s1-h">
+      <h2 id="s1-h">Breakfast</h2>
+      <ul>
+        <li>
+          <div class="row"><span class="item">Buttermilk Pancakes</span><span class="leader" aria-hidden="true"></span><span class="price">12</span></div>
+          <p class="desc">Maple syrup, whipped butter</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Avocado Toast</span><span class="leader" aria-hidden="true"></span><span class="price">13</span></div>
+          <p class="desc">Sourdough, chili flakes, lemon</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Veggie Omelet</span><span class="leader" aria-hidden="true"></span><span class="price">14</span></div>
+          <p class="desc">Spinach, mushroom, feta, toast</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Breakfast Burrito</span><span class="leader" aria-hidden="true"></span><span class="price">13</span></div>
+          <p class="desc">Eggs, potato, cheddar, salsa</p>
+        </li>
+      </ul>
+    </section>
+    <section class="menu-section" id="s2" aria-labelledby="s2-h">
+      <h2 id="s2-h">Sandwiches</h2>
+      <ul>
+        <li>
+          <div class="row"><span class="item">Turkey Club</span><span class="leader" aria-hidden="true"></span><span class="price">15</span></div>
+          <p class="desc">Bacon, lettuce, tomato, aioli</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Caprese Panini</span><span class="leader" aria-hidden="true"></span><span class="price">14</span></div>
+          <p class="desc">Mozzarella, tomato, basil pesto</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Grilled Cheese</span><span class="leader" aria-hidden="true"></span><span class="price">11</span></div>
+          <p class="desc">Cheddar and gruyere on sourdough</p>
+        </li>
+      </ul>
+    </section>
+    <section class="menu-section" id="s3" aria-labelledby="s3-h">
+      <h2 id="s3-h">Salads</h2>
+      <ul>
+        <li>
+          <div class="row"><span class="item">Harvest Salad</span><span class="leader" aria-hidden="true"></span><span class="price">13</span></div>
+          <p class="desc">Greens, apple, walnuts, goat cheese</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Chicken Caesar</span><span class="leader" aria-hidden="true"></span><span class="price">15</span></div>
+          <p class="desc">Romaine, parmesan, croutons</p>
+        </li>
+      </ul>
+    </section>
+    <section class="menu-section" id="s4" aria-labelledby="s4-h">
+      <h2 id="s4-h">Drinks</h2>
+      <ul>
+        <li>
+          <div class="row"><span class="item">Latte</span><span class="leader" aria-hidden="true"></span><span class="price">5</span></div>
+          <p class="desc">Oat or whole milk</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Fresh Orange Juice</span><span class="leader" aria-hidden="true"></span><span class="price">6</span></div>
+          
+        </li>
+        <li>
+          <div class="row"><span class="item">Iced Tea</span><span class="leader" aria-hidden="true"></span><span class="price">4</span></div>
+          <p class="desc">Black or hibiscus</p>
+        </li>
+      </ul>
+    </section>
+    </section>
+    
+    <p class="notes">Gluten-free bread available.</p>
+  </main>
+  <footer>Menu by <a href="https://menu-made.com/">MENU-MADE</a></footer>
+</body>
+</html>
