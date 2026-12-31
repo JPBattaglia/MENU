@@ -289,7 +289,13 @@ test('if prices cannot load, nothing can be bought and the buyer is told', async
   assert.equal(p.buttons.get('BUNDLE_PREMIUM').disabled, true);
 });
 
-test('Holiday Menu with MΞNU Plus checks out without Online Menu + QR (owner, Nov 18, 2026: test checkout was refused)', async () => {
+// Holiday menus are sold only while their card is on the Start page (season over, owner, Dec 31, 2026).
+const HOLIDAY_ON = markup.includes('data-code="HOLIDAY_MENU"');
+test('out of season an old holiday link adds nothing to the order', { skip: HOLIDAY_ON }, async () => {
+  const p = await page('?service=holiday&preview=' + 'a'.repeat(36));
+  assert.deepEqual(p.state().once, []);
+});
+test('Holiday Menu with MΞNU Plus checks out without Online Menu + QR (owner, Nov 18, 2026: test checkout was refused)', { skip: !HOLIDAY_ON }, async () => {
   const p = await page('?service=holiday&preview=' + 'a'.repeat(36));
   assert.deepEqual(p.state().once, ['HOLIDAY_MENU']);
   vm.runInNewContext("add('MENU_PLUS')", p.context);

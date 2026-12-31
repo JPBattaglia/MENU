@@ -82,7 +82,8 @@ test('dates: on sale until the holiday, shown through the day after, a second me
   assert.equal(holiday.holidayEndsOn('newyear', Date.parse('2027-01-01T12:00:00-08:00')), '2027-01-01', 'January belongs to the December before');
   assert.equal(holiday.holidayOnSale('christmas', Date.parse('2026-12-25T20:00:00-08:00')), true);
   assert.equal(holiday.holidayOnSale('christmas', Date.parse('2026-12-26T08:00:00-08:00')), false);
-  assert.equal(holiday.holidayOnSale('newyear', Date.parse('2026-12-31T22:00:00-08:00')), true);
+  assert.equal(holiday.holidayOnSale('newyear', Date.parse('2026-12-30T22:00:00-08:00')), true);
+  assert.equal(holiday.holidayOnSale('newyear', Date.parse('2026-12-31T08:00:00-08:00')), false, 'off sale on New Year\'s Eve itself');
   assert.equal(holiday.holidayOnSale('easter', NOV_20), false);
   assert.equal(holiday.holidayEnded('2026-12-26', Date.parse('2026-12-26T23:00:00-08:00')), false);
   assert.equal(holiday.holidayEnded('2026-12-26', Date.parse('2026-12-27T00:30:00-08:00')), true);
@@ -136,6 +137,8 @@ test('Both picked in the holiday picker: the Make it live button and the checkou
 });
 
 test('the second menu of a both-holidays order skips checkout: the button makes the order and lands on the Success page', async (t) => {
+  // Pinned in season: on the real calendar this test stops working whenever New Year's Eve menus are off sale.
+  t.mock.timers.enable({ apis: ['Date'], now: NOV_20 });
   const f = setup();
   stubFetch(t);
   const raw = f.env.DB.raw;

@@ -624,6 +624,8 @@ $('siteAddons')?.addEventListener('change', event => {
 function add(code, { quiet = false } = {}) {
   if (flowBusy() || !offers) return false;
   const o = offer(code);
+  // Holiday menus are sold only while their card is on the page (season over, owner, Dec 31, 2026): old links add nothing.
+  if (code === HOLIDAY && !cardFor(HOLIDAY)) { if (!quiet) showStatus('Holiday menus are finished for this year.'); return false; }
   if (!o || !sellable(o)) { if (!quiet) showStatus(`${nameOf(code)} opens soon. Ask us about it below.`); return false; }
   clearStatus();
   if (code === 'WEBSITE_CARE' && order.once.has(WEBSITE)) {
