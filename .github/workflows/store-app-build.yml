@@ -29,7 +29,7 @@ on:
       platforms:
         description: Which signed builds to make when upload is ticked
         type: choice
-        options: [both, ios, android, android-device-test, ios-attach]
+        options: [both, ios, android, android-device-test, ios-attach, ios-withdraw]
         default: both
       attach_build:
         description: "With platforms=ios-attach: the build number to add to TestFlight and the waiting App Store version (no new build)"
@@ -57,7 +57,7 @@ jobs:
   # A restaurant's build (store_app set): its build config and icons from the worker, over this job's OIDC token. The
   # answer is the restaurant's public app content (it goes into the stores), but it is never printed here.
   restaurant-config:
-    if: inputs.store_app != '' && inputs.platforms != 'ios-attach'
+    if: inputs.store_app != '' && inputs.platforms != 'ios-attach' && inputs.platforms != 'ios-withdraw'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -118,7 +118,7 @@ jobs:
   # Prints only counts and yes/no, never the content.
   content:
     needs: restaurant-config
-    if: ${{ !cancelled() && needs.restaurant-config.result != 'failure' && inputs.platforms != 'android-device-test' && inputs.platforms != 'ios-attach' }}
+    if: ${{ !cancelled() && needs.restaurant-config.result != 'failure' && inputs.platforms != 'android-device-test' && inputs.platforms != 'ios-attach' && inputs.platforms != 'ios-withdraw' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -167,7 +167,7 @@ jobs:
           echo "The content endpoint never answered as expected"; exit 1
 
   android:
-    if: inputs.store_app == '' && inputs.platforms != 'android-device-test' && inputs.platforms != 'ios-attach'
+    if: inputs.store_app == '' && inputs.platforms != 'android-device-test' && inputs.platforms != 'ios-attach' && inputs.platforms != 'ios-withdraw'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -216,7 +216,7 @@ jobs:
           retention-days: 3
 
   ios:
-    if: inputs.store_app == '' && inputs.platforms != 'android-device-test' && inputs.platforms != 'ios-attach'
+    if: inputs.store_app == '' && inputs.platforms != 'android-device-test' && inputs.platforms != 'ios-attach' && inputs.platforms != 'ios-withdraw'
     runs-on: macos-26-intel   # Dec 30, 2026: macos-latest (Apple chip) had no free machines for an hour
     timeout-minutes: 45
     steps:
@@ -632,6 +632,44 @@ jobs:
         run: |
           app_id=$(jq -r .app_id "$RUNNER_TEMP/build.json"); version=$(jq -r '.version // "1.0.0"' "$RUNNER_TEMP/build.json")
           node booking-api/scripts/asc-attach-build.mjs "$RUNNER_TEMP/AuthKey.p8" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$app_id" "$version" "${{ inputs.attach_build }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/creds.json"
+
+  # Take the version waiting in Apple's queue out of review (platforms=ios-withdraw, store_app set). Builds nothing.
+  ios-withdraw:
+    if: github.event_name == 'workflow_dispatch' && inputs.platforms == 'ios-withdraw' && inputs.store_app != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the app id, version and App Store Connect key from the worker
+        run: |
+          token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=menu-made-store-build" | jq -r .value)
+          echo "::add-mask::$token"
+          if [ -n "$STORE_APP" ]; then
+            target="store_app=$STORE_APP"
+            curl -sSf -H "Authorization: Bearer $token" "https://menu-made.com/api/store-build/config?$target" | jq '.config' > "$RUNNER_TEMP/build.json"
+          else
+            target="scope=owner"; cp "$SAMPLE_CONFIG" "$RUNNER_TEMP/build.json"
+          fi
+          curl -sSf -H "Authorization: Bearer $token" "https://menu-made.com/api/store-build/credentials?$target" -o "$RUNNER_TEMP/creds.json"
+          jq -r .apple.p8 "$RUNNER_TEMP/creds.json" | while IFS= read -r line; do if [ -n "$line" ]; then echo "::add-mask::$line"; fi; done
+          jq -r .apple.p8 "$RUNNER_TEMP/creds.json" > "$RUNNER_TEMP/AuthKey.p8"
+          {
+            echo "ASC_KEY_ID=$(jq -r .apple.key_id "$RUNNER_TEMP/creds.json")"
+            echo "ASC_ISSUER_ID=$(jq -r .apple.issuer_id "$RUNNER_TEMP/creds.json")"
+          } >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/creds.json"
+          echo "Key received"
+      - name: Take the waiting version out of review
+        run: |
+          set -o pipefail
+          app_id=$(jq -r .app_id "$RUNNER_TEMP/build.json"); version=$(jq -r '.version // "1.0.0"' "$RUNNER_TEMP/build.json")
+          node booking-api/scripts/asc-withdraw.mjs "$RUNNER_TEMP/AuthKey.p8" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$app_id" "$version" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/creds.json"
