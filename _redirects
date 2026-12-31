@@ -8,3 +8,7 @@
 # The Mario's project page was removed; Google still asks for it (Search Console 404, Dec 10, 2026).
 /work-marios /portfolio 301
 /work-marios.html /portfolio 301
+# The holiday promotion is over for the season (owner, Dec 31, 2026). For next season: remove these two lines and the
+# page's noindex, and put back the sitemap line, the strips (index.html, online-menu.html) and the Start page card.
+/holiday-menu /online-menu 302
+/holiday-menu.html /online-menu 302

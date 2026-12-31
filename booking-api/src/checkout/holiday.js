@@ -56,11 +56,12 @@ function holidayEnded(endsOn, now = Date.now()) {
   return now >= Date.parse(`${endsOn}T23:59:59-08:00`);
 }
 
-// A holiday menu can be bought until its holiday has passed: Christmas through Dec 25, New Year's Eve through Dec 31.
+// A holiday menu can be bought until its holiday has passed: Christmas through Dec 25, New Year's Eve through
+// Dec 30 (owner, Dec 31, 2026: a restaurant without one by New Year's Eve itself won't be getting one).
 function holidayOnSale(occasion, now = Date.now()) {
   if (!isOccasion(occasion)) return false;
   const year = seasonYear(now);
-  const last = occasion === "christmas" ? `${year}-12-25` : `${year}-12-31`;
+  const last = occasion === "christmas" ? `${year}-12-25` : `${year}-12-30`;
   return now <= Date.parse(`${last}T23:59:59-08:00`);
 }
 
