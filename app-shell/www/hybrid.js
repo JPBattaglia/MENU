@@ -664,6 +664,21 @@
     if (g.key === "menu") { s.appendChild(form); if (gallery) s.appendChild(gallery); return; }
     if (gallery) s.appendChild(gallery);
     s.appendChild(form);
+    // Under the form, as on the website's Menus page (Dec 30, 2026): the 15 designs on a computer and a phone, and each
+    // one as a sample menu to open.
+    if (g.key === "menu") {
+      s.appendChild(el("h3", "hy-label", "See the " + MENU_SAMPLES.length + " designs"));
+      var showBox = el("div", "hy-card"); showBox.appendChild(siteShow(true)); showBox.appendChild(el("p", "hy-muted", "One sample cafe in every design. Tap one below to open it.")); s.appendChild(showBox);
+      var strip = el("div", "hy-strip hy-sites");
+      MENU_SAMPLES.forEach(function (d) {
+        var b = el("button", "hy-strip-card"); b.type = "button"; b.setAttribute("aria-label", "Open the " + d[1] + " sample menu");
+        var img = el("img"); img.src = SITE + "assets/menu-designs/" + d[0] + "-thumb.webp"; img.alt = ""; img.loading = "lazy"; b.appendChild(img);
+        b.appendChild(el("strong", null, d[1]));
+        b.addEventListener("click", function () { openWeb(SITE + "samples/menus/" + d[0] + ".html"); });
+        strip.appendChild(b);
+      });
+      s.appendChild(strip);
+    }
   }
 
   // The designs: the generated page fills the whole screen and the generator's three buttons sit in a bar at the
@@ -921,9 +936,13 @@
   // pictures in menu-made.com/assets/designs/ (tools/site-showcase/make.mjs). Same order as showcase.js.
   var SITE = "https://menu-made.com/";
   var SITE_DESIGNS = [["bistro", "Bistro"], ["night", "Night Market"], ["pop", "Café Pop"], ["trattoria", "Trattoria"], ["coastal", "Coastal"], ["neon", "Neon"], ["fresh", "Fresh"], ["studio", "Noren"], ["farmhouse", "Farmhouse"], ["lounge", "Lounge"], ["taproom", "Taproom"], ["fine", "Fine Dining"]];
+  // The 15 menu designs, as on the website's Menus page (Dec 30, 2026): sample menus in samples/menus/, pictures in
+  // assets/menu-designs/ (tools/menu-showcase/make.mjs).
+  var MENU_SAMPLES = [["sitebistro", "Bistro"], ["sitenight", "Night Market"], ["pop", "Café Pop"], ["trattoria", "Trattoria"], ["coastal", "Coastal"], ["neon", "Neon"], ["fresh", "Fresh"], ["sitenoren", "Noren"], ["farmhouse", "Farmhouse"], ["lounge", "Lounge"], ["taproom", "Taproom"], ["sitefine", "Fine Dining"], ["garden", "Garden"], ["diner", "Diner"], ["yours", "Original"]];
   // One sample cafe on a computer and a phone, changing design every few seconds; tap it to stop or start. It never
   // starts for people who ask for less motion, and ends by itself when Home is left.
-  function siteShow() {
+  function siteShow(menus) {
+    var list = menus ? MENU_SAMPLES : SITE_DESIGNS, pics = menus ? "assets/menu-designs/" : "assets/designs/";
     var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var box = el("button", "hy-show"); box.type = "button";
     var desk = el("span", "hy-show-desk"), phone = el("span", "hy-show-phone"); box.appendChild(desk); box.appendChild(phone);
@@ -934,15 +953,15 @@
         var old = [].slice.call(screen.children); screen.appendChild(img); void img.offsetWidth; img.classList.remove("is-next");
         setTimeout(function () { old.forEach(function (o) { o.remove(); }); }, 650);
       };
-      img.src = SITE + "assets/designs/" + SITE_DESIGNS[i][0] + "-" + kind + ".webp";
+      img.src = SITE + pics + list[i][0] + "-" + kind + ".webp";
     }
     function draw() { put(desk, "desktop"); put(phone, "phone"); }
-    function label() { box.setAttribute("aria-label", "One sample cafe in 12 website designs. Tap to " + (playing ? "pause" : "play")); }
+    function label() { box.setAttribute("aria-label", "One sample cafe in " + list.length + (menus ? " menu" : " website") + " designs. Tap to " + (playing ? "pause" : "play")); }
     function next() {
       clearTimeout(timer); if (!playing) return;
       timer = setTimeout(function () {
         if (!document.body.contains(box)) return;
-        if (!document.hidden) { i = (i + 1) % SITE_DESIGNS.length; draw(); }
+        if (!document.hidden) { i = (i + 1) % list.length; draw(); }
         next();
       }, 4500);
     }

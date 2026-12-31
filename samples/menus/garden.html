@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bella Luna Cafe — Menu</title>
+<meta name="description" content="Bella Luna Cafe menu">
+<meta name="mm-style" content="{&quot;paper&quot;:&quot;#e5f1e2&quot;,&quot;text&quot;:&quot;#25352a&quot;,&quot;heading&quot;:&quot;#2f6b45&quot;,&quot;item&quot;:&quot;#25352a&quot;,&quot;price&quot;:&quot;#2f6b45&quot;,&quot;accent&quot;:&quot;#a96b33&quot;,&quot;muted&quot;:&quot;#515c52&quot;,&quot;rule&quot;:&quot;#c2cfc1&quot;,&quot;titleFont&quot;:&quot;rounded-sans&quot;,&quot;headingFont&quot;:&quot;rounded-sans&quot;,&quot;bodyFont&quot;:&quot;rounded-sans&quot;,&quot;headingCase&quot;:&quot;title&quot;,&quot;itemCase&quot;:&quot;as-printed&quot;,&quot;align&quot;:&quot;left&quot;,&quot;divider&quot;:&quot;none&quot;,&quot;layout&quot;:&quot;cards&quot;,&quot;header&quot;:&quot;leaves&quot;,&quot;nav&quot;:&quot;pills&quot;,&quot;section&quot;:&quot;side&quot;,&quot;texture&quot;:&quot;dots&quot;,&quot;frame&quot;:&quot;none&quot;,&quot;deco&quot;:&quot;none&quot;,&quot;skin&quot;:&quot;&quot;,&quot;dark&quot;:false}">
+<style>
+  :root { --primary: #2f6b45; --accent: #a96b33; --ink: #1d1d1b; --muted: #5d5a55; --paper: #fbf8f3; --rule: #e6dfd3; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--primary); color: #fff; text-align: center; padding: 36px 20px 30px; }
+  header img { display: block; max-height: 84px; max-width: 70%; margin: 0 auto 14px; object-fit: contain; }
+  h1.name-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
+  header:has(h1.name-hidden) img { max-height: 120px; }
+  header img.logo-badge { box-sizing: content-box; padding: 12px 18px; border-radius: 16px; background: var(--plate); }
+  header img.logo-boxed { border-radius: 10px; border: 2px solid var(--accent); }
+  h1 { margin: 0; font: 600 clamp(28px, 7vw, 44px)/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .5px; }
+  header p { margin: 8px 0 0; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; opacity: .85; }
+  .jump { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; background: rgba(251, 248, 243, .96); border-bottom: 1px solid var(--rule); scrollbar-width: none; }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump a:first-child { margin-left: auto; } .jump a:last-child { margin-right: auto; }
+  .jump a { flex: none; padding: 7px 14px; border: 1px solid var(--rule); border-radius: 999px; color: var(--primary); background: #fff; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  main { max-width: 720px; margin: 0 auto; padding: 8px 20px 48px; }
+  .menu-section { scroll-margin-top: 64px; padding-top: 28px; }
+  h2 { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--accent); color: var(--primary); font: 600 22px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: 1px; text-transform: uppercase; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  li:last-child { border-bottom: 0; }
+  .row { display: flex; align-items: baseline; gap: 8px; }
+  .item { font-weight: 650; }
+  .leader { flex: 1; border-bottom: 1px dotted #b9b2a6; transform: translateY(-4px); min-width: 16px; }
+  .price { font-weight: 650; color: var(--primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .desc { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  li.sold-out .item, li.sold-out .price, li.sold-out .desc { opacity: .5; }
+  li.sold-out .price { text-decoration: line-through; }
+  .sold-tag { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+  .tags { flex: none; display: inline-flex; gap: 3px; margin-left: 4px; }
+  .tags abbr, .tag-key abbr { display: inline-block; min-width: 20px; padding: 1px 5px; border: 1px solid var(--accent); border-radius: 6px; color: var(--primary); font: 700 10px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .3px; text-align: center; text-decoration: none; cursor: help; }
+  .tag-key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 28px; color: var(--muted); font-size: 13px; }
+  .tag-key .key-note { flex-basis: 100%; font-size: 12px; }
+  .notes { margin-top: 32px; padding: 16px; border-radius: 10px; background: #fff; border: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
+  footer { padding: 24px 20px 36px; text-align: center; color: var(--muted); font-size: 12px; }
+  footer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  /* The customer's own menu style (see style.js). */
+  
+  :root { --paper: #e5f1e2; --ink: #25352a; --muted: #515c52; --rule: #c2cfc1; --primary: #2f6b45; --accent: #a96b33; --item: #25352a; --price: #2f6b45; }
+  body { font-family: "SF Pro Rounded", "Arial Rounded MT Bold", "Varela Round", "Avenir Next", sans-serif; font-size: 17px; }
+  header { background: var(--paper); color: var(--primary); padding: 40px 20px 18px; border-bottom: 0; }
+  h1 { font-family: "SF Pro Rounded", "Arial Rounded MT Bold", "Varela Round", "Avenir Next", sans-serif; font-size: clamp(32px, 9vw, 52px); color: var(--primary); font-weight: 700; }
+  header p { color: #955e2d; opacity: 1; letter-spacing: 4px; }
+  /* Text on the chosen color is black or white, whichever reads better (owner, Dec 30, 2026). */
+  .sold-tag { color: #000000; }
+  .allergen-chart .chart-sec th { color: var(--ink); }
+  header p::before, header p::after { content: ""; display: inline-block; width: 28px; height: 1px; background: var(--accent); vertical-align: middle; margin: 0 10px; }
+  .jump { background: color-mix(in srgb, var(--paper) 94%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom-color: var(--rule); }
+  .jump a { background: transparent; border-color: var(--accent); color: var(--primary); font-family: "SF Pro Rounded", "Arial Rounded MT Bold", "Varela Round", "Avenir Next", sans-serif; }
+  h2 { font-family: "SF Pro Rounded", "Arial Rounded MT Bold", "Varela Round", "Avenir Next", sans-serif; font-weight: 600; font-size: 23px; text-align: left; text-transform: capitalize; color: var(--primary); letter-spacing: 0; border-bottom: 0; padding-bottom: 0; }
+  
+  li { border-bottom-color: var(--rule); }
+  .item { color: var(--item); text-transform: none; letter-spacing: 0; font-weight: 700; }
+  .price { color: var(--price); }
+  .leader { border-bottom-color: var(--rule); }
+  .desc { color: var(--muted); }
+  .notes { background: transparent; border-color: var(--rule); color: var(--muted); }
+  footer { color: var(--muted); }
+  header { background: #063a2c url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22420%22%20height%3D%22420%22%20fill%3D%22none%22%20stroke%3D%22%23155d46%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%3E%3Cdefs%3E%3Cg%20id%3D%22a%22%3E%3Cpath%20d%3D%22M0%200%2014%20-13%2022%20-26%2028%20-38%2030%20-51%2029%20-64%2026%20-77%2021%20-90%2015%20-102%208%20-115%200%20-128%20-8%20-115%20-15%20-102%20-21%20-90%20-26%20-77%20-29%20-64%20-30%20-51%20-28%20-38%20-22%20-26%20-14%20-13z%22%20fill%3D%22%23063a2c%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M1.6%20-2q13%20-7%2022%20-25M-1.6%20-2q-13%20-7%20-22%20-25M1.6%20-9q15%20-7%2024%20-25M-1.6%20-9q-15%20-7%20-24%20-25M1.6%20-16q16%20-7%2026%20-24M-1.6%20-16q-16%20-7%20-26%20-24M1.6%20-23q16%20-6%2027%20-23M-1.6%20-23q-16%20-6%20-27%20-23M1.6%20-31q17%20-6%2028%20-22M-1.6%20-31q-17%20-6%20-28%20-22M1.6%20-38q17%20-6%2028%20-21M-1.6%20-38q-17%20-6%20-28%20-21M1.6%20-45q16%20-6%2027%20-21M-1.6%20-45q-16%20-6%20-27%20-21M1.6%20-52q16%20-6%2026%20-20M-1.6%20-52q-16%20-6%20-26%20-20M1.6%20-59q14%20-5%2024%20-19M-1.6%20-59q-14%20-5%20-24%20-19M1.6%20-66q13%20-5%2022%20-18M-1.6%20-66q-13%20-5%20-22%20-18M1.6%20-73q12%20-5%2019%20-18M-1.6%20-73q-12%20-5%20-19%20-18M1.6%20-80q10%20-5%2017%20-17M-1.6%20-80q-10%20-5%20-17%20-17M1.6%20-87q8%20-4%2013%20-16M-1.6%20-87q-8%20-4%20-13%20-16M1.6%20-95q6%20-4%2010%20-15M-1.6%20-95q-6%20-4%20-10%20-15M1.6%20-102q4%20-4%207%20-14M-1.6%20-102q-4%20-4%20-7%20-14M1.6%20-109q2%20-4%203%20-14M-1.6%20-109q-2%20-4%20-3%20-14%22%2F%3E%3C%2Fg%3E%3Cg%20id%3D%22b%22%3E%3Cpath%20d%3D%22M0%200%2010%20-10%2018%20-19%2024%20-29%2026%20-38%2027%20-48%2025%20-58%2021%20-67%2015%20-77%208%20-86%200%20-96%20-8%20-86%20-15%20-77%20-21%20-67%20-25%20-58%20-27%20-48%20-26%20-38%20-24%20-29%20-18%20-19%20-10%20-10z%22%20fill%3D%22%23063a2c%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M1.6%20-2q12%20-6%2020%20-23M-1.6%20-2q-12%20-6%20-20%20-23M1.6%20-10q14%20-6%2023%20-22M-1.6%20-10q-14%20-6%20-23%20-22M1.6%20-17q15%20-6%2025%20-21M-1.6%20-17q-15%20-6%20-25%20-21M1.6%20-24q15%20-6%2025%20-20M-1.6%20-24q-15%20-6%20-25%20-20M1.6%20-32q15%20-5%2025%20-19M-1.6%20-32q-15%20-5%20-25%20-19M1.6%20-39q14%20-5%2023%20-18M-1.6%20-39q-14%20-5%20-23%20-18M1.6%20-47q12%20-5%2021%20-17M-1.6%20-47q-12%20-5%20-21%20-17M1.6%20-54q11%20-4%2018%20-16M-1.6%20-54q-11%20-4%20-18%20-16M1.6%20-61q8%20-4%2014%20-15M-1.6%20-61q-8%20-4%20-14%20-15M1.6%20-69q6%20-4%2010%20-14M-1.6%20-69q-6%20-4%20-10%20-14M1.6%20-76q3%20-4%205%20-13M-1.6%20-76q-3%20-4%20-5%20-13%22%2F%3E%3C%2Fg%3E%3Cg%20id%3D%22c%22%3E%3Cpath%20d%3D%22M0%200%209%20-10%2014%20-21%2018%20-31%2019%20-42%2018%20-52%2017%20-62%2013%20-73%209%20-83%205%20-94%200%20-104%20-5%20-94%20-9%20-83%20-13%20-73%20-17%20-62%20-18%20-52%20-19%20-42%20-18%20-31%20-14%20-21%20-9%20-10z%22%20fill%3D%22%23063a2c%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M1.6%20-2q8%20-5%2013%20-17M-1.6%20-2q-8%20-5%20-13%20-17M1.6%20-8q9%20-5%2015%20-17M-1.6%20-8q-9%20-5%20-15%20-17M1.6%20-15q10%20-5%2016%20-16M-1.6%20-15q-10%20-5%20-16%20-16M1.6%20-21q10%20-4%2017%20-16M-1.6%20-21q-10%20-4%20-17%20-16M1.6%20-28q11%20-4%2018%20-15M-1.6%20-28q-11%20-4%20-18%20-15M1.6%20-34q10%20-4%2017%20-14M-1.6%20-34q-10%20-4%20-17%20-14M1.6%20-41q10%20-4%2017%20-14M-1.6%20-41q-10%20-4%20-17%20-14M1.6%20-47q9%20-4%2016%20-13M-1.6%20-47q-9%20-4%20-16%20-13M1.6%20-54q9%20-4%2014%20-13M-1.6%20-54q-9%20-4%20-14%20-13M1.6%20-60q8%20-3%2013%20-12M-1.6%20-60q-8%20-3%20-13%20-12M1.6%20-67q6%20-3%2011%20-11M-1.6%20-67q-6%20-3%20-11%20-11M1.6%20-73q5%20-3%208%20-11M-1.6%20-73q-5%20-3%20-8%20-11M1.6%20-80q4%20-3%206%20-10M-1.6%20-80q-4%20-3%20-6%20-10M1.6%20-86q2%20-3%203%20-10M-1.6%20-86q-2%20-3%20-3%20-10%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M0%200h420v420H0z%22%20fill%3D%22%23063a2c%22%20stroke%3D%22none%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(80%20220)%20rotate(185)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(109%20128)%20rotate(307)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(529%20128)%20rotate(307)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(200%20237)%20rotate(55)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(74%20179)%20rotate(296)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(494%20179)%20rotate(296)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(-11%20290)%20rotate(174)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(409%20290)%20rotate(174)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(279%20204)%20rotate(334)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(-44%20274)%20rotate(45)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(376%20274)%20rotate(45)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(197%20345)%20rotate(336)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(398%20120)%20rotate(254)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(176%20148)%20rotate(148)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(218%2081)%20rotate(232)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(265%20-1)%20rotate(350)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(265%20419)%20rotate(350)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(-35%20-21)%20rotate(147)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(-35%20399)%20rotate(147)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(385%20-21)%20rotate(147)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(385%20399)%20rotate(147)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(14%2036)%20rotate(225)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(434%2036)%20rotate(225)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(145%2039)%20rotate(11)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(145%20459)%20rotate(11)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(112%2023)%20rotate(331)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(112%20443)%20rotate(331)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(81%20-14)%20rotate(154)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(81%20406)%20rotate(154)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(358%20251)%20rotate(287)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(176%2066)%20rotate(45)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(176%20486)%20rotate(45)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(106%20102)%20rotate(174)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(318%20-37)%20rotate(256)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(318%20383)%20rotate(256)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(257%20117)%20rotate(353)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(327%20282)%20rotate(258)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(79%20266)%20rotate(26)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(0%20307)%20rotate(40)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(420%20307)%20rotate(40)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(293%20343)%20rotate(57)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(-8%20249)%20rotate(331)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(412%20249)%20rotate(331)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(205%20272)%20rotate(11)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(364%20201)%20rotate(257)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(21%20405)%20rotate(48)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(354%2053)%20rotate(257)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(72%20290)%20rotate(270)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(492%20290)%20rotate(270)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(-13%20177)%20rotate(339)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(407%20177)%20rotate(339)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(148%2076)%20rotate(276)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(198%20-4)%20rotate(232)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(198%20416)%20rotate(232)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(-27%20287)%20rotate(178)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(393%20287)%20rotate(178)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(74%20105)%20rotate(89)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(298%20183)%20rotate(117)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(29%2097)%20rotate(130)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(-42%2016)%20rotate(31)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(-42%20436)%20rotate(31)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(378%2016)%20rotate(31)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(378%20436)%20rotate(31)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(154%20-120)%20rotate(163)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(154%20300)%20rotate(163)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(276%20-12)%20rotate(286)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(276%20408)%20rotate(286)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(268%2036)%20rotate(58)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(268%20456)%20rotate(58)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(80%20339)%20rotate(59)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(105%20188)%20rotate(309)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(525%20188)%20rotate(309)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(69%2089)%20rotate(75)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(302%2033)%20rotate(266)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(302%20453)%20rotate(266)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(48%20-52)%20rotate(189)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(48%20368)%20rotate(189)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(468%20-52)%20rotate(189)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(468%20368)%20rotate(189)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(-24%2044)%20rotate(106)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(396%2044)%20rotate(106)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(253%20327)%20rotate(113)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(14%2080)%20rotate(43)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(14%20500)%20rotate(43)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(347%20129)%20rotate(288)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(213%20176)%20rotate(6)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(260%20212)%20rotate(189)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(194%20180)%20rotate(88)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(325%20378)%20rotate(33)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(205%20262)%20rotate(264)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(64%20-7)%20rotate(107)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(64%20413)%20rotate(107)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(236%20337)%20rotate(323)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(-13%2053)%20rotate(151)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(407%2053)%20rotate(151)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(373%20-42)%20rotate(197)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(373%20378)%20rotate(197)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(157%20111)%20rotate(179)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(234%20254)%20rotate(47)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(150%20153)%20rotate(107)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(364%20319)%20rotate(353)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(-40%20-54)%20rotate(173)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(-40%20366)%20rotate(173)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(380%20-54)%20rotate(173)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(380%20366)%20rotate(173)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(192%20202)%20rotate(151)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(313%20146)%20rotate(35)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(248%20190)%20rotate(61)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(302%20-51)%20rotate(111)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(302%20369)%20rotate(111)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(154%2091)%20rotate(69)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(250%20248)%20rotate(105)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(112%20220)%20rotate(288)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(15%20-1)%20rotate(11)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(15%20419)%20rotate(11)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(435%20-1)%20rotate(11)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(435%20419)%20rotate(11)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(41%20197)%20rotate(297)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(461%20197)%20rotate(297)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(391%2075)%20rotate(270)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(366%20297)%20rotate(268)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(402%20137)%20rotate(242)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(110%20197)%20rotate(108)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(314%20131)%20rotate(291)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(155%20368)%20rotate(70)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(30%20223)%20rotate(114)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(22%20272)%20rotate(218)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(442%20272)%20rotate(218)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(-25%20-3)%20rotate(76)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(-25%20417)%20rotate(76)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(395%20-3)%20rotate(76)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(395%20417)%20rotate(76)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(134%20217)%20rotate(189)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(116%20-99)%20rotate(172)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(116%20321)%20rotate(172)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(33%20368)%20rotate(35)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(18%20280)%20rotate(299)%22%2F%3E%3Cuse%20href%3D%22%23c%22%20transform%3D%22translate(438%20280)%20rotate(299)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(78%20211)%20rotate(263)%22%2F%3E%3Cuse%20href%3D%22%23b%22%20transform%3D%22translate(498%20211)%20rotate(263)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(257%20-13)%20rotate(70)%22%2F%3E%3Cuse%20href%3D%22%23a%22%20transform%3D%22translate(257%20407)%20rotate(70)%22%2F%3E%3C%2Fsvg%3E") 50% 0 / 336px 336px; padding: 38px 20px 44px; border-radius: 0 0 50% 50% / 0 0 34px 34px; color: var(--paper); } h1 { color: var(--paper); } header p { color: var(--paper); opacity: .9; } header p::before, header p::after { background: var(--paper); }
+  .jump { justify-content: flex-start; } .jump a:first-child { margin-left: auto; } .jump a:last-child { margin-right: auto; } 
+  h2 { border: 0; padding-bottom: 0; text-align: left; border-left: 6px solid var(--accent); padding: 4px 0 4px 14px; }
+  ul { display: grid; gap: 12px; } li, li:last-child { background: color-mix(in srgb, var(--paper) 93%, var(--ink)); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; } .leader { visibility: hidden; }
+  body { background-image: radial-gradient(color-mix(in srgb, var(--ink) 10%, transparent) 1px, transparent 1.6px); background-size: 18px 18px; }
+</style>
+<meta name="robots" content="noindex">
+<style>.mmbar{position:relative;z-index:99;display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;padding:9px 16px;background:#003344;color:#fff;font:400 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:none;letter-spacing:0}.mmbar a{padding:6px 14px;border-radius:99px;background:#00d6e6;color:#003344;font-weight:700;text-decoration:none}html.shot .mmbar{display:none}@media print{.mmbar{display:none}}</style>
+</head>
+<body><div class="mmbar"><span><b>Garden</b> design, sample menu</span><a href="/online-menu#try-free" target="_top">See yours free</a></div>
+  <header>
+    
+    <h1>Bella Luna Cafe</h1>
+    <p>Menu</p>
+  </header>
+  <nav class="jump" aria-label="Menu sections"><a href="#s1">Breakfast</a><a href="#s2">Sandwiches</a><a href="#s3">Salads</a><a href="#s4">Drinks</a></nav>
+  <main>
+    <section class="menu-content" aria-label="Bella Luna Cafe menu">
+    <section class="menu-section" id="s1" aria-labelledby="s1-h">
+      <h2 id="s1-h">Breakfast</h2>
+      <ul>
+        <li>
+          <div class="row"><span class="item">Buttermilk Pancakes</span><span class="leader" aria-hidden="true"></span><span class="price">12</span></div>
+          <p class="desc">Maple syrup, whipped butter</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Avocado Toast</span><span class="leader" aria-hidden="true"></span><span class="price">13</span></div>
+          <p class="desc">Sourdough, chili flakes, lemon</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Veggie Omelet</span><span class="leader" aria-hidden="true"></span><span class="price">14</span></div>
+          <p class="desc">Spinach, mushroom, feta, toast</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Breakfast Burrito</span><span class="leader" aria-hidden="true"></span><span class="price">13</span></div>
+          <p class="desc">Eggs, potato, cheddar, salsa</p>
+        </li>
+      </ul>
+    </section>
+    <section class="menu-section" id="s2" aria-labelledby="s2-h">
+      <h2 id="s2-h">Sandwiches</h2>
+      <ul>
+        <li>
+          <div class="row"><span class="item">Turkey Club</span><span class="leader" aria-hidden="true"></span><span class="price">15</span></div>
+          <p class="desc">Bacon, lettuce, tomato, aioli</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Caprese Panini</span><span class="leader" aria-hidden="true"></span><span class="price">14</span></div>
+          <p class="desc">Mozzarella, tomato, basil pesto</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Grilled Cheese</span><span class="leader" aria-hidden="true"></span><span class="price">11</span></div>
+          <p class="desc">Cheddar and gruyere on sourdough</p>
+        </li>
+      </ul>
+    </section>
+    <section class="menu-section" id="s3" aria-labelledby="s3-h">
+      <h2 id="s3-h">Salads</h2>
+      <ul>
+        <li>
+          <div class="row"><span class="item">Harvest Salad</span><span class="leader" aria-hidden="true"></span><span class="price">13</span></div>
+          <p class="desc">Greens, apple, walnuts, goat cheese</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Chicken Caesar</span><span class="leader" aria-hidden="true"></span><span class="price">15</span></div>
+          <p class="desc">Romaine, parmesan, croutons</p>
+        </li>
+      </ul>
+    </section>
+    <section class="menu-section" id="s4" aria-labelledby="s4-h">
+      <h2 id="s4-h">Drinks</h2>
+      <ul>
+        <li>
+          <div class="row"><span class="item">Latte</span><span class="leader" aria-hidden="true"></span><span class="price">5</span></div>
+          <p class="desc">Oat or whole milk</p>
+        </li>
+        <li>
+          <div class="row"><span class="item">Fresh Orange Juice</span><span class="leader" aria-hidden="true"></span><span class="price">6</span></div>
+          
+        </li>
+        <li>
+          <div class="row"><span class="item">Iced Tea</span><span class="leader" aria-hidden="true"></span><span class="price">4</span></div>
+          <p class="desc">Black or hibiscus</p>
+        </li>
+      </ul>
+    </section>
+    </section>
+    
+    <p class="notes">Gluten-free bread available.</p>
+  </main>
+  <footer>Menu by <a href="https://menu-made.com/">MENU-MADE</a></footer>
+</body>
+</html>

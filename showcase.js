@@ -18,9 +18,33 @@
     ['taproom', 'Taproom', 'A crest sign with the hours up front.', '#c9a227'],
     ['fine', 'Fine Dining', 'Quiet, refined and full of space.', '#b99a63']
   ];
+  // The 15 menu designs (owner, Dec 30, 2026): sample menus in samples/menus/, pictures from tools/menu-showcase/make.mjs.
+  var MENUS = [
+    ['sitebistro', 'Bistro', 'A teal banner, with dishes as cards.', '#12a594'],
+    ['sitenight', 'Night Market', 'Black and gold, with giant poster type.', '#ffb000'],
+    ['pop', 'Café Pop', 'A pink wavy header and sticker boards.', '#ff5c9a'],
+    ['trattoria', 'Trattoria', 'A deep red banner and dotted price lines.', '#b4472b'],
+    ['coastal', 'Coastal', 'Navy and sand, with a wave under the name.', '#2f86c4'],
+    ['neon', 'Neon', 'A glowing sign and neon-edged boards.', '#ff3fa4'],
+    ['fresh', 'Fresh', 'Bright and friendly, with rounded cards.', '#2e9d3a'],
+    ['sitenoren', 'Noren', 'Rice paper, ink and vermilion waves.', '#c8402f'],
+    ['farmhouse', 'Farmhouse', 'Kraft paper and framed chalkboards.', '#c98a4b'],
+    ['lounge', 'Lounge', 'Plum and brass, with the name in an arch.', '#c19a5b'],
+    ['taproom', 'Taproom', 'Bottle green and brass tap boards.', '#c9a227'],
+    ['sitefine', 'Fine Dining', 'Quiet ivory, with centered courses.', '#b99a63'],
+    ['garden', 'Garden', 'Deep green leaves and rounded cards.', '#3f8f5c'],
+    ['diner', 'Diner', 'A checkered edge, red banners and price tags.', '#d63a3a'],
+    ['yours', 'Original', 'The colors and type of your own printed menu.', '#7fae8d']
+  ];
+  // data-showcase="menus" shows the menus; any other showcase shows the websites.
+  var KINDS = {
+    sites: { list: DESIGNS, pics: 'assets/designs/', page: function (k) { return 'samples/' + k + '/index.html'; }, desk: function (n) { return 'Sample cafe website in the ' + n + ' design'; }, phone: 'Its menu page on a phone' },
+    menus: { list: MENUS, pics: 'assets/menu-designs/', page: function (k) { return 'samples/menus/' + k + '.html'; }, desk: function (n) { return 'Sample cafe menu in the ' + n + ' design'; }, phone: 'The same menu on a phone' }
+  };
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function start(root) {
+    var kind = KINDS[root.getAttribute('data-showcase')] || KINDS.sites, list = kind.list;
     var desk = root.querySelector('.mm-show-desktop .mm-show-screen'), phone = root.querySelector('.mm-show-phone .mm-show-screen');
     var name = root.querySelector('[data-show-name]'), blurb = root.querySelector('[data-show-blurb]'), open = root.querySelector('[data-show-open]');
     var count = root.querySelector('[data-show-count]'), pause = root.querySelector('[data-show-pause]');
@@ -40,13 +64,13 @@
       img.src = src;
     }
     function show(i) {
-      index = (i + DESIGNS.length) % DESIGNS.length; ticket++;
-      var d = DESIGNS[index];
-      swap(desk, 'assets/designs/' + d[0] + '-desktop.webp', 'Sample cafe website in the ' + d[1] + ' design');
-      swap(phone, 'assets/designs/' + d[0] + '-phone.webp', 'Its menu page on a phone');
+      index = (i + list.length) % list.length; ticket++;
+      var d = list[index];
+      swap(desk, kind.pics + d[0] + '-desktop.webp', kind.desk(d[1]));
+      swap(phone, kind.pics + d[0] + '-phone.webp', kind.phone);
       root.style.setProperty('--show-accent', d[3]);
-      name.textContent = d[1]; blurb.textContent = d[2]; open.href = 'samples/' + d[0] + '/index.html';
-      if (count) count.textContent = (index + 1) + ' of ' + DESIGNS.length;
+      name.textContent = d[1]; blurb.textContent = d[2]; open.href = kind.page(d[0]);
+      if (count) count.textContent = (index + 1) + ' of ' + list.length;
       picks.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.design === d[0])); });
       plan();
     }
@@ -70,12 +94,12 @@
     picks.forEach(function (b) {
       b.addEventListener('click', function () {
         setPlaying(false);
-        DESIGNS.some(function (d, i) { if (d[0] !== b.dataset.design) return false; show(i); return true; });
+        list.some(function (d, i) { if (d[0] !== b.dataset.design) return false; show(i); return true; });
         var stage = root.querySelector('.mm-show-stage'), top = stage.getBoundingClientRect().top;
         if (top < 0 || top > window.innerHeight * .6) stage.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
       });
     });
-    root.style.setProperty('--show-accent', DESIGNS[0][3]);
+    root.style.setProperty('--show-accent', list[0][3]);
     setPlaying(playing); root.classList.add('is-ready');
     if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[e.length - 1].isIntersecting; plan(); }, { threshold: .25 }).observe(root.querySelector('.mm-show-stage'));
     else { visible = true; plan(); }
