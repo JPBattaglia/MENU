@@ -3484,6 +3484,7 @@ html.mm-nye body.mm-xmas .gear-link, html.mm-nye body.mm-xmas .gear-burger { --g
 .mm-pages a:hover img { transform: translateY(-5px); }
 .mm-pages strong { display: block; margin-bottom: 4px; color: #fff; font-size: 1.15em; }
 /* The menu designs (owner, Dec 30, 2026): 15, so five to a row, three on a phone. */
+.mm-show-menus { scroll-margin-top: 70px; }
 .mm-show-menus .mm-show-lead h2 { margin: 0 0 16px; }
 .mm-show-menus .mm-show-picks { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mm-show-cta { display: flex; justify-content: center; margin-top: 34px; }
