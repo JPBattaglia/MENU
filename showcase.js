@@ -72,7 +72,17 @@
       name.textContent = d[1]; blurb.textContent = d[2]; open.href = kind.page(d[0]);
       if (count) count.textContent = (index + 1) + ' of ' + list.length;
       picks.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.design === d[0])); });
+      keepInRow();
       plan();
+    }
+    // Where the names are one row to swipe (tablets and phones), the row follows the design on screen, unless the visitor
+    // moved the row in the last 10 seconds. Only the row moves, never the page.
+    var row = root.querySelector('.mm-show-picks'), touched = 0;
+    if (row) ['touchstart', 'wheel', 'pointerdown'].forEach(function (t) { row.addEventListener(t, function () { touched = Date.now(); }, { passive: true }); });
+    function keepInRow() {
+      if (!row || row.scrollWidth - row.clientWidth < 4 || Date.now() - touched < 10000) return;
+      var on = row.querySelector('[aria-pressed="true"]'); if (!on) return;
+      row.scrollTo({ left: on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' });
     }
     function scrollDown(screen) {
       var img = screen.lastElementChild; if (!img) return;
