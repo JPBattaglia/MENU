@@ -139,6 +139,13 @@ body:not(.sample-menu-page) {
   color: rgb(0, 27, 34) !important
 }
 
+/* Home is the first item in the phone dropdown (owner, Dec 31, 2026). Above 700px the gear beside the logo is Home. */
+@media (min-width: 701px) {
+  :where(body:not(.sample-menu-page)) .nav a.nav-home {
+    display: none
+  }
+}
+
 /* 701-935px (Oct 28, 2026): the full nav is still shown here, so the logo was squeezed and "Our Work" wrapped.
    Pull the logo left, keep it full size, and tighten the nav text. */
 @media (max-width: 935px) and (min-width: 701px) {
