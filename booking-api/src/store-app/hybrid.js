@@ -69,11 +69,12 @@ function menumadeContent(catalog, { offCodes = [], now = Date.now() } = {}) {
   // Holiday setup waiver (owner, Nov 20, 2026): through Dec 31 PT every app screen that names the setup says it's free.
   const waiverOn = setupWaiverOn(now);
   const setupLine = waiverOn ? `MΞNU Plus from ${plusPrice}, with no ${setupPrice} setup through ${SETUP_WAIVER.ends},` : `a ${setupPrice} setup, then MΞNU Plus from ${plusPrice}`;
-  const services = offers.filter((o) => o && o.on_sale && o.kind !== "BUNDLE" && !PLAN_ORDER.includes(o.code) && !offCodes.includes(o.code) && !/^NINO_/.test(String(o.code || "")) && o.name)
+  const occasions = offCodes.includes("HOLIDAY_MENU") || !byCode.get("HOLIDAY_MENU")?.on_sale ? [] : ["christmas", "newyear"].filter((o) => holidayOnSale(o, now)).map((o) => ({ key: o, label: OCCASION_NAMES[o] }));
+  // The Holiday Menu leaves "All services" once no holiday is on sale, as its card left the Start page (#562, Dec 31, 2026).
+  const services = offers.filter((o) => o && o.on_sale && o.kind !== "BUNDLE" && !PLAN_ORDER.includes(o.code) && !offCodes.includes(o.code) && !/^NINO_/.test(String(o.code || "")) && o.name && !(o.code === "HOLIDAY_MENU" && !occasions.length))
     // Menus come with a plan (owner, Nov 19, 2026), as on the site; "Make it live" checks out Plus with the setup.
     .map((o) => ({ name: clean(o.name, 60), text: clean(o.short_description, 220), price: o.code === "ONLINE_MENU_QR" ? (waiverOn ? `From ${plusPrice}, no setup through ${SETUP_WAIVER.ends}` : `${setupPrice} setup, then from ${plusPrice}`) : o.prices?.month ? `${dollars(o.prices.month)}/mo` : o.price_cents ? dollars(o.price_cents) : "" }))
     .filter((x) => x.price).slice(0, 20);
-  const occasions = offCodes.includes("HOLIDAY_MENU") || !byCode.get("HOLIDAY_MENU")?.on_sale ? [] : ["christmas", "newyear"].filter((o) => holidayOnSale(o, now)).map((o) => ({ key: o, label: OCCASION_NAMES[o] }));
   // Early bird through Nov 30, then the regular price (checkout/holiday.js); free with MΞNU Plus.
   const hp = holidayPrices(now);
   const holidayPrice = dollars(hp.first_cents);

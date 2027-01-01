@@ -237,6 +237,10 @@ test('menumade: the Holiday menu generator is sent in season, in a field older a
   // The waiver ends by itself: from Jan 1 PT no strip carries the setup line.
   assert.ok(!hybrid.menumadeContent({ ok: true, offers }, { now: Date.parse('2027-01-01T09:00:00Z') }).seasonal.some((x) => /setup/.test(x.strip?.text || '')), 'no waiver line in January');
   assert.deepEqual(hybrid.menumadeContent({ ok: true, offers }, { now: Date.parse('2027-01-02T18:00:00Z') }).seasonal, [], 'gone after the season');
+  // Off sale from Dec 31 PT (#562): no generator, no strip, and no Holiday Menu in Account > All services.
+  assert.deepEqual(nov.services.map((s) => s.name), ['Holiday Menu'], 'listed in All services while on sale');
+  const nye = hybrid.menumadeContent({ ok: true, offers }, { now: Date.parse('2026-12-31T20:00:00Z') });
+  assert.deepEqual([nye.seasonal, nye.services], [[], []], 'gone from the app on New Year\'s Eve, as on the site');
   assert.deepEqual(hybrid.menumadeContent({ ok: true, offers }, { now: Date.parse('2026-11-20T18:00:00Z'), offCodes: ['HOLIDAY_MENU'] }).seasonal, [], 'gone when its Selling switch is off');
   assert.deepEqual(hybrid.menumadeContent({ ok: true, offers: [] }, { now: Date.parse('2026-11-20T18:00:00Z') }).seasonal, [], 'gone when it is not on sale');
   const js = readFileSync(new URL('../app-shell/www/hybrid.js', import.meta.url), 'utf8');
